@@ -22,6 +22,8 @@ public enum Rol {
 
     /** Ruta base de las vistas del rol, por ejemplo {@code /mesa}. */
     public String ruta() { return "/" + segmento; }
+    /** Pantalla de inicio del rol, por ejemplo {@code /mesa/inicio}: es a donde llega tras iniciar sesión. */
+    public String inicio() { return ruta() + "/inicio"; }
     public String etiqueta() { return etiqueta; }
     /** Nombre corto para el chip de la cabecera en pantallas angostas. */
     public String corto() { return corto; }

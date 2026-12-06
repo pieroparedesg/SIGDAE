@@ -21,7 +21,7 @@ import pe.edu.unmsm.sigdae.inbox.SeguimientoRepository;
  */
 @ControllerAdvice(assignableTypes = {BandejaController.class, CasosDetectiveController.class, DenunciaController.class,
         RegistroMesaController.class, AdminCatalogosController.class, AdminGeografiaController.class,
-        AdminPersonalController.class, AnalistaController.class})
+        AdminPersonalController.class, AnalistaController.class, InicioController.class})
 public class ShellAdvice {
 
     private static final Logger log = LoggerFactory.getLogger(ShellAdvice.class);
@@ -29,8 +29,11 @@ public class ShellAdvice {
     /** Un aviso real de la campana: {@code href} es una ruta de la aplicacion. */
     public record Aviso(String icono, String titulo, String detalle, String href) { }
 
-    public record Shell(List<Aviso> avisos, int contador) {
-        static final Shell VACIO = new Shell(List.of(), 0);
+    /** Franja bajo la cabecera: el mismo dato de la campana, en una frase con una accion. */
+    public record Franja(String texto, String boton, String href) { }
+
+    public record Shell(List<Aviso> avisos, int contador, Franja franja) {
+        static final Shell VACIO = new Shell(List.of(), 0, null);
     }
 
     private final BandejaRepository bandeja;
@@ -53,6 +56,7 @@ public class ShellAdvice {
         try {
             List<Aviso> avisos = new ArrayList<>();
             int contador = 0;
+            Franja franja = null;
             switch (u.rol()) {
                 case MESA -> {
                     int obs = bandeja.conteos(u.rol(), u.oficialId()).getOrDefault("OBSERVED", 0);
@@ -61,6 +65,10 @@ public class ShellAdvice {
                                 "El comisario pidió correcciones", "/mesa?estado=OBSERVED"));
                     }
                     contador = obs;
+                    if (obs > 0) {
+                        franja = new Franja("El comisario observó " + plural(obs, "denuncia", "denuncias")
+                                + ". Corríjalas para que continúe su trámite.", "Ver observadas", "/mesa?estado=OBSERVED");
+                    }
                 }
                 case COMISARIO -> {
                     Map<String, Integer> c = bandeja.conteos(u.rol(), u.oficialId());
@@ -81,10 +89,15 @@ public class ShellAdvice {
                                 "Esperan su decisión", "/comisario"));
                     }
                     contador = porValidar + sinDetective + solicitudes;
+                    if (contador > 0) {
+                        franja = new Franja("Requiere su atención: " + porValidar + " por validar, " + sinDetective
+                                + " sin detective y " + solicitudes + (solicitudes == 1 ? " solicitud" : " solicitudes")
+                                + " del detective por resolver.", "Ver pendientes", "/comisario/inicio");
+                    }
                 }
                 default -> { }
             }
-            return new Shell(List.copyOf(avisos), contador);
+            return new Shell(List.copyOf(avisos), contador, franja);
         } catch (SQLException e) {
             // Solo el codigo ORA y el rol; la cabecera sigue funcionando sin avisos.
             log.warn("No se pudieron calcular los avisos de la cabecera del rol {} (ORA-{})", u.rol(), String.format("%05d", e.getErrorCode()));

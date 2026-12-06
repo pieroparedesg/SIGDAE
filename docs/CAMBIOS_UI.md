@@ -143,7 +143,7 @@ No hay fases definidas todavía. Con lo anterior, lo que **se puede hacer solo c
 | Fase | Estado |
 |---|---|
 | 1. Cabecera y shell (menú de usuario, campana con avisos reales, toasts, aviso de sesión de 15 min, contador en «Denuncias», cabecera en celular) | **Hecha** (6-dic-2026). Capturas en `capturas_app/fase1/`. |
-| 2. Inicio de los 5 roles | Pendiente |
+| 2. Inicio de los 5 roles (+ franja de avisos) | **Hecha** (6-dic-2026). Capturas en `capturas_app/fase2/`. |
 | 3. Bandejas y KPIs, buscador y fechas relativas | Pendiente |
 | 4. Cajón de detalle y modales | Pendiente |
 | 5. Estados vacíos con ilustración, esqueletos de carga y revisión responsive | Pendiente |
@@ -168,3 +168,15 @@ Acciones del prototipo que la app no ofrece y que exigen lógica de escritura, S
 - Adjuntar **evidencias**, registrar el **medio de la exigencia** y marcar el **punto del hecho** en un mapa al registrar.
 - **Prioridad** de la denuncia, **libro de ocurrencias / auditoría**, **tendencias y variaciones** («frente a ayer»), **reportes semanales** y **CSV**.
 - **Notificaciones** con origen en eventos (hoy la campana solo refleja el estado de las bandejas).
+
+### Fase 2: Inicio de los 5 roles y franja de avisos
+
+Rutas nuevas `/<rol>/inicio` (es a donde llega el login) y pestaña «Inicio» en la cabecera. Solo lectura, con consultas ya existentes:
+
+- **Mesa:** registradas hoy (de las últimas 25 denuncias; solo compara con ayer si esas 25 llegan a un día anterior), observadas, por validar, en trámite, total; «Requieren su atención» (observadas primero); mini-mapa con un marcador por sector de la comisaría y su total (`pkg_complaint_query.list_sectors` + `pkg_crime_map.count_by_sector`, ya concedidos a la mesa).
+- **Comisario:** por validar y la más antigua que espera, sin detective, solicitudes pendientes, activas; «Requieren su atención» (solicitudes, sin detective, las que más esperan); derivadas a Fiscalía; cuadro de los 8 detectives más cargados; mismo mini-mapa.
+- **Detective:** casos activos n/máx con medidor, en investigación, intervención programada, solicitudes pendientes; expedientes a su cargo (los asignados hace más tiempo primero).
+- **Analista:** total de denuncias y rango de fechas, modalidad principal, sectores, distribución por modalidad y por estado.
+- **Administrador:** valores por catálogo, oficiales, comisarías y sectores.
+- **Franja de avisos** bajo la cabecera (mesa y comisario): el mismo dato de la campana; la «X» la oculta mientras dure la sesión del navegador.
+- **Omitido por no tener datos:** variaciones «frente a ayer» (salvo «registradas hoy» cuando es exacta), prioridad, libro de ocurrencias, próxima intervención, tendencias, mapa de intensidad del analista.

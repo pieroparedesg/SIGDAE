@@ -24,7 +24,7 @@ public class LoginController {
     @GetMapping("/")
     public String raiz(HttpSession s) {
         SesionUsuario u = (SesionUsuario) s.getAttribute(SesionUsuario.ATRIBUTO);
-        return "redirect:" + (u == null ? "/login" : u.rol().ruta());
+        return "redirect:" + (u == null ? "/login" : u.rol().inicio());
     }
 
     @GetMapping("/login")
@@ -32,7 +32,7 @@ public class LoginController {
                              @RequestParam(required = false) String sesion) {
         SesionUsuario u = (SesionUsuario) s.getAttribute(SesionUsuario.ATRIBUTO);
         if (u != null) {
-            return "redirect:" + u.rol().ruta();
+            return "redirect:" + u.rol().inicio();
         }
         if (salio != null) {
             m.addAttribute("info", "Sesión cerrada correctamente.");
@@ -53,7 +53,7 @@ public class LoginController {
             req.changeSessionId();   // evita la fijacion de sesion
             req.getSession().setAttribute(SesionUsuario.ATRIBUTO, u);
             req.getSession().setAttribute(Csrf.ATRIBUTO, Csrf.nuevo());
-            return "redirect:" + u.rol().ruta();
+            return "redirect:" + u.rol().inicio();
         } catch (AutenticacionException e) {
             m.addAttribute("error", e.getMessage());
             m.addAttribute("usuario", usuario.trim());

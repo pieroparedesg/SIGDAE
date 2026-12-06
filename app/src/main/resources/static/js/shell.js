@@ -38,7 +38,7 @@
   const cont = $('#toasts');
   function posToasts() {
     if (!cont) return;
-    const av = $('#avisos'), r = av && av.children.length ? av.getBoundingClientRect().bottom : cab.getBoundingClientRect().bottom;
+    const av = $('#avisos'), r = av && av.offsetHeight ? av.getBoundingClientRect().bottom : cab.getBoundingClientRect().bottom;
     cont.style.top = Math.max(r, cab.offsetHeight || 64) + 12 + 'px';
   }
   function toast(titulo, detalle, mal) {
@@ -63,8 +63,21 @@
   });
   posToasts();
 
+  /* ---------- franja de avisos (el mismo dato de la campana); se oculta por sesión del navegador ---------- */
+  const franja = $('#franja-rol');
+  if (franja) {
+    const firma = franja.dataset.firma || '';
+    let oculta = false;
+    try { oculta = sessionStorage.getItem('sigdae_franja') === firma; } catch (e) { /* sin almacenamiento */ }
+    if (oculta) { franja.remove(); posToasts(); }
+    else $('#franja-x').addEventListener('click', () => {
+      try { sessionStorage.setItem('sigdae_franja', firma); } catch (e) { /* sin almacenamiento */ }
+      franja.remove(); posToasts();
+    });
+  }
+
   /* ---------- sesión: 15 min sin peticiones, aviso en los últimos 2 min ---------- */
-  const avisos = $('#avisos');
+  const avisos = $('#franja-ses');
   let ultima = Date.now(), aviso = false, iv = null;
   const restante = () => Math.max(0, SESION_S - Math.floor((Date.now() - ultima) / 1000));
   const texto = s => s > 59 ? Math.ceil(s / 60) + ' min' : s + ' s';

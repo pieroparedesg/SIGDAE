@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Inicio · SIGDAE</title>
+  <link rel="icon" type="image/png" th:href="@{/img/emblema.png}">
+  <link rel="stylesheet" th:href="@{/vendor/leaflet/leaflet.css}" th:if="${puntosJson != null}">
+  <link rel="stylesheet" th:href="@{/css/sigdae.css}">
+</head>
+<body>
+<a class="saltar" href="#main">Saltar al contenido</a>
+<th:block th:replace="~{fragments/sprite :: sprite}"></th:block>
+<div id="app">
+<th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'inicio')}"></th:block>
+<main id="main" tabindex="-1"><div class="pag">
+  <div class="aviso mal" role="alert" th:if="${error != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${error}"></span></div>
+
+  <!-- Portada: saludo, resumen del día, accesos y cifra principal o mapa -->
+  <section class="portada" th:classappend="${rol == 'ANALISTA'} ? 'ana'" aria-labelledby="sal">
+    <div class="caratula"><img th:src="@{/img/emblema.png}" alt="Emblema de la Policía Nacional del Perú" width="70" height="86"></div>
+    <div class="portada-t">
+      <p class="fecha"><svg class="i s16" aria-hidden="true"><use href="#i-calendar-days"/></svg><span th:text="${fecha} + ' · ' + ${u.lugar()}">Fecha · Lugar</span></p>
+      <h1 id="sal" th:text="${saludo} + ', ' + ${u.nombre()}">Buenos días</h1>
+      <p class="resumen-dia"><th:block th:each="t : ${resumen}"><b th:if="${t.dato()}" th:text="${t.texto()}">dato</b><span th:unless="${t.dato()}" th:text="${t.texto()}">texto</span></th:block></p>
+      <div class="accesos"><a th:each="a : ${acciones}" class="btn" th:classappend="${a.primaria()} ? 'btn-p' : 'btn-s'" th:href="@{${a.href()}}"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${a.icono()}"/></svg><span th:text="${a.texto()}">Acción</span></a></div>
+    </div>
+    <div class="portada-x">
+      <!-- Comisario: mapa de la comisaría -->
+      <th:block th:if="${rol == 'COMISARIO' and puntosJson != null}">
+        <span class="mini-et"><svg class="i" style="width:14px;height:14px" aria-hidden="true"><use href="#i-map-pinned"/></svg>Denuncias por sector</span>
+        <div class="mini" id="mini-mapa" th:attr="data-puntos=${puntosJson}" role="region" aria-label="Mapa de la comisaría con las denuncias por sector"></div>
+        <a class="btn btn-s btn-ch mini-ir" th:href="@{/comisario}">Ver bandeja<svg class="i s16 flecha" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+      </th:block>
+      <!-- Los demás roles: la cifra principal -->
+      <a th:if="${rol != 'COMISARIO' and principal != null}" class="metrica" th:classappend="${rol == 'MESA'} ? 'con-hz'" th:href="@{${principal.href()}}">
+        <span class="m-t"><svg class="i s16" aria-hidden="true"><use th:href="'#i-' + ${principal.icono()}"/></svg><span th:text="${principal.titulo()}">Título</span></span>
+        <b class="m-v" th:text="${principal.valor()}">0</b>
+        <span class="kpi-d" th:if="${principal.nota() != null}" th:text="${principal.nota()}">nota</span>
+        <div class="medidor grande" th:if="${rol == 'DETECTIVE' and carga != null}" th:classappend="${carga.activos() >= carga.limite()} ? 'lleno' : (${carga.activos() >= carga.limite() - 2} ? 'casi' : '')" aria-hidden="true"><i th:each="i : ${#numbers.sequence(0, carga.limite() - 1)}" th:classappend="${i < carga.activos()} ? 'on'"></i></div>
+        <img th:if="${rol == 'MESA'}" class="lado-hz" th:src="@{/ilustraciones/horizonte_lima_claro.svg}" alt="" aria-hidden="true">
+      </a>
+    </div>
+  </section>
+
+  <!-- Franja de indicadores -->
+  <div class="tira" th:if="${!kpis.isEmpty()}">
+    <a class="tira-i" th:each="k : ${kpis}" th:href="@{${k.href()}}"><span class="t" th:text="${k.titulo()}">Título</span><b><span th:text="${k.valor()}">0</span><small th:if="${k.sufijo() != null}" th:text="${k.sufijo()}"></small></b><span class="kpi-d" th:if="${k.nota() != null}" th:text="${k.nota()}">nota</span></a>
+  </div>
+
+  <!-- MESA, COMISARIO y DETECTIVE: lista de atención -->
+  <div class="comp" th:classappend="${rol == 'MESA'} ? 'comp-desk' : (${rol == 'COMISARIO'} ? 'comp-com' : 'comp-uno')" th:if="${rol == 'MESA' or rol == 'COMISARIO' or rol == 'DETECTIVE'}">
+    <div class="pila" th:if="${rol == 'COMISARIO'}">
+      <a class="metrica" th:if="${principal != null}" th:href="@{${principal.href()}}"><span class="m-t"><svg class="i s16" aria-hidden="true"><use th:href="'#i-' + ${principal.icono()}"/></svg><span th:text="${principal.titulo()}">Título</span></span><b class="m-v" th:text="${principal.valor()}">0</b><span class="kpi-d" th:if="${principal.nota() != null}" th:text="${principal.nota()}">nota</span></a>
+      <section class="caja">
+        <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-gavel"/></svg>Derivadas a Fiscalía</h2></div><small th:text="${fiscaliaTotal} + (${fiscaliaTotal == 1} ? ' derivada' : ' derivadas')">0</small></div>
+        <figure class="ilu-der"><img th:src="@{/img/ilustracion-derecho.png}" alt="Ilustración de efectivos de la Policía Nacional del Perú"></figure>
+        <ul class="lista-p" th:if="${!fiscalia.isEmpty()}">
+          <li th:each="f : ${fiscalia}"><span class="mod-ico" style="--mc:#005643"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${f.modIcono()}"/></svg></span>
+            <div class="t"><b><a class="nro" th:href="@{${f.href()}}"><span class="exp"><small>Exp.</small><span th:text="${f.id()} + '-' + ${f.anio()}">1-2026</span></span></a></b><small th:text="'Derivada · ' + ${f.hace()}">hace</small></div><span></span></li>
+        </ul>
+        <div class="vacio" th:if="${fiscalia.isEmpty()}"><img th:src="@{/ilustraciones/estado_sin_resultados.svg}" alt="" width="120" height="100"><b>Sin derivaciones</b><p>Cuando una denuncia se derive a la Fiscalía aparecerá aquí.</p></div>
+      </section>
+    </div>
+
+    <section class="caja">
+      <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use th:href="${rol == 'DETECTIVE'} ? '#i-folder-open' : '#i-clipboard-list'"/></svg><span th:text="${atencionTitulo}">Requieren su atención</span></h2></div><small th:text="${atencionNota}">nota</small></div>
+      <ul class="lista-p" th:if="${!atencion.isEmpty()}">
+        <li th:each="f : ${atencion}">
+          <span class="mod-ico" style="--mc:#005643"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${f.modIcono()}"/></svg></span>
+          <div class="t">
+            <b><a class="nro" th:href="@{${f.href()}}"><span class="exp"><small>Exp.</small><span th:text="${f.anio().isEmpty()} ? ${f.id()} : ${f.id()} + '-' + ${f.anio()}">1-2026</span></span></a> · <span th:text="${f.modalidad()}">Modalidad</span></b>
+            <small><span th:text="${f.lugar()}">Lugar</span><th:block th:if="${!f.hace().isEmpty()}"> · <span th:text="${f.hace()}">hace</span></th:block></small>
+            <small th:if="${f.nota() != null}" th:text="${f.nota()}">nota</small>
+            <div style="margin-top:4px;display:flex;gap:14px;flex-wrap:wrap">
+              <span class="est" th:style="'--c:' + ${f.estadoColor()}"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${f.estadoIcono()}"/></svg><span th:text="${f.estado()}">Estado</span></span>
+              <span class="est" th:if="${f.observada()}" style="--c:#B91C1C"><svg class="i" aria-hidden="true"><use href="#i-circle-alert"/></svg><span>Observada</span></span>
+            </div>
+          </div>
+          <a class="btn btn-ch" th:classappend="${f.primario()} ? 'btn-p' : 'btn-s'" th:href="@{${f.href()}}" th:text="${f.boton()}">Acción</a>
+        </li>
+      </ul>
+      <div class="vacio" th:if="${atencion.isEmpty()}"><img th:src="@{/ilustraciones/estado_todo_al_dia.svg}" alt="" width="120" height="100"><b>Todo al día</b><p>No hay nada pendiente en este momento.</p></div>
+    </section>
+
+    <!-- Mesa: mapa de la comisaría junto a la lista -->
+    <div class="pila" th:if="${rol == 'MESA' and puntosJson != null}">
+      <section class="caja">
+        <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-map-pinned"/></svg>Denuncias por sector</h2></div><small>Total de cada sector de la comisaría</small></div>
+        <div class="mini" id="mini-mapa" style="position:relative;height:260px;border-radius:0 0 var(--r) var(--r)" th:attr="data-puntos=${puntosJson}" role="region" aria-label="Mapa de la comisaría con las denuncias por sector"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Comisario: cuadro de detectives -->
+  <section class="caja" th:if="${rol == 'COMISARIO' and detectives != null}">
+    <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>Cuadro de detectives</h2></div><small th:text="${detectivesTotal > detectives.size()} ? 'Los ' + ${detectives.size()} + ' más cargados de ' + ${detectivesTotal} : 'Casos activos de cada detective'">Casos activos de cada detective</small></div>
+    <div class="cuadro-det" th:if="${!detectives.isEmpty()}">
+      <div th:each="d : ${detectives}">
+        <span style="font-weight:600" th:text="${d.nombre()}">Nombre</span>
+        <span class="k"><span th:text="${d.activos()}">0</span><small th:text="'/' + ${d.limite()}">/10</small></span>
+        <div class="medidor" th:classappend="${d.sinCupo()} ? 'lleno' : (${d.activos() >= d.limite() - 2} ? 'casi' : '')" aria-hidden="true"><i th:each="i : ${#numbers.sequence(0, d.limite() - 1)}" th:classappend="${i < d.activos()} ? 'on'"></i></div>
+        <small th:style="${d.sinCupo()} ? 'color:var(--rojo);font-weight:600' : 'color:var(--tx3)'" th:text="${d.sinCupo()} ? 'Sin cupo' : ${d.libres()} + (${d.libres() == 1} ? ' cupo libre' : ' cupos libres')">cupos</small>
+      </div>
+    </div>
+    <div class="vacio" th:if="${detectives.isEmpty()}"><img th:src="@{/ilustraciones/estado_sin_resultados.svg}" alt="" width="120" height="100"><b>Sin detectives</b><p>No hay detectives registrados en esta comisaría.</p></div>
+  </section>
+
+  <!-- Analista: distribución por modalidad y estado -->
+  <div class="fila2" th:if="${rol == 'ANALISTA' and porModalidad != null}" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start">
+    <section class="caja">
+      <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg>Por modalidad</h2></div><small th:text="${#numbers.formatInteger(totalGeneral, 1, 'COMMA')} + ' denuncias'">total</small></div>
+      <div class="caja-b"><div class="barras"><div class="f" th:each="c : ${porModalidad}"><div><span th:text="${c.texto()}">Modalidad</span><b th:text="${#numbers.formatInteger(c.total(), 1, 'COMMA')}">0</b></div><div class="p"><i th:style="'width:' + ${c.total() * 100 / maxMod} + '%'"></i></div></div></div></div>
+    </section>
+    <section class="caja">
+      <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg>Por estado</h2></div></div>
+      <div class="caja-b"><div class="barras"><div class="f" th:each="c : ${porEstado}"><div><span th:text="${c.texto()}">Estado</span><b th:text="${#numbers.formatInteger(c.total(), 1, 'COMMA')}">0</b></div><div class="p"><i th:style="'width:' + ${c.total() * 100 / maxEst} + '%'"></i></div></div></div></div>
+    </section>
+  </div>
+
+  <!-- Administrador: catálogos -->
+  <section class="caja" th:if="${rol == 'ADMIN' and catalogos != null}">
+    <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-database"/></svg>Catálogos del sistema</h2></div><small>Valores que usan los formularios</small></div>
+    <ul class="lista-p">
+      <li th:each="c : ${catalogos}"><span class="mod-ico" style="--mc:#005643"><svg class="i" aria-hidden="true"><use href="#i-database"/></svg></span><div class="t"><b th:text="${c.titulo()}">Catálogo</b><small th:text="${c.valores()} + (${c.valores() == 1} ? ' valor' : ' valores')">n</small></div><a class="btn btn-s btn-ch" th:href="@{${c.href()}}">Ver</a></li>
+    </ul>
+  </section>
+</div></main>
+</div>
+<script th:src="@{/vendor/leaflet/leaflet.js}" th:if="${puntosJson != null}"></script>
+<script th:src="@{/js/inicio-mapa.js}" th:if="${puntosJson != null}"></script>
+</body>
+</html>

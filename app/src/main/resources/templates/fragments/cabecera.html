@@ -8,6 +8,8 @@
     <span class="txt"><b>SIGDAE</b><small>Policía Nacional del Perú</small></span>
   </a>
   <nav class="nav" aria-label="Principal" th:if="${activo != null}">
+    <a th:href="@{${u.rol().inicio()}}" th:classappend="${activo == 'inicio'} ? 'on'" th:attr="aria-current=${activo == 'inicio'} ? 'page'" title="Inicio">
+      <svg class="i s20" aria-hidden="true"><use href="#i-house"/></svg><span class="t">Inicio</span></a>
     <th:block th:if="${u.rol().name() == 'ADMIN'}">
       <a th:href="@{/admin}" th:classappend="${activo == 'catalogos'} ? 'on'" th:attr="aria-current=${activo == 'catalogos'} ? 'page'" title="Catálogos"><svg class="i s20" aria-hidden="true"><use href="#i-database"/></svg><span class="t">Catálogos</span></a>
       <a th:href="@{/admin/personal}" th:classappend="${activo == 'personal'} ? 'on'" th:attr="aria-current=${activo == 'personal'} ? 'page'" title="Personal"><svg class="i s20" aria-hidden="true"><use href="#i-users"/></svg><span class="t">Personal</span></a>
@@ -44,7 +46,13 @@
     </div>
   </div>
 </div></header>
-<div id="avisos" aria-live="polite"></div>
+<div id="avisos">
+  <div id="franja-ses" aria-live="polite"></div>
+  <div class="franja adv" id="franja-rol" role="status" th:if="${shell != null and shell.franja() != null}" th:attr="data-firma=${shell.franja().texto()}">
+    <div class="franja-in"><svg class="i" aria-hidden="true"><use href="#i-triangle-alert"/></svg><span th:text="${shell.franja().texto()}">Aviso</span>
+      <span class="acc"><a class="franja-acc" th:href="@{${shell.franja().href()}}" th:text="${shell.franja().boton()}">Ver</a><button type="button" id="franja-x" aria-label="Ocultar aviso"><svg class="i s16" aria-hidden="true"><use href="#i-x"/></svg></button></span></div>
+  </div>
+</div>
 <div id="toasts" aria-live="polite"></div>
 <script th:src="@{/js/shell.js}" defer></script>
 </th:block>
