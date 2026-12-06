@@ -39,7 +39,8 @@ CREATE OR REPLACE PACKAGE pkg_ui_query AS
   c_high_wait_days CONSTANT NUMBER := 900;
   c_low_wait_days  CONSTANT NUMBER := 540;
 
-  -- Upper case without accents, for searching.
+  -- Upper case without accents (A E I O U U N for the accented A E I O U, the u with diaeresis and the n with tilde), for searching.
+  -- Any other character is left as it is.
   FUNCTION fold (p_text IN VARCHAR2) RETURN VARCHAR2 DETERMINISTIC;
   -- Spanish name of a modality code (same names as the application).
   FUNCTION modality_es (p_name IN VARCHAR2) RETURN VARCHAR2 DETERMINISTIC;
@@ -55,7 +56,8 @@ CREATE OR REPLACE PACKAGE pkg_ui_query AS
   FUNCTION search_inbox (p_officer_id IN officer.id%TYPE, p_status IN VARCHAR2 DEFAULT NULL,
                          p_text IN VARCHAR2 DEFAULT NULL, p_modality_id IN NUMBER DEFAULT NULL,
                          p_offset IN NUMBER DEFAULT 0, p_limit IN NUMBER DEFAULT 25) RETURN SYS_REFCURSOR;
-  -- Totals per catalog status plus the virtual rows OBSERVED, WAITING_VALIDATION and IN_PROGRESS. Columns: status, total.
+  -- Totals per catalog status plus the virtual rows OBSERVED, WAITING_VALIDATION and IN_PROGRESS.
+  -- Columns (3): status, total, sort_key (the order of the rows).
   FUNCTION count_by_status_v2 (p_officer_id IN officer.id%TYPE) RETURN SYS_REFCURSOR;
   -- Complaints registered per Lima day for the last p_days days, zero days included. Columns: lima_day, total.
   FUNCTION registered_by_day (p_officer_id IN officer.id%TYPE, p_days IN NUMBER DEFAULT 7) RETURN SYS_REFCURSOR;
@@ -99,7 +101,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_ui_query AS
 
   FUNCTION fold (p_text IN VARCHAR2) RETURN VARCHAR2 DETERMINISTIC IS
   BEGIN
-    RETURN CONVERT(UPPER(p_text), 'US7ASCII');
+    RETURN TRANSLATE(UPPER(p_text), TO_CHAR(UNISTR('\00C1\00C9\00CD\00D3\00DA\00DC\00D1')), 'AEIOUUN');
   END fold;
 
   FUNCTION modality_es (p_name IN VARCHAR2) RETURN VARCHAR2 DETERMINISTIC IS
@@ -414,7 +416,7 @@ GRANT EXECUTE ON pkg_ui_query TO role_investigator;
 
 -- ============================================================================
 -- Verification (read-only). Expected:
---   fold          -> BRENA RIOS
+--   fold          -> BRENA RIOS, all_accents -> AEIOUUN AEIOUUN, question_marks -> 0
 --   priority_of   -> HIGH for a REGISTERED complaint of 2024 without amount; NONE for RESOLVED;
 --                    LOW for a recent one of S/ 100; HIGH for USD 5 000 (19 000 soles)
 --   distribution of the active complaints: about 18 % HIGH, 36 % MEDIUM, 46 % LOW (test complaints included)
@@ -427,7 +429,10 @@ SELECT DBTIMEZONE AS db_timezone, SESSIONTIMEZONE AS session_timezone,
        TO_CHAR(SYSTIMESTAMP, 'YYYY-MM-DD HH24:MI TZR') AS server_now,
        TO_CHAR(SYSTIMESTAMP AT TIME ZONE 'America/Lima', 'YYYY-MM-DD HH24:MI TZR') AS lima_now
   FROM dual;
-SELECT pkg_ui_query.fold(UNISTR('Bre\00F1a R\00EDos')) AS fold FROM dual;
+SELECT pkg_ui_query.fold(UNISTR('Bre\00F1a R\00EDos')) AS fold,
+       pkg_ui_query.fold(UNISTR('\00E1\00E9\00ED\00F3\00FA\00FC\00F1 \00C1\00C9\00CD\00D3\00DA\00DC\00D1')) AS all_accents,
+       INSTR(pkg_ui_query.fold(UNISTR('Bre\00F1a R\00EDos \00C1\00E9\00F1\00FC')), '?') AS question_marks
+  FROM dual;
 SELECT pkg_ui_query.priority_of('REGISTERED', TIMESTAMP '2024-01-01 00:00:00', NULL, NULL) AS p1,
        pkg_ui_query.priority_of('RESOLVED', TIMESTAMP '2024-01-01 00:00:00', 99999, 'PEN') AS p2,
        pkg_ui_query.priority_of('UNDER_INVESTIGATION', SYSTIMESTAMP, 100, 'PEN') AS p3,

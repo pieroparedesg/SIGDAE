@@ -447,3 +447,12 @@ Efectos a tener en cuenta: (1) en las denuncias en dólares el 77 % sale «Alta�
 **Nota sobre el oficial 655:** el sembrado de la base le asignó 5 casos como detective principal. Al ser ahora «Mesa de denuncias», esos casos siguen asignados a él (no se reasignan en este script, porque sería escritura de negocio). El cuadro de detectives que armaré filtrará por especialidad `INVESTIGATION`, así que no aparecerá allí.
 
 **En la aplicación (ya cambiado):** `application.yml` usa los nombres y la unidad del prototipo para las cinco cuentas. Los textos traducidos al mostrar y el nombre corto del avatar («CM») se hacen en el paso de mesa.
+
+### Nota: observación de la denuncia 31803 con caracteres rotos (6-dic-2026)
+
+La observación de la **31803** («Falta precisar la direcci�n exacta y el n�mero de tel�fono…») está guardada en `status_history` con el carácter de reemplazo U+FFFD: el daño ocurrió **al insertar**, no al mostrar. Comprobado leyendo los tres casos por la aplicación: la observación de la **31804** (12:21) y la de la **32006** (18:24, escrita con «número»), ambas enviadas desde la aplicación Java, se guardan y se leen con los acentos correctos (U+00F3, U+00FA, U+00E9); y la descripción de la 32005, también enviada desde el formulario, conserva la «ó». La de la 31803 (12:20) entró por otro camino, un cliente SQL con una página de códigos que no era UTF-8. Conclusión: **la aplicación Java guarda bien los acentos**; el fallo viene del cliente SQL.
+
+- La fila no se puede reparar: `status_history` es inmutable por disparador (RN14, -20014).
+- No se usa la 31803 en pruebas ni en capturas (las capturas de la mesa y del comisario filtran por otras denuncias).
+- Para comprobarlo en la base: `SELECT complaint_id, remarks, DUMP(remarks, 1016) FROM status_history WHERE complaint_id IN (31803, 32006);` — la 31803 mostrará los bytes `ef bf bd` (U+FFFD) y la 32006 `c3 ba` para la «ú».
+- Para que no se repita con un cliente SQL: `NLS_LANG=.AL32UTF8` y `chcp 65001` (SQL*Plus), codificación UTF-8 en SQL Developer/SQLcl, o escribir los acentos con `UNISTR('\00F3')` como hacen los scripts 36 a 38.
