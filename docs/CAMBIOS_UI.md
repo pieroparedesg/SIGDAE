@@ -145,6 +145,7 @@ No hay fases definidas todavía. Con lo anterior, lo que **se puede hacer solo c
 | 1. Cabecera y shell (menú de usuario, campana con avisos reales, toasts, aviso de sesión de 15 min, contador en «Denuncias», cabecera en celular) | **Hecha** (6-dic-2026). Capturas en `capturas_app/fase1/`. |
 | 2. Inicio de los 5 roles (+ franja de avisos) | **Hecha** (6-dic-2026). Capturas en `capturas_app/fase2/`. |
 | 3. Bandejas y KPIs, buscador y fechas relativas | Pendiente |
+| 3b. Mapa para marcar el lugar del hecho en «Registrar denuncia» | **Detenida: el formulario no recibe coordenadas** (ver abajo); espera decisión |
 | 4. Cajón de detalle y modales | Pendiente |
 | 5. Estados vacíos con ilustración, esqueletos de carga y revisión responsive | Pendiente |
 
@@ -180,3 +181,41 @@ Rutas nuevas `/<rol>/inicio` (es a donde llega el login) y pestaña «Inicio» e
 - **Administrador:** valores por catálogo, oficiales, comisarías y sectores.
 - **Franja de avisos** bajo la cabecera (mesa y comisario): el mismo dato de la campana; la «X» la oculta mientras dure la sesión del navegador.
 - **Omitido por no tener datos:** variaciones «frente a ayer» (salvo «registradas hoy» cuando es exacta), prioridad, libro de ocurrencias, próxima intervención, tendencias, mapa de intensidad del analista.
+
+### Fase 3b: mapa para marcar el lugar del hecho (revisión previa, 6-dic-2026)
+
+**1. ¿Reciben coordenadas el formulario y el paquete?**
+- **Paquete: sí.** `pkg_complaint_workflow.register_complaint` recibe `p_latitude` y `p_longitude` (columnas `NOT NULL` de `complaint`, con `CHECK` de rango ±90 / ±180).
+- **Formulario y aplicación: no.** `registro-mesa.html` solo envía `sectorId` y `direccion` (campos: modalidadId, ocurrio, sectorId, direccion, descripcion, monto, monedaId, frecuencia, denunciante, nombres, apellidos, dni, telefono, protegida). `FormDenuncia`, `ValidadorDenuncia` y `NuevaDenuncia` no tienen latitud ni longitud. `RegistroRepository.registrarDenuncia` envía al paquete el **punto de referencia del sector elegido** (`SectorRef.latitud()` / `longitud()`, de `pkg_complaint_query.list_sectors`), de modo que hoy todas las denuncias de un sector quedan con las mismas coordenadas.
+
+**2. Cómo se valida hoy el punto contra el sector**
+- La aplicación solo ofrece los sectores de la comisaría del oficial (`list_sectors(oficial)`) y exige que `sectorId` sea uno de ellos.
+- El paquete **no recibe el sector**: lo deduce del punto con `pkg_crime_map.get_sector_for_point` (`SDO_ANYINTERACT` contra `sector.boundary`, `ROWNUM = 1`) y obtiene de ese sector la comisaría. Si el punto no cae en ningún sector responde `-20022` («queda fuera de todos los sectores», RN06).
+- **No comprueba que el sector deducido sea el elegido ni que pertenezca a la comisaría del oficial.** Hoy es seguro solo porque la aplicación envía el punto de referencia del propio sector. Con un punto libre, una denuncia podría quedar en un sector (y comisaría) distintos del elegido; un punto sobre el borde compartido de dos sectores es ambiguo.
+
+**Por qué me detuve:** para colocar un punto libre hay que cambiar el camino de escritura en Java (campos nuevos en el formulario, `FormDenuncia`, `ValidadorDenuncia`, `NuevaDenuncia` y los dos `setBigDecimal` de `registrarDenuncia`), aunque no se toque PL/SQL ni SQL. Propuesta mínima, a decidir:
+1. Campos ocultos opcionales `latitud` y `longitud`; si faltan, se mantiene el comportamiento actual (punto de referencia del sector).
+2. Validación en el servidor (la del cliente se puede saltar): rango de Lima y llamada de **solo lectura** a `pkg_crime_map.get_sector_for_point` (ya concedida a la mesa) para exigir que el sector del punto sea el elegido; si no, «El punto marcado queda fuera del sector elegido.»
+3. Mapa Leaflet local (`static/vendor`) con los polígonos del sector elegido, un clic coloca el marcador, rellena los campos, resumen con coordenadas y ajuste al cambiar de sector.
+- Los polígonos de los sectores solo los entrega `pkg_crime_analytics` (rol analista); para la mesa habría que dibujar solo el punto de referencia y un radio, o decidir otra fuente. Los 400 sectores de la base son cuadrículas sintéticas, no distritos reales.
+
+### Formularios del prototipo con interacciones propias (pendientes de decidir)
+
+Revisé `VISTAS.registro` y los modales de `sigdae.js`. Estado en la app y qué exige:
+
+| Interacción del prototipo | En la app | Qué exige |
+|---|---|---|
+| Registrar: **mapa** para marcar el punto, dirección sugerida según el punto, resumen en vivo (sector, comisaría, coordenadas) | no existe | Fase 3b (arriba). La dirección sugerida necesitaría geocodificación inversa, que no existe. |
+| Registrar: **medio por el que llegó la exigencia** (en persona, llamada, mensajería, redes) | no existe | El paquete no recibe canal (existe la tabla `communication_channel`, sin uso en la app): SQL/PL/SQL nuevo. |
+| Registrar: **adjuntar archivos** (arrastrar y soltar, lista, 20 MB) | no existe | Tabla `evidence` sin uso y sin almacenamiento de archivos: lógica de escritura nueva. Solo se podría maquetar la zona sin guardar nada (engañoso). |
+| Registrar: **contador de caracteres** «N de 500» y mínimo 20 | la app tiene `maxlength` y validación en servidor; sin contador visible | Solo interfaz. |
+| Registrar: **panel «Resumen»** (reserva, archivos) | no existe | Solo interfaz con los campos que ya envía el formulario. |
+| Registrar: **banner «Reservar la identidad»** con casilla marcada por defecto | la app tiene casilla «Reservar la identidad» sin marcar | Decidir si el valor por defecto cambia (es una regla de negocio, no de interfaz). |
+| Registrar: validación en línea por campo (`.er`), foco al primer error, botón «Registrando…» | validación en servidor + botón «Registrando…» | Solo interfaz (validación en el cliente, el servidor sigue mandando). |
+| Registrar: **fecha y hora por defecto = ahora** y máximo = ahora | la app tiene `max`, sin valor por defecto | Solo interfaz. |
+| Corregir observada: modal con la observación, dirección y aclaración, «Reenviar a validación» | no existe | Escritura nueva (acción de la mesa): funcionalidad pendiente. |
+| Avance del detective: **opciones** (diligencia, programar intervención, derivación, archivo) que muestran campos distintos, y evidencias | la app tiene tres formularios separados (avance, archivo, derivación) | Programar intervención y evidencias: funcionalidad pendiente. Unificar en un solo modal con opciones es solo interfaz. |
+| Resultado de la intervención: con/sin hallazgos y detenidos | no existe | Funcionalidad pendiente. |
+| Catálogos: modal «No se puede eliminar… puede desactivarlo» | la app muestra el error del servidor | Desactivar: funcionalidad pendiente. |
+| Personal: casilla «Activo» con aviso «deja de recibir casos nuevos» | la app tiene campo de estado en el formulario del oficial | Revisar en la Fase 4. |
+| **Vista previa** de lo que se enviará | el prototipo no tiene una pantalla de vista previa; solo el panel «Resumen» | — |
