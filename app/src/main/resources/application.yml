@@ -45,27 +45,27 @@ sigdae:
       clave: "${SIGDAE_DB_PASSWORD:ClaveDev2026}"
       rol: mesa
       oficial-id: 655
-      nombre: Sub. Carmen Garcia
-      lugar: Comisaría 001
+      nombre: Sub. Carla Mendoza Ríos
+      lugar: Comisaría Alfonso Ugarte
     comisario01:
       clave: "${SIGDAE_DB_PASSWORD:ClaveDev2026}"
       rol: comisario
       oficial-id: 1
-      nombre: Cmdte. Carlos Vargas
-      lugar: Comisaría 001
+      nombre: Cmdte. PNP Raúl Herrera Soto
+      lugar: Comisaría Alfonso Ugarte
     detective01:
       clave: "${SIGDAE_DB_PASSWORD:ClaveDev2026}"
       rol: detective
       oficial-id: 1200
-      nombre: Sub. Luis Quispe
-      lugar: Comisaría 001
+      nombre: S1 PNP Luis Quispe Huamán
+      lugar: Comisaría Alfonso Ugarte
     analista01:
       clave: "${SIGDAE_DB_PASSWORD:ClaveDev2026}"
       rol: analista
-      nombre: Analista de estadística
+      nombre: Cap. Ana Torres Salas
       lugar: Oficina de Estadística
     admin01:
       clave: "${SIGDAE_DB_PASSWORD:ClaveDev2026}"
       rol: admin
-      nombre: Administrador de datos
+      nombre: Téc. Jorge Ramos Vidal
       lugar: Unidad de TI

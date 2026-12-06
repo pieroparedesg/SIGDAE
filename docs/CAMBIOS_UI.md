@@ -398,3 +398,52 @@ Toma de `sigdae.js` (`ROL`, `DET`, `PER`, `CAT`): nombres simulados.
 9. **Registros de prueba** y **«Reservar la identidad» marcada por defecto.**
 
 Mientras no respondas, **no escribo ningún script ni cambio de pantalla**. Con tus OK empiezo por el script 36 (te muestro el contenido antes de que lo ejecutes) y luego mesa.
+
+---
+
+## F. Decisiones del usuario (6-dic-2026) — sustituyen lo dicho en la sección E
+
+- **Alcance:** se hace **todo** ([I], luego [M], luego [O]) y **no hay congelamiento del 8-dic**. D0 a D14 aprobadas en bloque. El `.dmp` se regenera **una sola vez, al final**, cuando el usuario lo pida.
+- **Login:** se conservan `mesa01`, `comisario01`, `detective01`, `analista01`, `admin01`.
+- **Detectives:** opción A, todos en la **Comisaría Alfonso Ugarte** (comisaría 1).
+- **Evidencias (D8):** guardadas **en la base** (`BLOB`), con tope por archivo y tipos permitidos (imagen, PDF, audio). Se informará cuánto crece el `.dmp`.
+- **Traducción de textos (E6):** **al mostrar en pantalla**, sin `UPDATE` masivo (direcciones, descripciones y valores de catálogos), con reglas de reemplazo en la aplicación. *(Un mensaje anterior pedía un `UPDATE` con reglas de reemplazo; el último mensaje, que acepta mi propuesta, pide traducir al mostrar. Si prefieres el `UPDATE`, se cambia sin tocar el resto.)*
+- **Registros de prueba:** se conservan y se renombran a datos realistas (script 36). Solo auditan los cambios de estado y de oficial de `complaint`, así que cambiar dirección o descripción no escribe en `audit_log`.
+- **«Reservar la identidad»:** marcada por defecto.
+- **Distrito:** se omite.
+
+### Regla de prioridad calibrada (D1)
+
+Medida con la base real (31 705 denuncias; consulta de solo lectura como `u_analyst01` sobre `v_complaint_summary`). Hechos que condicionan la regla: los montos son uniformes entre 100 y 20 000 en soles y en dólares; el 40 % (12 682) no tiene monto; **no hay euros**; la antigüedad de las denuncias se reparte en tres años (casi todas las que esperan decisión tienen más de 6 meses), así que un umbral de 24 h dejaba todo en «Alta».
+
+**Regla (todo en soles; los dólares se convierten a S/ 3.80 por dólar, constante documentada en el paquete):**
+
+| Prioridad | Condición |
+|---|---|
+| **No aplica** | Estado RESOLVED o ARCHIVED |
+| **Alta** | monto ≥ **S/ 18 000**, o está esperando decisión (REGISTERED o VALIDATED_BY_STATION) desde hace más de **900 días** |
+| **Baja** | monto < **S/ 6 000** (o sin monto) y no lleva esperando decisión más de **540 días** |
+| **Media** | todo lo demás |
+
+Distribución resultante en las denuncias activas (19 024):
+
+| Grupo | Alta | Media | Baja |
+|---|---|---|---|
+| Todas las activas | 3 512 (18 %) | 6 797 (36 %) | 8 715 (46 %) |
+| Esperando decisión (REGISTERED / VALIDATED) — 6 337 | 1 830 (29 %) | 3 661 (58 %) | 846 (13 %) |
+| En curso (UNDER_INVESTIGATION / INTERVENTION_SCHEDULED) — 9 515 | 299 (3 %) | 1 941 (20 %) | 7 275 (76 %) |
+
+Efectos a tener en cuenta: (1) en las denuncias en dólares el 77 % sale «Alta» por la conversión (1 212 de 1 585 activas en USD); (2) en las que están en curso predomina «Baja» porque el 40 % no tiene monto y no tienen espera de decisión; (3) umbrales ajustables en una sola constante del paquete si quieres otra mezcla.
+
+### Script 36 (listo para revisar; no ejecutado)
+
+`Scripts_SIGDAE_GRUPO 11/36_demo_names.sql` — solo datos, idempotente, no crea ni borra objetos; lo ejecuta el usuario como SIGDAE. Contenido:
+1. **Inserta** los rangos `SUBOFFICER_1` (S1 PNP), `SUBOFFICER_2` (S2 PNP), `SERGEANT` (Sargento) y las especialidades `STATION_DESK` (Mesa de denuncias) y `STATION_COMMAND` (Comisario), solo si faltan.
+2. **Geografía en español:** zonas (Norte, Centro, Este, Sur); divisiones («División Policial 01», sede); comisarías («Comisaría 005» …; las 1 a 4 son **Alfonso Ugarte, Monserrate, Breña, Condevilla**); sectores («Sector 110», descripción «Cuadrícula x,y»); juntas vecinales («Junta vecinal 0001»).
+3. **Siete oficiales** de la comisaría 1 (mismos ids y CIP; casos e historial intactos): 1 → Raúl Herrera Soto (Comandante, especialidad Comisario); 655 → Carla Mendoza Ríos (Suboficial, Mesa de denuncias); 1200 → Luis Quispe Huamán (S1 PNP); 110 → Marco Ríos Paz (Sargento); 219 → Rosa Díaz León (Suboficial); 328 → José Campos Vega (S2 PNP); 6105 → Pedro Salas Ruiz (S2 PNP, Patrullaje, inactivo). Elegí 1200, 110, 219 y 328 por su carga actual (7, 10, 4 y 5 casos activos) para que el cuadro de detectives tenga variedad real.
+4. **Registros de prueba:** 31802 a 31805 y 31902 con dirección y descripción realistas en español (31804 pierde el carácter dañado) y renombra solo a los denunciantes de prueba (DNI que empieza por 99).
+5. **Verificación** (solo lectura) al final.
+
+**Nota sobre el oficial 655:** el sembrado de la base le asignó 5 casos como detective principal. Al ser ahora «Mesa de denuncias», esos casos siguen asignados a él (no se reasignan en este script, porque sería escritura de negocio). El cuadro de detectives que armaré filtrará por especialidad `INVESTIGATION`, así que no aparecerá allí.
+
+**En la aplicación (ya cambiado):** `application.yml` usa los nombres y la unidad del prototipo para las cinco cuentas. Los textos traducidos al mostrar y el nombre corto del avatar («CM») se hacen en el paso de mesa.
