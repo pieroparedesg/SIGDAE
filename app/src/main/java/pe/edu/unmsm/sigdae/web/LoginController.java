@@ -36,6 +36,8 @@ public class LoginController {
         }
         if (salio != null) {
             m.addAttribute("info", "Sesión cerrada correctamente.");
+        } else if (sesion != null) {
+            m.addAttribute("info", "Su sesión se cerró por inactividad. Vuelva a ingresar.");
         }
         m.addAttribute("cuentas", auth.cuentasDemo());
         return "login";

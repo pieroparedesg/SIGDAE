@@ -945,3 +945,17 @@ a.etapa{display:block;color:inherit;text-decoration:none}
 .acciones-fila form{display:inline-block;margin-left:8px}
 .acciones-fila .btn[disabled]{opacity:.5;cursor:not-allowed}
 .form-g .campo.ancho{grid-column:1/-1}
+
+/* ---------- shell compartido (cabecera con menus, avisos y toasts) ---------- */
+.menu[hidden]{display:none}
+.menu a.notif{text-decoration:none;color:inherit}
+.menu .it{color:inherit}
+#toasts{top:76px}
+#toasts:empty{display:none}
+.franja-in button:focus-visible,.menu .it:focus-visible,.menu a.notif:focus-visible,.ib:focus-visible,.yo:focus-visible{outline:3px solid var(--oro);outline-offset:-3px}
+.yo[type=button]{font:inherit}
+.cab .der{min-width:0}
+@media (max-width:600px){
+  .yo div{display:none}.yo{min-width:44px;justify-content:center}
+  .menu{position:fixed;top:calc(var(--cab-h) + 6px);right:8px;left:8px;width:auto!important;max-width:none}
+}

@@ -1,32 +1,52 @@
 <!doctype html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <body>
-<header class="cab" th:fragment="cabecera(u, activo)"><div class="cab-in">
+<th:block th:fragment="cabecera(u, activo)">
+<header class="cab" th:attr="data-sesion=900,data-login=@{/login(sesion='expirada')}"><div class="cab-in">
   <a class="marca" th:href="@{/}" aria-label="SIGDAE, ir al inicio">
     <img class="escudo" th:src="@{/img/emblema.png}" alt="" width="34" height="42">
     <span class="txt"><b>SIGDAE</b><small>Policía Nacional del Perú</small></span>
   </a>
   <nav class="nav" aria-label="Principal" th:if="${activo != null}">
     <th:block th:if="${u.rol().name() == 'ADMIN'}">
-      <a th:href="@{/admin}" th:classappend="${activo == 'catalogos'} ? 'on'" th:attr="aria-current=${activo == 'catalogos'} ? 'page'"><svg class="i s20" aria-hidden="true"><use href="#i-database"/></svg><span class="t">Catálogos</span></a>
-      <a th:href="@{/admin/personal}" th:classappend="${activo == 'personal'} ? 'on'" th:attr="aria-current=${activo == 'personal'} ? 'page'"><svg class="i s20" aria-hidden="true"><use href="#i-users"/></svg><span class="t">Personal</span></a>
-      <a th:href="@{/admin/geografia}" th:classappend="${activo == 'geografia'} ? 'on'" th:attr="aria-current=${activo == 'geografia'} ? 'page'"><svg class="i s20" aria-hidden="true"><use href="#i-map-pinned"/></svg><span class="t">Geografía</span></a>
+      <a th:href="@{/admin}" th:classappend="${activo == 'catalogos'} ? 'on'" th:attr="aria-current=${activo == 'catalogos'} ? 'page'" title="Catálogos"><svg class="i s20" aria-hidden="true"><use href="#i-database"/></svg><span class="t">Catálogos</span></a>
+      <a th:href="@{/admin/personal}" th:classappend="${activo == 'personal'} ? 'on'" th:attr="aria-current=${activo == 'personal'} ? 'page'" title="Personal"><svg class="i s20" aria-hidden="true"><use href="#i-users"/></svg><span class="t">Personal</span></a>
+      <a th:href="@{/admin/geografia}" th:classappend="${activo == 'geografia'} ? 'on'" th:attr="aria-current=${activo == 'geografia'} ? 'page'" title="Geografía"><svg class="i s20" aria-hidden="true"><use href="#i-map-pinned"/></svg><span class="t">Geografía</span></a>
     </th:block>
-    <a th:if="${u.rol().name() == 'ANALISTA'}" th:href="@{${u.rol().ruta()}}" th:classappend="${activo == 'mapa'} ? 'on'" th:attr="aria-current=${activo == 'mapa'} ? 'page'">
+    <a th:if="${u.rol().name() == 'ANALISTA'}" th:href="@{${u.rol().ruta()}}" th:classappend="${activo == 'mapa'} ? 'on'" th:attr="aria-current=${activo == 'mapa'} ? 'page'" title="Mapa del delito">
       <svg class="i s20" aria-hidden="true"><use href="#i-map"/></svg><span class="t">Mapa del delito</span></a>
-    <a th:if="${u.rol().name() != 'ANALISTA' and u.rol().name() != 'ADMIN'}" th:href="@{${u.rol().ruta()}}" th:classappend="${activo == 'denuncias'} ? 'on'" th:attr="aria-current=${activo == 'denuncias'} ? 'page'">
-      <svg class="i s20" aria-hidden="true"><use href="#i-inbox"/></svg><span class="t">Denuncias</span></a>
-    <a th:if="${u.rol().name() == 'MESA'}" th:href="@{/mesa/registrar}" th:classappend="${activo == 'registrar'} ? 'on'" th:attr="aria-current=${activo == 'registrar'} ? 'page'">
+    <a th:if="${u.rol().name() != 'ANALISTA' and u.rol().name() != 'ADMIN'}" th:href="@{${u.rol().ruta()}}" th:classappend="${activo == 'denuncias'} ? 'on'" th:attr="aria-current=${activo == 'denuncias'} ? 'page'" title="Denuncias">
+      <svg class="i s20" aria-hidden="true"><use href="#i-inbox"/></svg><span class="t">Denuncias</span><span class="n" th:if="${shell != null and shell.contador() > 0}" th:text="${shell.contador()}" th:aria-label="${shell.contador() + ' pendientes'}">0</span></a>
+    <a th:if="${u.rol().name() == 'MESA'}" th:href="@{/mesa/registrar}" th:classappend="${activo == 'registrar'} ? 'on'" th:attr="aria-current=${activo == 'registrar'} ? 'page'" title="Registrar denuncia">
       <svg class="i s20" aria-hidden="true"><use href="#i-file-plus"/></svg><span class="t">Registrar denuncia</span></a>
   </nav>
   <div class="der">
-    <span class="rol-chip"><svg class="i s16" aria-hidden="true"><use th:href="'#i-' + ${u.rol().icono()}"/></svg><span class="sr">Rol activo: </span><span class="largo" th:text="${u.rol().etiqueta()}">Rol</span><span class="corto" aria-hidden="true" th:text="${u.rol().etiqueta()}">Rol</span></span>
-    <span class="yo" style="cursor:default"><span class="av" th:text="${u.iniciales()}">XX</span><div><b th:text="${u.nombre()}">Nombre</b><small th:text="${u.lugar()}">Lugar</small></div></span>
-    <form th:action="@{/logout}" method="post" style="margin:0 0 0 6px">
-      <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
-      <button class="btn btn-s btn-ch" type="submit">Cerrar sesión</button>
-    </form>
+    <span class="rol-chip" th:title="'Rol activo: ' + ${u.rol().etiqueta()}"><svg class="i s16" aria-hidden="true"><use th:href="'#i-' + ${u.rol().icono()}"/></svg><span class="sr">Rol activo: </span><span class="largo" th:text="${u.rol().etiqueta()}">Rol</span><span class="corto" aria-hidden="true" th:text="${u.rol().corto()}">Rol</span></span>
+    <button class="ib" type="button" id="b-notif" aria-haspopup="dialog" aria-expanded="false" aria-controls="m-notif"
+            th:aria-label="${shell != null and !shell.avisos().isEmpty()} ? 'Notificaciones, ' + ${shell.avisos().size()} + ' sin atender' : 'Notificaciones'">
+      <svg class="i s20" aria-hidden="true"><use href="#i-bell"/></svg><span class="pt" th:if="${shell != null and !shell.avisos().isEmpty()}" th:text="${shell.avisos().size()}">1</span></button>
+    <button class="yo" type="button" id="b-yo" aria-haspopup="true" aria-expanded="false" aria-controls="m-yo" aria-label="Menú de usuario"><span class="av" th:text="${u.iniciales()}">XX</span><div><b th:text="${u.nombre()}">Nombre</b><small th:text="${u.lugar()}">Lugar</small></div></button>
+
+    <div class="menu" id="m-notif" role="dialog" aria-label="Notificaciones" hidden>
+      <div class="menu-h">Notificaciones</div>
+      <th:block th:if="${shell != null and !shell.avisos().isEmpty()}">
+        <a class="notif nueva" th:each="a : ${shell.avisos()}" th:href="@{${a.href()}}"><span class="ico"><svg class="i s16" aria-hidden="true"><use th:href="'#i-' + ${a.icono()}"/></svg></span><span><span th:text="${a.titulo()}">Aviso</span><small th:text="${a.detalle()}">Detalle</small></span></a>
+      </th:block>
+      <div class="vacio-m" th:if="${shell == null or shell.avisos().isEmpty()}">No tiene notificaciones.</div>
+    </div>
+    <div class="menu" id="m-yo" role="menu" aria-label="Cuenta" style="width:290px" hidden>
+      <div class="dato"><b th:text="${u.nombre()}">Nombre</b><span th:text="${u.rol().etiqueta()} + ' · ' + ${u.lugar()}">Rol · Lugar</span><br>Usuario: <span th:text="${u.usuario()}">usuario</span></div>
+      <div class="dato">La sesión se cierra tras 15 minutos sin actividad.</div>
+      <form th:action="@{/logout}" method="post" style="margin:0">
+        <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
+        <button class="it" type="submit" role="menuitem"><svg class="i s16" aria-hidden="true"><use href="#i-log-out"/></svg>Cerrar sesión</button>
+      </form>
+    </div>
   </div>
 </div></header>
+<div id="avisos" aria-live="polite"></div>
+<div id="toasts" aria-live="polite"></div>
+<script th:src="@{/js/shell.js}" defer></script>
+</th:block>
 </body>
 </html>
