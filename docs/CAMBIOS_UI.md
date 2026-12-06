@@ -219,3 +219,182 @@ Revisé `VISTAS.registro` y los modales de `sigdae.js`. Estado en la app y qué 
 | Catálogos: modal «No se puede eliminar… puede desactivarlo» | la app muestra el error del servidor | Desactivar: funcionalidad pendiente. |
 | Personal: casilla «Activo» con aviso «deja de recibir casos nuevos» | la app tiene campo de estado en el formulario del oficial | Revisar en la Fase 4. |
 | **Vista previa** de lo que se enviará | el prototipo no tiene una pantalla de vista previa; solo el panel «Resumen» | — |
+
+---
+
+# PLAN 1:1 — propuesta para aprobar (6-dic-2026, sin código escrito)
+
+**Reglas vigentes (decisión del usuario):** se levanta la restricción de SQL/PL/SQL con estas condiciones: (1) solo scripts nuevos numerados desde `36_*.sql`, idempotentes y aditivos, que ejecuta el usuario como SIGDAE (yo nunca me conecto como SIGDAE); los roles no reciben acceso a tablas, solo `EXECUTE` sobre paquetes y `SELECT` sobre vistas; (2) datos reales: nada de textos ni cifras del prototipo, y cada modelo de datos espera el OK del usuario antes de escribir su script; (3) fidelidad 1:1 en los 5 roles partiendo del HTML y las clases del prototipo; (4) RN04, RN07, RN08, RN09, RN11, RN13 y RN18 no se debilitan y cada código de error nuevo se documenta; (5) este plan primero y luego un rol por vez, con capturas lado a lado y un commit local por rol; (6) congelamiento el **8-dic-2026**; (7) tras cada rol: Playwright, `mvn package`, y comprobar que los POST con CSRF y los 403 por rol siguen funcionando. Sin push y sin coautor de Claude.
+
+## A. Calendario y qué entra (congelamiento 8-dic)
+
+Hoy es domingo 6-dic; quedan unos dos días de trabajo y cada propuesta de modelo exige un ciclo «propuesta → OK → script → ejecución por el usuario → dump». **No es realista cerrar todo lo de este plan antes del 8**; por eso cada ítem lleva una marca:
+
+- **[I] Imprescindible:** lo central; sin esto el diseño no se parece al prototipo.
+- **[M] Importante:** se hace si el tiempo alcanza tras lo imprescindible.
+- **[O] Opcional:** se recorta primero.
+
+Orden propuesto: **0. datos de demostración y textos (script 36) → 1. mesa → 2. comisario → 3. detective → 4. analista → 5. admin**. Lo imprescindible de cada rol es Inicio, bandeja con KPIs y búsqueda, cajón de detalle con línea de tiempo y los modales con las acciones que **ya existen** (validar, observar, asignar, avance, archivo, derivación, aprobar, rechazar). Lo que necesita modelo nuevo (corregir, programar y cerrar intervención, desactivar, evidencias, medio de la exigencia) entra solo con el OK a su propuesta y se marca [M] u [O] salvo que se indique.
+
+**Recomendación de corte si falta tiempo:** conservar todo lo [I]; recortar en este orden: evidencias (D8), libro de auditoría de catálogos (D11), CSV, esqueletos de carga, mini-mapa con puntos individuales, atajo `/`, mapa del analista tipo prototipo (se mantiene el actual con la cabecera y KPIs del prototipo).
+
+## B. Propuestas de modelo de datos (cada una espera tu OK)
+
+Convención: los objetos nuevos viven en paquetes nuevos (`pkg_ui_query`, `pkg_ui_workflow`, `pkg_ui_catalog`); no se modifica ningún paquete existente. Los códigos de error nuevos empiezan en **-20080** (los existentes llegan a -20073).
+
+| N.º | Necesidad | Cómo se obtiene | Objetos y script | Roles con acceso | Marca |
+|---|---|---|---|---|---|
+| **D0** | Nombres y textos de demostración | Script de datos `36_demo_names.sql`: `MERGE`/`UPDATE` por `cip` o `id` (ver sección D). Nada de esquema. | UPDATE de `officer`, `police_station`, `sector`, `zone`, `police_division`; INSERT idempotente de rangos y especialidades que falten | — (datos) | [I] |
+| **D1** | **Prioridad** Alta/Media/Baja | **Derivada, sin columna.** Regla documentada: cerrada (RESOLVED, ARCHIVED) → «No aplica»; **Alta** si (REGISTERED o VALIDATED_BY_STATION y lleva más de 24 h) o el monto exigido es ≥ 5 000 en soles; si no, **Media**. Es la del prototipo, aplicada a datos reales. **Advertencia:** en la base actual casi todas las REGISTERED tienen meses de antigüedad, así que casi todas saldrán «Alta». Umbrales (24 h, S/ 5 000) a confirmar. | Función `pkg_ui_query.priority_of(...)` y columna `priority` en las listas nuevas (script 37) | Mesa, comisario, detective (`EXECUTE`) | [I] |
+| **D2** | **Libro de ocurrencias** (mesa, comisario) y «Movimientos de hoy» | **Derivado de `status_history`** de la comisaría: «Registró / Observó / Corrigió / Validó / Asignó detective / Avance…» con hora y oficial. **Folio = `status_history.id`** relleno a 4 dígitos (dato real, no inventado). Acción deducida del estado y de la nota (`Progress:`, `Archive requested:`, `Corrected:` …). | `pkg_ui_query.list_station_log(officer, limit)` (script 37) | Mesa, comisario (`EXECUTE`) | [M] |
+| **D3** | **Variaciones** «frente a ayer», «frente al mes anterior», series de 7 días | **Derivadas por conteo**: ventanas de día/período en hora de Lima sobre `complaint.registered_at` y `status_history.changed_at`. Sin columnas nuevas. | `pkg_ui_query.kpi_*` (script 37) | Mesa, comisario, detective, analista | [I] mesa/comisario; [M] resto |
+| **D4** | **Búsqueda real por texto** y filtro por modalidad | Paquete nuevo con `search_inbox(officer, status, text, modality_id, offset, limit)`: busca por número, dirección, sector y modalidad (nombre visible) **sin** buscar nombres de denunciantes con identidad reservada (RN04). Devuelve también `observed` y `priority`. | `pkg_ui_query.search_inbox`, `count_by_status_v2` (script 37) | Mesa, comisario, detective (`EXECUTE`) | [I] |
+| **D5** | **Catálogos**: nombre en español, descripción y **Activo/Desactivar** | Columnas **aditivas** `display_name`, `description`, `is_active CHAR(1) DEFAULT 'Y'` (con `CHECK`) en `extortion_modality`, `currency`, `prosecutor_office`, `specialty`, `police_rank`. El nombre técnico (código) no se toca (los disparadores protegen estados, `COMMANDER` e `INVESTIGATION`). Paquete `pkg_ui_catalog.set_active(...)`; las listas de formularios filtran `is_active = 'Y'` y los registros existentes no cambian. Nuevos errores: -20090 (valor protegido), -20091 (ya está en ese estado), -20092 (valor inactivo en una denuncia nueva). | `ALTER TABLE … ADD` idempotente + `pkg_ui_catalog` (script 39) | Administrador (`EXECUTE`); listas de solo lectura para mesa/comisario | [M] |
+| **D6** | **Medio por el que llegó la exigencia** | Columna aditiva `complaint.demand_channel VARCHAR2(20)` (nula permitida, `CHECK` en `IN_PERSON, PHONE, MESSAGING, SOCIAL_MEDIA`). La tabla `communication_channel` existente es de juntas vecinales y **no sirve**. La escritura la hace el contenedor nuevo de D7. Error -20085 (medio inválido). | `ALTER TABLE complaint ADD` idempotente (script 38) | Mesa (vía D7) | [M] |
+| **D7** | **Mapa en «Registrar denuncia»** | Funciones de lectura `list_station_sectors_geojson(officer)` (polígonos del sector de la comisaría, `SDO_UTIL.TO_GEOJSON`) y de escritura **`pkg_ui_workflow.register_complaint_at(...)`**, que **llama sin cambios** a `pkg_complaint_workflow.register_complaint` tras validar: el punto cae en el **sector elegido** y ese sector es de la **comisaría del oficial** (hoy el paquete lo deduce del punto y no lo comprueba). Errores: -20083 (punto fuera del sector elegido), -20084 (sector de otra comisaría). El cliente repite la validación solo para guiar al usuario. | `pkg_ui_query` + `pkg_ui_workflow` (scripts 37 y 38) | Mesa (`EXECUTE`); comisario y detective solo lectura de polígonos | [I] (mapa) / [M] (medio) |
+| **D8** | **Evidencias** (adjuntar archivos al registrar y en avances) | La tabla `evidence` ya existe (`file_path`). Opciones: **(a)** tabla aditiva `evidence_file` con el contenido en `BLOB` (entra en el `.dmp`; límite de 20 MB por archivo); **(b)** archivos en una carpeta del servidor y solo la ruta en `evidence.file_path` (no entran en el `.dmp`). Recomendación: (a). Tipos permitidos PHOTO/VIDEO/AUDIO/DOCUMENT, nombre aleatorio, sin ejecución. Errores -20095 a -20097. **Decisión tuya.** | `evidence_file` + `pkg_ui_workflow.add_evidence` (script 40) | Mesa y detective (`EXECUTE`); lectura en detalle para comisario | [O] |
+| **D9** | **Agenda de intervenciones**, **programar** y **cerrar** | Usa las tablas existentes (`intervention`, `participation`, `detainee`) y `pkg_intervention_proc`. Lectura nueva `list_agenda(officer)`: lugar = dirección de la denuncia; efectivos = `COUNT(participation)`; jefe = participante con `duty = 'CHIEF'`. Escritura nueva en `pkg_ui_workflow`: **`schedule_intervention_ui`** (solo el detective principal del caso, caso en UNDER_INVESTIGATION, fecha futura; llama a `schedule_intervention`) y **`close_intervention_ui`** (con/sin hallazgos y detenidos; el caso vuelve a UNDER_INVESTIGATION como en el prototipo; RN18 sigue exigiendo que la derivación parta de INTERVENTION_SCHEDULED con informe, es decir, se solicita **antes** de cerrar). Errores -20086 a -20089. El prototipo trae «jefe operativo» y «efectivos» como texto: aquí salen de `participation`. | `pkg_ui_query` + `pkg_ui_workflow` (scripts 37 y 38) | Detective (`EXECUTE`); comisario lectura | [I] agenda (lectura) / [M] programar y cerrar |
+| **D10** | **Corregir una observada** y que deje de contar como observada | Hoy «observada» = estado REGISTERED con más de un registro en `status_history`. Regla nueva: **observada = REGISTERED cuyo último registro no es una corrección**. `pkg_ui_workflow.correct_complaint(officer, complaint, address, clarification)` inserta un registro REGISTERED con nota `Corrected: …` y actualiza la dirección; solo oficial de la **mesa de la misma comisaría** y solo si está observada (RN07 sigue: validar/observar solo el comisario). La app pasa a usar las listas y conteos nuevos (D4) para que lo corregido salga de «Observadas». Errores -20080 (no está observada), -20081 (oficial de otra comisaría o sin rol de mesa), -20082 (aclaración obligatoria, mínimo 5 caracteres). | `pkg_ui_workflow` (script 38) | Mesa (`EXECUTE`) | [M] |
+| **D11** | **Libro de auditoría** del administrador | `audit_log` existente solo audita `complaint`. Disparadores **aditivos** sobre los catálogos y `officer` que escriben en `audit_log` («Desactivó «X» · Modalidades · oficial»); folio = `audit_log.id`. | Disparadores + `pkg_ui_query.list_audit(limit)` (script 39) | Administrador (`EXECUTE`) | [O] |
+| **D12** | **Analista:** variaciones a 30/90 días, alzas por sector, serie semanal, etapas, tiempo medio de validación, CSV | **Derivado** de `complaint` y `status_history` (conteos por ventana; tiempo medio = promedio de `VALIDATED_BY_STATION.changed_at − registered_at`). El CSV lo arma Java con esos datos. | `pkg_ui_analytics` (nuevo, script 41) | Analista (`EXECUTE`) | [M] |
+| **D13** | **Distrito** del sector | La base **no** tiene distrito por sector ni polígonos de distrito (los 400 sectores son cuadrículas sintéticas). Propuesta: **omitir** la columna «Distrito» («sin datos»), o columna aditiva `sector.district` rellenada con una regla documentada. | — | — | [O], decisión tuya |
+| **D14** | **Notificaciones con hora** («hace 10 h · sin leer») | **Derivadas** de lo que ya calcula la campana, con la hora del evento (`status_history.changed_at` de la observación, `registered_at` de la espera). «Leída» se guarda **en el navegador** (por huella del aviso), no en la base. | `pkg_ui_query.list_notifications(officer)` (script 37) | Mesa, comisario, detective | [M] |
+
+**Reglas de negocio:** ninguna función de escritura salta RN04, RN07, RN08, RN09, RN11, RN13 ni RN18. Cada `*_ui` valida actor y estado **antes** de llamar a los paquetes existentes (que mantienen sus propios controles y disparadores `trg_assignment_case_limit`, etc.) y no hace `COMMIT` (lo decide la aplicación, como hoy).
+
+**Scripts propuestos y orden de ejecución (siempre como SIGDAE, salvo que se indique):** `36_demo_names.sql` → `37_ui_query.sql` (solo lectura) → `38_ui_workflow.sql` (escritura + columna D6) → `39_ui_catalog.sql` (D5, D11) → `40_ui_evidence.sql` (D8, opcional) → `41_ui_analytics.sql` (D12). Cada uno traerá su verificación, un bloque de pruebas con `ROLLBACK` y la lista de `GRANT`, y se actualizará `CAMBIOS_PENDIENTES.md` y el `.dmp`.
+
+## C. Componentes por rol y pantalla (dato, fuente, marca)
+
+Fuentes: **E** = dato que el servidor ya entrega; **D#** = propuesta de la sección B; **J** = se calcula en Java/plantilla a partir de datos existentes; **—** = sin datos (se omite o «sin datos»).
+
+### C.0 Compartido
+
+| Componente | Dato / fuente | Marca |
+|---|---|---|
+| Cabecera, menú de usuario, toasts, aviso de sesión, franja de avisos | **Hechos (Fase 1 y 2)** | — |
+| Campana: texto, hora «hace X», «Marcar todas como leídas» | D14 (+ navegador) | [M] |
+| Cajón lateral de detalle y modales con **trampa de foco**, Esc, devolución de foco | J (JS de presentación) | [I] |
+| Estados vacíos con ilustración | J (ilustraciones ya en `static/`) | [I] |
+| Esqueletos de carga | J (solo al filtrar/buscar con `fetch`) | [O] |
+| Fechas relativas «hace X» | J (`Relativo`, ya existe) | [I] |
+| Atajo `/` para buscar | J | [O] |
+| Chip de prioridad | D1 | [I] |
+
+### C.1 Mesa de denuncias
+
+| Pantalla | Componente del prototipo | Dato / fuente | Marca |
+|---|---|---|---|
+| Inicio | Portada (saludo, resumen, «Registrar denuncia», «Corregir observadas»), métrica «Registradas hoy» con serie de 7 días y variación | E + D3 | [I] |
+| | Tira: observadas por corregir, esperan validación, en trámite, total, cada una con variación | E + D3 | [I] |
+| | «Requieren su atención» con prioridad y botón Corregir/Ver detalle | D4 (lista con `observed`, `priority`) | [I] |
+| | «Libro de ocurrencias» | D2 | [M] |
+| | Mini-mapa con las denuncias de la comisaría (puntos y grupos) | `list_station_points` (lat/lon reales, sin datos personales; script 37) | [M] |
+| Denuncias | Pestañas Todas / Observadas·corregir / Esperan validación / En trámite con conteo y chip «corregir» | D4 (`count_by_status_v2`) | [I] |
+| | Buscador, atajo `/`, filtro de modalidad, contador «N denuncias», pie «Mostrando N de M» | D4 | [I] |
+| | Tabla: N.°, modalidad, **reserva** (ícono), lugar + distrito, sector, **prioridad**, estado + motivo de la observación, registrada «hace X», acción | E + D1 (+ D13 distrito) | [I] |
+| | Fila nueva resaltada y esqueleto | J | [O] |
+| Corregir | Modal: observación, dirección, aclaración, «Reenviar a validación» | D10 | [M] |
+| Registrar | Pasos 1–3 con panel «Resumen» (sector, comisaría, coordenadas, reserva, archivos) | E + J | [I] |
+| | Mapa: clic, marcador, coordenadas, ajuste al sector elegido | D7 | [I] |
+| | Medio de la exigencia | D6 | [M] |
+| | Adjuntar archivos (arrastrar y soltar, lista, 20 MB) | D8 | [O] |
+| | Contador «N de 500», mínimo 20, validación en línea, foco al primer error, fecha por defecto = ahora | J | [I] |
+| | «Reservar la identidad»: valor por defecto marcado (el prototipo lo marca; **decisión tuya**, es regla de negocio) | — | decisión |
+| Detalle (cajón) | Cabecera EXP + estado + prioridad, mapa pequeño, datos del hecho, denunciante (reservado), evidencias, **línea de tiempo con íconos**, descripción | E (+ D1, D8, punto en mapa de `complaint.latitude/longitude`) | [I] (sin evidencias) |
+
+### C.2 Comisario
+
+| Pantalla | Componente del prototipo | Dato / fuente | Marca |
+|---|---|---|---|
+| Inicio | Portada con mapa de jurisdicción (casos activos) | `list_station_points` | [M] |
+| | Métrica «Por validar» con serie, variación y «una supera el plazo de 24 h» | E + D1 + D3 | [I] |
+| | «Derivación a Fiscalía» con ilustración, derivadas y solicitudes de archivo con «Resolver» | E (bandeja REFERRED + `pendientes`) | [I] |
+| | Tira: sin detective, solicitudes, activas, con variación | E + D3 | [I] |
+| | «Prioridad del día» (ordenadas por espera) con botón por fila | E + D1 | [I] |
+| | «Cuadro de detectives» con medidor n/10 y cupos | E (`detectives`) | [I] |
+| Por atender | 5 pestañas (Todo lo pendiente, Por validar +24 h, Sin detective, Solicitudes del detective, En investigación), «Actualizar», buscador, modalidad | D4 + D1 | [I] |
+| | Tabla con prioridad, detective, espera y botones «Revisar y validar / Asignar detective / Resolver solicitud» | E (detective de la fila: D4 lo devuelve) + D1 | [I] |
+| | Cajas inferiores «Carga de detectives» y «Movimientos de hoy» | E + D2 | [I] / [M] |
+| Detectives | Tabla: detective, unidad, casos activos n/10, cupo y **sus expedientes** en la comisaría | E + `list_cases_by_detective` (nuevo, script 37) | [M] |
+| Modales | Revisar (Cancelar/Observar/Validar con motivo), Asignar (cupos libres), Resolver solicitud (aprobar o devolver, fiscalía, comentario) | POST existentes, mismos campos y CSRF | [I] |
+| Detalle | Cajón con línea de tiempo | E | [I] |
+
+### C.3 Detective
+
+| Pantalla | Componente del prototipo | Dato / fuente | Marca |
+|---|---|---|---|
+| Inicio | Portada con **próxima intervención** (día, hora, lugar, efectivos, jefe operativo) | D9 | [M] |
+| | Métrica «Casos activos n/10» con medidor grande y cupos libres | E | [I] |
+| | Tira vertical: intervenciones programadas, días promedio en el estado, solicitudes pendientes | D9 (+ J: `changed_at` del último estado) | [I]/[M] |
+| | «Expedientes a su cargo» en tarjetas (modalidad, lugar, sector, **última anotación**, prioridad, botón) | E + D1 + J (última nota `Progress:` de `status_history`) | [I] |
+| | «Mis casos en el mapa» | `list_station_points` filtrado a sus casos | [O] |
+| Mis casos | KPI de carga, buscador, filtro por estado, tabla con prioridad, días en el estado, última anotación, botón por fila | E + D4 + D1 | [I] |
+| Intervenciones | Agenda (día, hora, lugar, expediente, efectivos, jefe) | D9 | [I] lectura |
+| Modales | **Avance** con opciones (diligencia / programar intervención / derivación / archivo) + detalle + evidencias | Diligencia, archivo y derivación: POST existentes; programar: D9; evidencias: D8 | [I] / [M] / [O] |
+| | **Resultado** de la intervención (con/sin hallazgos, detenidos, resumen) | D9 | [M] |
+| Detalle | Cajón con línea de tiempo | E | [I] |
+
+### C.4 Analista
+
+| Pantalla | Componente del prototipo | Dato / fuente | Marca |
+|---|---|---|---|
+| Inicio | Resumen de 30 días con variación; mapa «Intensidad por sector»; «Sector con mayor alza», modalidad principal, tiempo medio de validación, sectores con alza; ranking de alzas; **línea semanal** 8 semanas; «Descargar CSV» | D12 + `pkg_crime_analytics` existente (polígonos y conteos) | [M] |
+| Mapa del delito | Filtros Período (30/90/año) y Modalidad; 4 KPI con variación; chips de capas; mapa con polígonos coloreados, **grupos** de denuncias y calor; ficha del sector; denuncias recientes (sin datos personales) | E (polígonos, conteos) + D12 | [M] (se mantiene la vista por celdas actual; el estilo y los controles pasan a los del prototipo) |
+| Reportes | Por modalidad, denuncias por semana, activas por etapa (donut), sectores con mayor alza, CSV | D12 + E (estado, modalidad) | [M] |
+
+### C.5 Administrador de datos
+
+| Pantalla | Componente del prototipo | Dato / fuente | Marca |
+|---|---|---|---|
+| Inicio | Portada, métrica «Valores activos» + «N desactivados», fichas de catálogos con activos/desactivados, **Sectores con contorno**, **Libro de auditoría** | E + D5 + D11 | [I] portada y fichas con lo que hay / [M] activos / [O] auditoría |
+| Catálogos | 4 pestañas (Modalidades, Monedas, Comisarías, Sectores) con conteo, columna **Activo**, Agregar/Editar/Eliminar, modal «No se puede eliminar… puede desactivarlo». La app tiene además Fiscalías, Especialidades, Rangos y Estados (solo lectura): **se conservan** | E + D5 | [I] estructura / [M] Desactivar |
+| Personal | Buscador por nombre o unidad, filtro por especialidad, tabla (nombre, grado, especialidad, unidad, estado), «Registrar efectivo» y «Editar» como modales | E (`list_officers`; la app tiene 13 000 oficiales y paginación: se conserva) + D0 | [I] |
+| — (no existe en el prototipo) | Geografía (comisarías y sectores) | E | se conserva |
+
+## D. Nombres y datos de demostración (lista de cambios, **antes** de escribir `36`)
+
+Toma de `sigdae.js` (`ROL`, `DET`, `PER`, `CAT`): nombres simulados.
+
+**Cuentas (aplicación y base):**
+
+| Cuenta | Hoy | Prototipo | Dónde se aplica |
+|---|---|---|---|
+| `mesa01` | Sub. Carmen Garcia · Comisaría 001 (oficial 655) | **Sub. Carla Mendoza Ríos** · Comisaría Alfonso Ugarte (grado Suboficial, especialidad «Mesa de denuncias») | `application.yml` + `officer` 655 |
+| `comisario01` | Cmdte. Carlos Vargas · Comisaría 001 (oficial 1) | **Cmdte. PNP Raúl Herrera Soto** · Comisaría Alfonso Ugarte (Comandante) | `application.yml` + `officer` 1 |
+| `detective01` | Sub. Luis Quispe (oficial 1200) | **S1 PNP Luis Quispe Huamán** · Depincri Cercado (ver pregunta 3) | `application.yml` + `officer` 1200 |
+| `analista01` | Analista de estadística · Oficina de Estadística | **Cap. Ana Torres Salas** · Oficina de Estadística | solo `application.yml` (sin fila en `officer`) |
+| `admin01` | Administrador de datos · Unidad de TI | **Téc. Jorge Ramos Vidal** · Unidad de TI | solo `application.yml` |
+
+**Otros personajes del prototipo:** detectives Sgto. **Marco Ríos Paz**, Sub. **Rosa Díaz León**, S2 **José Campos Vega**; efectivo de campo inactivo S2 PNP **Pedro Salas Ruiz**; comisaría **Alfonso Ugarte** y las del catálogo (**Monserrate**, **Breña**, **Condevilla**). Se aplican a oficiales y comisarías existentes (por `id`/`cip`), conservando su identificador y sus casos; los otros ~13 000 oficiales de relleno no se tocan.
+
+**Grados y especialidades:** el prototipo usa S1 PNP, S2 PNP, Sargento, Suboficial, Comandante, Capitán; la base tiene `SUBOFFICER, LIEUTENANT, CAPTAIN, COMMANDER`. Se **insertan** de forma idempotente los grados que faltan (S1 PNP, S2 PNP, Sargento) y las especialidades «Mesa de denuncias» y «Comisario»; los nombres visibles en español van en `display_name` (D5). `COMMANDER` e `INVESTIGATION` **no se renombran** (disparadores).
+
+**Textos en inglés visibles (propuesta de limpieza):**
+
+| Dónde se ve | Hoy | Propuesta |
+|---|---|---|
+| Nombre de comisarías | `POLICE STATION 001 … 109` | `Comisaría 001 … 109`; las cuatro del prototipo con su nombre |
+| Divisiones y zonas | `DIVPOL 01 · NORTH`, `CENTER`, `EAST`, … | `División Policial 01 · Norte`, `Centro`, `Este`, … |
+| Sectores | `SECTOR 110` (y su descripción) | `Sector 110` y descripción en español |
+| Estados, modalidades, rangos, especialidades, fiscalías | códigos en inglés (hoy traducidos en pantalla por `Etiquetas`) | `display_name` en español en base (D5), de modo que también se vean bien en listas y búsquedas |
+| Descripción de denuncias (31 705 filas) | «Extortion demand reported by the victim, case N» | **No** actualizar en masa (31 705 filas y el disparador de auditoría); traducir al mostrar en la aplicación. **Decisión tuya.** |
+| Direcciones («Av. Example 893, block 13») | en inglés | igual: traducir al mostrar o dejar; **decisión tuya** |
+| Denuncia 31804 | «PRUEBA de integraci�n: reutiliza denunciante» (carácter dañado) | `UPDATE` puntual a «PRUEBA de integración: reutiliza denunciante» |
+| Registros de las pruebas de esta sesión (31802–31805, 31902; denunciante DNI 99000002 «Prueba Uno Registro Demo»; direcciones «Av. Prueba …», «Av. Demo 100») | datos de prueba | **Decisión tuya:** conservarlos, renombrarlos a datos realistas en español o dejarlos para la demostración |
+
+**Usuarios:** los usuarios Oracle (`u_desk01`, `u_commissioner01`, `u_detective01`, `u_analyst01`, `u_dataadmin01`) **no cambian** y coinciden con los del prototipo. **Diferencia a decidir:** en el prototipo el **nombre de usuario del login es el mismo usuario Oracle** (`u_desk01`…; se muestra en el menú «Usuario: u_desk01») y en la aplicación es `mesa01`, `comisario01`, … Cambiarlo afecta al README y a lo que ya conoce el profesor; propongo **conservar `mesa01`…** salvo que quieras lo contrario.
+
+## E. Preguntas que bloquean el trabajo
+
+1. **Alcance y corte:** ¿apruebas las marcas [I]/[M]/[O] y el orden de recorte de la sección A? Con el 8-dic como límite, propongo hacer solo lo [I] y entrar a lo [M] si sobra tiempo.
+2. **Login:** ¿conservo `mesa01`… o paso a `u_desk01`…?
+3. **Unidades de los detectives:** el prototipo los pone en «Depincri Cercado/Breña» (unidades distintas de la comisaría). Opción A (recomendada): todos en la Comisaría Alfonso Ugarte y la unidad se muestra como comisaría. Opción B: crear dos unidades como `police_station` (la asignación entre comisarías ya está permitida, pero el cuadro de detectives del comisario hoy lista los de su comisaría).
+4. **D1 prioridad:** ¿umbrales 24 h y S/ 5 000?, ¿solo soles o también otras monedas?
+5. **D8 evidencias:** (a) `BLOB` en la base, (b) carpeta en disco, o (c) fuera del alcance.
+6. **D6, D5, D10, D9:** OK individual a cada propuesta para poder escribir su script (se pueden aprobar por bloques: lectura 37; escritura 38; catálogos 39).
+7. **D13 distrito:** ¿omitir la columna o columna nueva con una regla?
+8. **Traducción de descripciones y direcciones:** ¿al mostrar (propuesto) o `UPDATE` masivo?
+9. **Registros de prueba** y **«Reservar la identidad» marcada por defecto.**
+
+Mientras no respondas, **no escribo ningún script ni cambio de pantalla**. Con tus OK empiezo por el script 36 (te muestro el contenido antes de que lo ejecutes) y luego mesa.
