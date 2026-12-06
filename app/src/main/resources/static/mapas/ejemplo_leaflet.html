@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Distritos de Lima centro · ejemplo Leaflet</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>html,body,#mapa{height:100%;margin:0}</style></head>
+<body><div id="mapa"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// Ábralo con un servidor local (por ejemplo: npx serve) para que fetch lea el GeoJSON.
+const mapa = L.map('mapa').setView([-12.05, -77.04], 13);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+}).addTo(mapa);
+fetch('lima_centro_simplificado.geojson').then(r => r.json()).then(datos => {
+  const capa = L.geoJSON(datos, {
+    style: { color: '#005643', weight: 2, fillColor: '#005643', fillOpacity: .12 },
+    onEachFeature: (f, l) => l.bindTooltip(f.properties.distrito, { sticky: true })
+  }).addTo(mapa);
+  mapa.fitBounds(capa.getBounds());
+});
+</script></body></html>

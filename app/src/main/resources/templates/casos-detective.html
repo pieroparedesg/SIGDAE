@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>SIGDAE · Mis casos</title>
+  <link rel="icon" type="image/png" th:href="@{/img/emblema.png}">
+  <link rel="stylesheet" th:href="@{/css/sigdae.css}">
+</head>
+<body>
+<a class="saltar" href="#main">Saltar al contenido</a>
+<th:block th:replace="~{fragments/sprite :: sprite}"></th:block>
+<div id="app">
+<th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'denuncias')}"></th:block>
+<main id="main" tabindex="-1"><div class="pag">
+  <div class="pag-h"><div>
+    <p class="miga"><svg class="i s16" aria-hidden="true"><use href="#i-user-round-search"/></svg>Detective</p>
+    <h1>Mis casos</h1>
+    <p th:if="${carga != null}">Lleva <b th:text="${carga.activos()}">0</b> de <b th:text="${carga.limite()}">10</b> casos activos<span th:if="${carga.llena()}"> (sin cupo para casos nuevos)</span>.</p>
+  </div></div>
+
+  <div class="aviso ok" role="status" th:if="${exito != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-check"/></svg><span th:text="${exito}"></span></div>
+  <div class="aviso mal" role="alert" th:if="${error != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${error}"></span></div>
+
+  <th:block th:if="${error == null}">
+  <nav class="flujo" aria-label="Filtrar por estado">
+    <a class="etapa" th:each="e : ${etapas}" th:href="@{${base}(estado=${e.clave()})}" th:attr="aria-current=${e.activa()} ? 'page'">
+      <b th:text="${e.total()}">0</b><span th:text="${e.texto()}">Estado</span>
+    </a>
+  </nav>
+
+  <section class="caja">
+    <div class="filtros"><span class="cnt" th:text="${pag.total()} + (${pag.total() == 1} ? ' caso' : ' casos')">0 casos</span></div>
+    <div class="tw" th:if="${!pag.filas().isEmpty()}"><table>
+      <thead><tr><th>N.°</th><th>Modalidad</th><th>Denunciante</th><th>Sector</th><th>Estado</th><th>Asignado</th><th>Dirección</th><th><span class="sr">Acción</span></th></tr></thead>
+      <tbody>
+        <tr th:each="c : ${pag.filas()}">
+          <td><span class="exp"><small>Exp.</small><span th:text="${c.id()} + '-' + ${c.anio()}">1-2026</span></span></td>
+          <td th:with="mo=${@etiquetas.modalidad(c.modalidad())}"><span class="td-mod"><span class="mod-ico chico" style="--mc:#005643"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${mo.icono()}"/></svg></span><span th:text="${mo.texto()}">Modalidad</span></span></td>
+          <td>
+            <span th:if="${c.denunciante() == 'PROTECTED'}" class="candado" title="Identidad reservada"><svg class="i s16" aria-hidden="true"><use href="#i-shield-check"/></svg> Identidad reservada</span>
+            <span th:if="${c.denunciante() == 'ANONYMOUS'}" style="color:var(--tx3)">Anónimo</span>
+            <span th:if="${c.denunciante() != 'PROTECTED' and c.denunciante() != 'ANONYMOUS'}" th:text="${c.denunciante()}">Nombre</span>
+          </td>
+          <td class="num" th:text="${c.sector()}">Sector</td>
+          <td th:with="es=${@etiquetas.estado(c.estado())}">
+            <span class="est" th:style="'--c:' + ${es.color()}"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${es.icono()}"/></svg><span th:text="${es.texto()}">Estado</span></span>
+            <span th:if="${c.solicitudPendiente() != null}" class="est" style="--c:#A9843C;margin-left:8px"><svg class="i" aria-hidden="true"><use href="#i-clock-alert"/></svg><span th:text="'Pidió: ' + (${c.solicitudPendiente() == 'ARCHIVE'} ? 'archivo' : 'derivación')">Solicitud</span></span>
+          </td>
+          <td class="num" th:text="${#temporals.format(c.asignado(), 'dd/MM/yyyy HH:mm')}">fecha</td>
+          <td th:text="${c.direccion()}">Dirección</td>
+          <td><a class="btn btn-s btn-ch" th:href="@{${base} + '/denuncia/' + ${c.id()}}">Abrir caso</a></td>
+        </tr>
+      </tbody>
+    </table></div>
+    <div class="vacio" th:if="${pag.filas().isEmpty()}">
+      <img th:src="@{/ilustraciones/estado_todo_al_dia.svg}" alt="" width="120" height="100">
+      <b th:text="'No tiene casos en «' + ${filtroTexto} + '»'">Sin casos</b>
+      <p>Cuando el comisario le asigne denuncias aparecerán aquí.</p>
+      <a class="btn btn-s" th:href="@{${base}}">Ver casos activos</a>
+    </div>
+    <div class="pie-t" th:if="${!pag.filas().isEmpty()}">
+      <span th:text="'Mostrando ' + ${pag.desde()} + '–' + ${pag.hasta()} + ' de ' + ${pag.total()} + ' casos'">Mostrando</span>
+      <span style="display:flex;gap:8px;align-items:center">
+        <a class="btn btn-s btn-ch" th:if="${pag.hayAnterior()}" th:href="@{${base}(estado=${filtro}, pagina=${pag.pagina() - 1})}">Anterior</a>
+        <span th:text="'Página ' + ${pag.pagina()} + ' de ' + ${pag.paginas()}">Página 1 de 1</span>
+        <a class="btn btn-s btn-ch" th:if="${pag.haySiguiente()}" th:href="@{${base}(estado=${filtro}, pagina=${pag.pagina() + 1})}">Siguiente</a>
+      </span>
+    </div>
+  </section>
+  </th:block>
+</div></main>
+</div>
+</body>
+</html>

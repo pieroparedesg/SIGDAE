@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>SIGDAE · Editar catálogo</title>
+  <link rel="icon" type="image/png" th:href="@{/img/emblema.png}">
+  <link rel="stylesheet" th:href="@{/css/sigdae.css}">
+</head>
+<body>
+<a class="saltar" href="#main">Saltar al contenido</a>
+<th:block th:replace="~{fragments/sprite :: sprite}"></th:block>
+<div id="app">
+<th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'catalogos')}"></th:block>
+<main id="main" tabindex="-1"><div class="pag">
+  <p><a class="btn btn-s btn-ch" th:href="@{/admin(tipo=${catalogo.slug()})}"><svg class="i s16" aria-hidden="true"><use href="#i-chevron-left"/></svg>Volver al catálogo</a></p>
+  <div class="pag-h"><div>
+    <p class="miga"><svg class="i s16" aria-hidden="true"><use href="#i-database"/></svg><span th:text="${catalogo.titulo()}">Catálogo</span></p>
+    <h1 th:text="'Editar ' + ${catalogo.singular()}">Editar</h1>
+  </div></div>
+  <div class="aviso ok" role="status" th:if="${exito != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-check"/></svg><span th:text="${exito}"></span></div>
+  <div class="aviso mal" role="alert" th:if="${error != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${error}"></span></div>
+  <form class="caja form-den" th:action="@{'/admin/catalogos/' + ${catalogo.slug()} + '/' + ${item.id()}}" method="post" novalidate>
+    <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
+    <div class="form-g">
+      <div class="campo" th:if="${!catalogo.conCodigo()}"><label for="nombre">Nombre</label>
+        <input class="ctrl" id="nombre" name="nombre" maxlength="100" required th:value="${nombrePrevio != null} ? ${nombrePrevio} : ${item.nombre()}"></div>
+      <div class="campo" th:if="${catalogo.conCodigo()}"><label for="nombre">Código (3 letras)</label>
+        <input class="ctrl" id="nombre" name="nombre" maxlength="3" required th:value="${nombrePrevio != null} ? ${nombrePrevio} : ${item.nombre()}"></div>
+      <div class="campo" th:if="${catalogo.conCodigo()}"><label for="simbolo">Símbolo</label>
+        <input class="ctrl" id="simbolo" name="simbolo" maxlength="5" required th:value="${simboloPrevio != null} ? ${simboloPrevio} : ${item.simbolo()}"></div>
+    </div>
+    <p class="ay" th:text="'Lo usan ' + ${item.enUso()} + ' ' + ${catalogo.usoEn()} + '. Cambiar el nombre se refleja en todos ellos.'">uso</p>
+    <div class="form-pie">
+      <a class="btn btn-s" th:href="@{/admin(tipo=${catalogo.slug()})}">Cancelar</a>
+      <button class="btn btn-p" type="submit">Guardar cambios</button>
+    </div>
+  </form>
+</div></main>
+</div>
+
+</body>
+</html>

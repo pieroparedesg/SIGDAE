@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>SIGDAE · Mapa del delito</title>
+  <link rel="icon" type="image/png" th:href="@{/img/emblema.png}">
+  <link rel="stylesheet" th:href="@{/vendor/leaflet/leaflet.css}">
+  <link rel="stylesheet" th:href="@{/css/sigdae.css}">
+</head>
+<body th:attr="data-api=@{/analista/api}">
+<a class="saltar" href="#main">Saltar al contenido</a>
+<th:block th:replace="~{fragments/sprite :: sprite}"></th:block>
+<div id="app">
+<th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'mapa')}"></th:block>
+<main id="main" tabindex="-1"><div class="mapa-pag">
+  <div class="pag-h"><div>
+    <p class="miga"><svg class="i s16" aria-hidden="true"><use href="#i-chart-no-axes-combined"/></svg>Analista</p>
+    <h1>Mapa del delito</h1>
+    <p>Denuncias de todas las comisarías, por sector. Solo datos agregados: no incluye denunciantes, descripciones ni direcciones.</p>
+  </div></div>
+
+  <div class="aviso mal oculto" role="alert" id="mapa-error"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span></span></div>
+
+  <form class="caja mapa-filtros" id="filtros" aria-label="Filtros del mapa" onsubmit="return false">
+    <div class="campo"><label for="f-modalidad">Modalidad</label>
+      <select class="ctrl" id="f-modalidad" name="modalidad"><option value="">Todas</option></select></div>
+    <div class="campo"><label for="f-estado">Estado</label>
+      <select class="ctrl" id="f-estado" name="estado"><option value="">Todos</option></select></div>
+    <div class="campo"><label for="f-sector">Sector</label>
+      <select class="ctrl" id="f-sector" name="sector"><option value="">Todos</option></select></div>
+    <div class="campo"><label for="f-desde">Desde</label>
+      <input class="ctrl" type="date" id="f-desde" name="desde"></div>
+    <div class="campo"><label for="f-hasta">Hasta</label>
+      <input class="ctrl" type="date" id="f-hasta" name="hasta"></div>
+    <div class="campo"><button class="btn btn-s" type="button" id="f-limpiar">Quitar filtros</button></div>
+    <p class="ay mapa-nota">Las fechas son de Lima. La base guarda las horas en UTC y se convierten al consultar.</p>
+  </form>
+
+  <div class="mapa-cuerpo">
+    <section class="mapa-lienzo" aria-label="Mapa de denuncias por sector">
+      <div id="mapa" role="application" aria-label="Mapa interactivo de Lima: denuncias por sector"></div>
+      <div class="mapa-aviso oculto" id="aviso-zoom" role="status">Acerque el mapa para ver las denuncias agrupadas.</div>
+      <div class="mapa-aviso mal oculto" id="aviso-mosaicos" role="status">Sin conexión a los mosaicos de OpenStreetMap: se muestran solo los sectores.</div>
+      <div class="mapa-carga oculto" id="mapa-carga" aria-live="polite">Cargando…</div>
+    </section>
+
+    <aside class="mapa-lado" aria-label="Resumen y detalle">
+      <section class="caja mapa-panel" id="panel-detalle" aria-live="polite">
+        <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-map-pinned"/></svg>Detalle</h2></div></div>
+        <div class="panel-cuerpo" id="detalle-cuerpo">
+          <p class="ay">Haga clic en una celda o un punto del mapa para ver qué hay dentro.</p>
+        </div>
+      </section>
+      <section class="caja mapa-panel" id="panel-resumen" aria-live="polite">
+        <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg>Resumen</h2></div></div>
+        <div class="panel-cuerpo">
+          <p class="resumen-total"><b id="r-total">—</b> <span>denuncias</span></p>
+          <p class="ay" id="r-periodo"></p>
+          <p class="ay" id="r-sectores"></p>
+          <h3>Por modalidad</h3>
+          <ul class="barras" id="r-modalidad"></ul>
+          <h3>Por estado</h3>
+          <ul class="barras" id="r-estado"></ul>
+          <p class="ay">Cada desglose ignora su propio filtro, para mostrar cuántas denuncias habría al cambiarlo. Haga clic en una fila para filtrar.</p>
+        </div>
+      </section>
+
+    </aside>
+  </div>
+</div></main>
+</div>
+<script th:src="@{/vendor/leaflet/leaflet.js}"></script>
+<script th:src="@{/js/analista-mapa.js}"></script>
+</body>
+</html>

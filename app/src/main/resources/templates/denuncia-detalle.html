@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>SIGDAE · Detalle de la denuncia</title>
+  <link rel="icon" type="image/png" th:href="@{/img/emblema.png}">
+  <link rel="stylesheet" th:href="@{/css/sigdae.css}">
+</head>
+<body>
+<a class="saltar" href="#main">Saltar al contenido</a>
+<th:block th:replace="~{fragments/sprite :: sprite}"></th:block>
+<div id="app">
+<th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'denuncias')}"></th:block>
+<main id="main" tabindex="-1"><div class="pag">
+
+  <p><a class="btn btn-s btn-ch" th:href="@{${base}}"><svg class="i s16" aria-hidden="true"><use href="#i-chevron-left"/></svg>Volver a la bandeja</a></p>
+
+  <div class="aviso ok" role="status" th:if="${exito != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-check"/></svg><span th:text="${exito}"></span></div>
+  <div class="aviso mal" role="alert" th:if="${error != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${error}"></span></div>
+  <div class="aviso mal" role="alert" th:if="${bloqueo != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${bloqueo}"></span></div>
+
+  <th:block th:if="${d != null}">
+  <div class="pag-h"><div>
+    <p class="miga"><svg class="i s16" aria-hidden="true"><use href="#i-folder-open"/></svg>Expediente</p>
+    <h1 th:text="'Denuncia ' + ${d.id()} + '-' + ${d.anio()}">Denuncia</h1>
+    <p>
+      <span class="est" th:with="es=${@etiquetas.estado(d.estado())}" th:style="'--c:' + ${es.color()}"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${es.icono()}"/></svg><span th:text="${es.texto()}">Estado</span></span>
+      <span class="est" th:if="${d.observada()}" style="--c:#B91C1C;margin-left:10px"><svg class="i" aria-hidden="true"><use href="#i-circle-alert"/></svg><span>Observada</span></span>
+    </p>
+  </div></div>
+
+  <section class="caja aviso-obs" th:if="${observacion != null}" role="note">
+    <div class="obs-cab"><svg class="i s20" aria-hidden="true"><use href="#i-circle-alert"/></svg><b>El comisario observó esta denuncia</b></div>
+    <p class="obs-motivo" th:text="${observacion.motivo()}">Motivo</p>
+    <p class="obs-meta" th:text="${observacion.oficial()} + ' · ' + ${#temporals.format(observacion.fecha(), 'dd/MM/yyyy HH:mm')}">Quién y cuándo</p>
+  </section>
+
+  <section class="caja det-datos">
+    <dl>
+      <div><dt>Modalidad</dt><dd th:with="mo=${@etiquetas.modalidad(d.modalidad())}" th:text="${mo.texto()}">Modalidad</dd></div>
+      <div><dt>Sector</dt><dd th:text="${d.sector()}">Sector</dd></div>
+      <div><dt>Ocurrió</dt><dd th:text="${#temporals.format(d.ocurrio(), 'dd/MM/yyyy HH:mm')}">fecha</dd></div>
+      <div><dt>Registrada</dt><dd th:text="${#temporals.format(d.registrada(), 'dd/MM/yyyy HH:mm')} + ' por ' + ${d.registradaPor()}">fecha</dd></div>
+      <div><dt>Dirección</dt><dd th:text="${d.direccion()}">Dirección</dd></div>
+      <div><dt>Denunciante</dt><dd>
+        <span th:if="${d.denunciante() == 'PROTECTED'}"><svg class="i s16" aria-hidden="true"><use href="#i-shield-check"/></svg> Identidad reservada</span>
+        <span th:if="${d.denunciante() == 'ANONYMOUS'}">Anónimo</span>
+        <span th:if="${d.denunciante() != 'PROTECTED' and d.denunciante() != 'ANONYMOUS'}" th:text="${d.denunciante()}">Nombre</span></dd></div>
+      <div><dt>Monto exigido</dt><dd th:text="${@etiquetas.monto(d.monto(), d.moneda())} + (${d.frecuencia() != null} ? ' · ' + ${@etiquetas.frecuencia(d.frecuencia())} : '')">—</dd></div>
+      <div><dt>Detective principal</dt><dd th:text="${d.detective() != null} ? ${d.detective()} : 'Sin asignar'">Sin asignar</dd></div>
+      <div class="ancho"><dt>Descripción</dt><dd th:text="${d.descripcion()}">Descripción</dd></div>
+    </dl>
+  </section>
+
+  <!-- ===== acciones del comisario ===== -->
+  <section class="caja acciones" th:if="${u.rol().name() == 'COMISARIO' and d.estado() == 'REGISTERED'}">
+    <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-badge-check"/></svg>Decisión del comisario</h2></div></div>
+    <div class="acc-cuerpo">
+      <form th:action="@{${base} + '/denuncia/' + ${d.id()} + '/validar'}" method="post" class="acc-form">
+        <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
+        <p><b>Validar</b><br><small>Confirma que la denuncia procede. Luego podrá asignarle un detective.</small></p>
+        <button class="btn btn-p" type="submit">Validar denuncia</button>
+      </form>
+      <form th:action="@{${base} + '/denuncia/' + ${d.id()} + '/observar'}" method="post" class="acc-form">
+        <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
+        <div class="campo">
+          <label for="motivo"><b>Observar</b> · motivo obligatorio</label>
+          <textarea class="ctrl" id="motivo" name="motivo" maxlength="300" required placeholder="Qué falta corregir o completar para que la denuncia proceda." th:text="${motivoPrevio}"></textarea>
+          <span class="ay">La denuncia sigue «Registrada» y la mesa verá este motivo.</span>
+        </div>
+        <button class="btn btn-s" type="submit">Observar denuncia</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="caja acciones" th:if="${u.rol().name() == 'COMISARIO' and d.estado() == 'VALIDATED_BY_STATION' and detectives != null}">
+    <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-user-round-search"/></svg>Asignar detective principal</h2></div></div>
+    <form th:action="@{${base} + '/denuncia/' + ${d.id()} + '/asignar'}" method="post" class="acc-cuerpo col">
+      <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
+      <p class="ay">Cada detective puede llevar como máximo 10 casos activos. Se ordenan de menor a mayor carga.</p>
+      <div class="det-lista" role="radiogroup" aria-label="Detective">
+        <label class="opc" th:each="c : ${detectives}" th:classappend="${c.sinCupo()} ? 'sin-cupo'">
+          <input type="radio" name="detectiveId" th:value="${c.id()}" th:disabled="${c.sinCupo()}" required>
+          <span class="x2"><b th:text="${c.nombre()}">Nombre</b>
+            <small th:text="${@etiquetas.rango(c.rango())} + ' · CIP ' + ${c.cip()} + ' · ' + (${c.sinCupo()} ? 'Sin cupo' : ${c.libres()} + (${c.libres() == 1} ? ' cupo libre' : ' cupos libres'))">Rango</small></span>
+          <span class="medidor" th:classappend="${c.sinCupo()} ? 'lleno' : (${c.activos() >= 8} ? 'casi')" aria-hidden="true"><i th:each="j : ${#numbers.sequence(1, c.limite())}" th:classappend="${j <= c.activos()} ? 'on'"></i></span>
+          <span class="carga" th:text="${c.activos()} + '/' + ${c.limite()}">0/10</span>
+        </label>
+      </div>
+      <div class="form-pie"><button class="btn btn-p" type="submit">Asignar detective</button></div>
+    </form>
+  </section>
+
+  <!-- ===== solicitudes del detective ===== -->
+  <section class="caja" th:if="${solicitudes != null and !solicitudes.isEmpty()}">
+    <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-gavel"/></svg>Solicitudes del detective</h2></div></div>
+    <ul class="solicitudes">
+      <li th:each="sol : ${solicitudes}" th:with="es=${@etiquetas.estadoSolicitud(sol.estado())}">
+        <div class="sol-cab">
+          <b th:text="${@etiquetas.tipoSolicitud(sol.tipo())}">Tipo</b>
+          <span class="est" th:style="'--c:' + ${es.color()}"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${es.icono()}"/></svg><span th:text="${es.texto()}">Estado</span></span>
+        </div>
+        <p class="sol-meta" th:text="'Pedida por ' + ${sol.solicitante()} + ' · ' + ${#temporals.format(sol.solicitada(), 'dd/MM/yyyy HH:mm')}">meta</p>
+        <p class="sol-texto" th:text="${sol.motivo()}">Motivo</p>
+        <p class="sol-meta" th:if="${!sol.pendiente()}" th:text="'Decidida por ' + ${sol.decididaPor()} + ' · ' + ${#temporals.format(sol.decidida(), 'dd/MM/yyyy HH:mm')} + (${sol.notas() != null} ? ' · Motivo del rechazo: ' + ${sol.notas()} : '')">decisión</p>
+      </li>
+    </ul>
+  </section>
+
+  <!-- ===== decisión del comisario sobre la solicitud pendiente ===== -->
+  <section class="caja acciones" th:if="${u.rol().name() == 'COMISARIO' and pendiente != null}">
+    <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-badge-check"/></svg>Decisión del comisario sobre la solicitud</h2></div></div>
+    <div class="acc-cuerpo">
+      <form th:action="@{'/comisario/solicitud/' + ${pendiente.id()} + '/aprobar'}" method="post" class="acc-form">
+        <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
+        <input type="hidden" name="denunciaId" th:value="${d.id()}">
+        <p th:if="${pendiente.tipo() == 'ARCHIVE'}"><b>Aprobar el archivo</b><br><small>La denuncia pasa a «Archivada» con el motivo del detective (RN13).</small></p>
+        <div th:if="${pendiente.tipo() == 'REFERRAL'}" class="campo">
+          <label for="fiscaliaId"><b>Aprobar la derivación</b> · fiscalía de destino</label>
+          <select class="ctrl" id="fiscaliaId" name="fiscaliaId" required>
+            <option value="">Elija la fiscalía</option>
+            <option th:each="f : ${fiscalias}" th:value="${f.id()}" th:text="${f.texto()}"></option>
+          </select>
+          <span class="ay">La denuncia pasa a «Derivada a fiscalía» con el informe del detective (RN18).</span>
+        </div>
+        <button class="btn btn-p" type="submit" th:text="${pendiente.tipo() == 'ARCHIVE'} ? 'Aprobar archivo' : 'Aprobar derivación'">Aprobar</button>
+      </form>
+      <form th:action="@{'/comisario/solicitud/' + ${pendiente.id()} + '/rechazar'}" method="post" class="acc-form">
+        <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
+        <input type="hidden" name="denunciaId" th:value="${d.id()}">
+        <div class="campo">
+          <label for="motivoRechazo"><b>Rechazar</b> · motivo obligatorio</label>
+          <textarea class="ctrl" id="motivoRechazo" name="motivo" maxlength="250" required placeholder="Por qué no procede; el detective lo verá en el historial." th:text="${motivoRechazoPrevio}"></textarea>
+          <span class="ay">El caso conserva su estado.</span>
+        </div>
+        <button class="btn btn-s" type="submit">Rechazar solicitud</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===== acciones del detective ===== -->
+  <section class="caja acciones" th:if="${u.rol().name() == 'DETECTIVE' and (d.estado() == 'UNDER_INVESTIGATION' or d.estado() == 'INTERVENTION_SCHEDULED')}">
+    <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Su trabajo en este caso</h2></div></div>
+    <div class="acc-cuerpo">
+      <form th:action="@{${base} + '/denuncia/' + ${d.id()} + '/avance'}" method="post" class="acc-form">
+        <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
+        <div class="campo">
+          <label for="nota"><b>Registrar avance</b></label>
+          <textarea class="ctrl" id="nota" name="nota" maxlength="280" required placeholder="Qué hizo o descubrió: diligencias, llamadas, entrevistas, hallazgos." th:text="${avancePrevio}"></textarea>
+          <span class="ay">Queda en el historial del caso y no se puede modificar.</span>
+        </div>
+        <button class="btn btn-p" type="submit">Registrar avance</button>
+      </form>
+
+      <div class="acc-form" th:if="${hayPendiente}">
+        <p><b>Solicitud pendiente</b><br><small>Ya pidió una decisión al comisario sobre este caso. Podrá pedir otra cuando la decida.</small></p>
+      </div>
+      <form th:action="@{${base} + '/denuncia/' + ${d.id()} + '/archivo'}" method="post" class="acc-form" th:if="${!hayPendiente and d.estado() == 'UNDER_INVESTIGATION'}">
+        <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
+        <div class="campo">
+          <label for="motivoArchivo"><b>Solicitar archivo</b> · motivo obligatorio</label>
+          <textarea class="ctrl" id="motivoArchivo" name="motivo" maxlength="270" required placeholder="Por qué el caso no puede continuar (RN13)." th:text="${archivoPrevio}"></textarea>
+          <span class="ay">El comisario decide. Mientras tanto el caso sigue en investigación.</span>
+        </div>
+        <button class="btn btn-s" type="submit">Solicitar archivo</button>
+      </form>
+      <form th:action="@{${base} + '/denuncia/' + ${d.id()} + '/derivacion'}" method="post" class="acc-form" th:if="${!hayPendiente and d.estado() == 'INTERVENTION_SCHEDULED'}">
+        <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
+        <div class="campo">
+          <label for="informe"><b>Solicitar derivación a Fiscalía</b> · informe del detective</label>
+          <textarea class="ctrl" id="informe" name="informe" maxlength="500" required placeholder="Resumen de la investigación y de las pruebas reunidas (RN18)." th:text="${informePrevio}"></textarea>
+          <span class="ay">El comisario autoriza y elige la fiscalía.</span>
+        </div>
+        <button class="btn btn-s" type="submit">Solicitar derivación</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===== cronología ===== -->
+  <section class="caja">
+    <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-history"/></svg>Historial de la denuncia</h2></div></div>
+    <ol class="crono">
+      <li th:each="ev : ${lineaTiempo}">
+        <span class="est" th:style="'--c:' + ${ev.color()}"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${ev.icono()}"/></svg><span th:text="${ev.etiqueta()}">Estado</span></span>
+        <span class="crono-meta" th:text="${#temporals.format(ev.fecha(), 'dd/MM/yyyy HH:mm')} + ' · ' + ${ev.oficial()}">fecha</span>
+        <span class="crono-motivo" th:if="${ev.texto() != null}" th:text="${ev.texto()}">motivo</span>
+      </li>
+    </ol>
+  </section>
+  </th:block>
+
+</div></main>
+</div>
+</body>
+</html>

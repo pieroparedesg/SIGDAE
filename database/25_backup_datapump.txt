@@ -1,0 +1,18 @@
+25_backup_datapump.txt
+Logical backup of the sigdae schema with Data Pump.
+Run in the computer terminal (not in SQL Developer). Uses the SYSTEM credentials.
+
+1. Export (asks for the SYSTEM password):
+
+docker exec -it oracle26ai expdp system@FREEPDB1 schemas=sigdae directory=DATA_PUMP_DIR dumpfile=sigdae_export.dmp logfile=sigdae_export.log
+
+2. Copy the files out of the container. Replace the folder id with the one
+   printed by expdp in the line "Dump file set for ... is:".
+
+docker cp oracle26ai:/opt/oracle/admin/FREE/dpdump/<folder_id>/sigdae_export.dmp .
+docker cp oracle26ai:/opt/oracle/admin/FREE/dpdump/<folder_id>/sigdae_export.log .
+
+3. Logical restore into the same or another database (not run in the tests,
+   to keep the loaded data untouched). To restore into a different schema:
+
+docker exec -it oracle26ai impdp system@FREEPDB1 schemas=sigdae directory=DATA_PUMP_DIR dumpfile=sigdae_export.dmp logfile=sigdae_import.log remap_schema=sigdae:sigdae_restore

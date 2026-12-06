@@ -1,0 +1,71 @@
+server:
+  port: 8080
+  servlet:
+    session:
+      timeout: 15m                 # igual que el aviso del prototipo
+      tracking-modes: cookie       # sin jsessionid en la URL
+      cookie:
+        http-only: true
+        same-site: lax
+
+spring:
+  application:
+    name: sigdae-app
+  thymeleaf:
+    cache: false
+
+logging:
+  level:
+    root: INFO
+    pe.edu.unmsm.sigdae: INFO
+    com.zaxxer.hikari: INFO       # nunca DEBUG: mostraria la configuracion del pool
+
+# Un usuario Oracle por rol y un pool pequeno (3 a 5 conexiones) para cada uno.
+# La clave de desarrollo puede sobrescribirse con la variable de entorno SIGDAE_DB_PASSWORD.
+sigdae:
+  db:
+    url: jdbc:oracle:thin:@//localhost:1521/FREEPDB1
+    pool-max: 4
+    roles:
+      mesa:      { user: u_desk01,         password: "${SIGDAE_DB_PASSWORD:ClaveDev2026}" }
+      comisario: { user: u_commissioner01, password: "${SIGDAE_DB_PASSWORD:ClaveDev2026}" }
+      detective: { user: u_detective01,    password: "${SIGDAE_DB_PASSWORD:ClaveDev2026}" }
+      analista:  { user: u_analyst01,      password: "${SIGDAE_DB_PASSWORD:ClaveDev2026}" }
+      admin:     { user: u_dataadmin01,    password: "${SIGDAE_DB_PASSWORD:ClaveDev2026}" }
+
+  # Ayuda de demostracion: al pulsar una cuenta del login se rellenan usuario y clave.
+  # La clave solo se entrega en el HTML cuando esto es true. En produccion: SIGDAE_DEMO_AUTOCOMPLETAR=false.
+  demo:
+    autocompletar: ${SIGDAE_DEMO_AUTOCOMPLETAR:true}
+
+  # Cuentas de demostracion de la aplicacion. oficial-id = officer.id de la comisaria 1
+  # (el comisario es el COMMANDER de esa comisaria; analista y admin no son oficiales de caso).
+  cuentas:
+    mesa01:
+      clave: "${SIGDAE_DB_PASSWORD:ClaveDev2026}"
+      rol: mesa
+      oficial-id: 655
+      nombre: Sub. Carmen Garcia
+      lugar: Comisaría 001
+    comisario01:
+      clave: "${SIGDAE_DB_PASSWORD:ClaveDev2026}"
+      rol: comisario
+      oficial-id: 1
+      nombre: Cmdte. Carlos Vargas
+      lugar: Comisaría 001
+    detective01:
+      clave: "${SIGDAE_DB_PASSWORD:ClaveDev2026}"
+      rol: detective
+      oficial-id: 1200
+      nombre: Sub. Luis Quispe
+      lugar: Comisaría 001
+    analista01:
+      clave: "${SIGDAE_DB_PASSWORD:ClaveDev2026}"
+      rol: analista
+      nombre: Analista de estadística
+      lugar: Oficina de Estadística
+    admin01:
+      clave: "${SIGDAE_DB_PASSWORD:ClaveDev2026}"
+      rol: admin
+      nombre: Administrador de datos
+      lugar: Unidad de TI

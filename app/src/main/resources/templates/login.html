@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>SIGDAE · Iniciar sesión</title>
+<link rel="icon" type="image/png" th:href="@{/img/emblema.png}">
+<link rel="stylesheet" th:href="@{/css/sigdae.css}">
+</head>
+<body>
+<a class="saltar" href="#main">Saltar al contenido</a>
+
+<th:block th:replace="~{fragments/sprite :: sprite}"></th:block>
+
+<!-- ============ INICIO DE SESIÓN ============ -->
+<div id="login">
+  <div class="lm" id="lm" aria-hidden="true"></div>
+  <div class="lm-velo" aria-hidden="true"></div>
+  <img class="lg-horizonte" th:src="@{/ilustraciones/horizonte_lima_claro.svg}" alt="" aria-hidden="true">
+
+  <main class="lg">
+    <div class="lg-col">
+      <div class="lg-marca">
+        <img class="sello" th:src="@{/img/emblema.png}" alt="Emblema de la Policía Nacional del Perú" width="64" height="78">
+        <p class="t" style="margin:0">Policía Nacional del Perú<span>División de Investigación de Extorsiones</span></p>
+      </div>
+      <h1>Sistema Geoespacial de Denuncias y <em>Alertas de Extorsión</em></h1>
+      <p class="lg-sist">Registro, seguimiento y análisis territorial de las denuncias de la división.</p>
+
+      <section class="tarj" aria-labelledby="t-login">
+        <div class="tarj-h">
+          <svg class="i s24" style="color:var(--v)" aria-hidden="true"><use href="#i-shield-user"/></svg>
+          <div><h2 id="t-login">Iniciar sesión</h2><p>SIGDAE · ingrese con su usuario institucional</p></div>
+        </div>
+        <form id="f-login" th:action="@{/login}" method="post" novalidate>
+          <div id="msg-login" th:class="${error != null} ? 'aviso mal' : (${info != null} ? 'aviso info' : 'oculto')" role="status">
+            <svg class="i s16" aria-hidden="true" th:if="${error != null or info != null}"><use th:href="${error != null} ? '#i-circle-alert' : '#i-info'"/></svg><span th:text="${error != null} ? ${error} : ${info}"></span></div>
+          <div class="campo" id="c-usr"><label for="usr">Usuario</label><input class="ctrl" id="usr" name="usuario" th:value="${usuario}" autocomplete="username" autocapitalize="off" spellcheck="false"><span class="er">Ingrese su usuario.</span></div>
+          <div class="campo" id="c-pwd"><label for="pwd">Contraseña</label><div class="pass"><input class="ctrl" id="pwd" name="clave" type="password" autocomplete="current-password"><button type="button" id="ver" aria-pressed="false" aria-controls="pwd"><svg class="i s16" aria-hidden="true"><use href="#i-eye"/></svg>Mostrar</button></div><span class="er">Ingrese su contraseña.</span></div>
+          <div class="recordar"><label><input type="checkbox" id="recordar"> Recordar mi usuario</label><button type="button" class="lnk" id="olvido">¿Olvidó su contraseña?</button></div>
+          <button class="btn btn-p" id="b-in" type="submit">Ingresar<svg class="i flecha" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+        </form>
+        <details class="demo">
+          <summary>Cuentas de demostración <svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+          <div class="cuentas" id="cuentas"><button type="button" class="cuenta" th:each="c : ${cuentas}" th:attr="data-u=${c.usuario()},data-c=${c.clave()}"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${c.rol().icono()}"/></svg><span><b th:text="${c.rol().etiqueta()}"></b><code th:text="${c.usuario()}"></code></span></button></div>
+        </details>
+        <div class="tarj-pie"><span><svg class="i s16" aria-hidden="true"><use href="#i-lock-keyhole"/></svg>Acceso restringido y auditado</span></div>
+      </section>
+
+      <p class="lg-legal">Uso exclusivo del personal autorizado de la Policía Nacional del Perú; cada acceso queda registrado en la auditoría del sistema. Mesa de ayuda de TI, anexo 4120.</p>
+    </div>
+  </main>
+
+  <aside class="lm-feed" aria-hidden="true">
+    <header><span class="vivo"></span>Alertas en vivo<small>Lima centro · simulación</small></header>
+    <div class="lm-cont"><div><b id="lm-c-al">38</b><span>Alertas hoy</span></div><div><b id="lm-c-zo">5</b><span>Zonas de calor</span></div><div><b id="lm-c-pa">12</b><span>Patrullas en ruta</span></div></div>
+    <ul class="lm-lista" id="lm-lista"></ul>
+  </aside>
+  <div class="lm-ley" aria-hidden="true">
+    <span><i style="background:#C5A059"></i>Alerta nueva</span><span><i style="background:#E5484D"></i>Prioridad alta</span><span><i class="calor-m"></i>Zona de calor</span><span><i class="patr"></i>Patrullero</span>
+  </div>
+</div>
+
+<script th:src="@{/js/geo-lima.js}"></script>
+<script th:src="@{/js/mapa.js}"></script>
+<script th:src="@{/js/login-mapa.js}"></script>
+<script th:src="@{/js/login.js}"></script>
+</body>
+</html>

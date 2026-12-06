@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<header class="cab" th:fragment="cabecera(u, activo)"><div class="cab-in">
+  <a class="marca" th:href="@{/}" aria-label="SIGDAE, ir al inicio">
+    <img class="escudo" th:src="@{/img/emblema.png}" alt="" width="34" height="42">
+    <span class="txt"><b>SIGDAE</b><small>Policía Nacional del Perú</small></span>
+  </a>
+  <nav class="nav" aria-label="Principal" th:if="${activo != null}">
+    <th:block th:if="${u.rol().name() == 'ADMIN'}">
+      <a th:href="@{/admin}" th:classappend="${activo == 'catalogos'} ? 'on'" th:attr="aria-current=${activo == 'catalogos'} ? 'page'"><svg class="i s20" aria-hidden="true"><use href="#i-database"/></svg><span class="t">Catálogos</span></a>
+      <a th:href="@{/admin/personal}" th:classappend="${activo == 'personal'} ? 'on'" th:attr="aria-current=${activo == 'personal'} ? 'page'"><svg class="i s20" aria-hidden="true"><use href="#i-users"/></svg><span class="t">Personal</span></a>
+      <a th:href="@{/admin/geografia}" th:classappend="${activo == 'geografia'} ? 'on'" th:attr="aria-current=${activo == 'geografia'} ? 'page'"><svg class="i s20" aria-hidden="true"><use href="#i-map-pinned"/></svg><span class="t">Geografía</span></a>
+    </th:block>
+    <a th:if="${u.rol().name() == 'ANALISTA'}" th:href="@{${u.rol().ruta()}}" th:classappend="${activo == 'mapa'} ? 'on'" th:attr="aria-current=${activo == 'mapa'} ? 'page'">
+      <svg class="i s20" aria-hidden="true"><use href="#i-map"/></svg><span class="t">Mapa del delito</span></a>
+    <a th:if="${u.rol().name() != 'ANALISTA' and u.rol().name() != 'ADMIN'}" th:href="@{${u.rol().ruta()}}" th:classappend="${activo == 'denuncias'} ? 'on'" th:attr="aria-current=${activo == 'denuncias'} ? 'page'">
+      <svg class="i s20" aria-hidden="true"><use href="#i-inbox"/></svg><span class="t">Denuncias</span></a>
+    <a th:if="${u.rol().name() == 'MESA'}" th:href="@{/mesa/registrar}" th:classappend="${activo == 'registrar'} ? 'on'" th:attr="aria-current=${activo == 'registrar'} ? 'page'">
+      <svg class="i s20" aria-hidden="true"><use href="#i-file-plus"/></svg><span class="t">Registrar denuncia</span></a>
+  </nav>
+  <div class="der">
+    <span class="rol-chip"><svg class="i s16" aria-hidden="true"><use th:href="'#i-' + ${u.rol().icono()}"/></svg><span class="sr">Rol activo: </span><span class="largo" th:text="${u.rol().etiqueta()}">Rol</span><span class="corto" aria-hidden="true" th:text="${u.rol().etiqueta()}">Rol</span></span>
+    <span class="yo" style="cursor:default"><span class="av" th:text="${u.iniciales()}">XX</span><div><b th:text="${u.nombre()}">Nombre</b><small th:text="${u.lugar()}">Lugar</small></div></span>
+    <form th:action="@{/logout}" method="post" style="margin:0 0 0 6px">
+      <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
+      <button class="btn btn-s btn-ch" type="submit">Cerrar sesión</button>
+    </form>
+  </div>
+</div></header>
+</body>
+</html>

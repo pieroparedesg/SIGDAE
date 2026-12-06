@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>SIGDAE · Comisaría</title>
+  <link rel="icon" type="image/png" th:href="@{/img/emblema.png}">
+  <link rel="stylesheet" th:href="@{/css/sigdae.css}">
+</head>
+<body>
+<a class="saltar" href="#main">Saltar al contenido</a>
+<th:block th:replace="~{fragments/sprite :: sprite}"></th:block>
+<div id="app">
+<th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'geografia')}"></th:block>
+<main id="main" tabindex="-1"><div class="pag">
+  <p><a class="btn btn-s btn-ch" th:href="@{/admin/geografia}"><svg class="i s16" aria-hidden="true"><use href="#i-chevron-left"/></svg>Volver a geografía</a></p>
+  <div class="pag-h"><div>
+    <p class="miga"><svg class="i s16" aria-hidden="true"><use href="#i-map-pinned"/></svg>Administrador de datos</p>
+    <h1 th:text="${actual == null} ? 'Nueva comisaría' : 'Editar comisaría'">Comisaría</h1>
+    <p th:if="${actual != null}" th:text="${actual.sectores()} + ' sectores · ' + ${actual.oficiales()} + ' oficiales'">datos</p>
+  </div></div>
+  <div class="aviso mal" role="alert" th:if="${aviso != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${aviso}"></span></div>
+  <form class="caja form-den" th:action="${actual == null} ? @{/admin/geografia/comisarias/nueva} : @{'/admin/geografia/comisarias/' + ${actual.id()}}" method="post" novalidate>
+    <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
+    <div class="form-g">
+      <div class="campo" th:classappend="${errores['divisionId'] != null} ? 'mal'">
+        <label for="divisionId">División policial</label>
+        <select class="ctrl" id="divisionId" name="divisionId" required><option value="">Elija la división</option><option th:each="d : ${divisiones}" th:value="${d.id()}" th:text="${d.nombre()} + ' · ' + ${d.zona()}" th:selected="${f.divisionId() == '' + d.id()}"></option></select>
+
+        <span class="er" th:text="${errores['divisionId']}"></span>
+      </div>
+      <div class="campo" th:classappend="${errores['nombre'] != null} ? 'mal'">
+        <label for="nombre">Nombre</label>
+        <input class="ctrl" id="nombre" name="nombre" maxlength="100" required th:value="${f.nombre()}">
+
+        <span class="er" th:text="${errores['nombre']}"></span>
+      </div>
+      <div class="campo" th:classappend="${errores['direccion'] != null} ? 'mal'">
+        <label for="direccion">Dirección</label>
+        <input class="ctrl" id="direccion" name="direccion" maxlength="120" required th:value="${f.direccion()}">
+
+        <span class="er" th:text="${errores['direccion']}"></span>
+      </div>
+      <div class="campo" th:classappend="${errores['telefono'] != null} ? 'mal'">
+        <label for="telefono">Teléfono</label>
+        <input class="ctrl" id="telefono" name="telefono" maxlength="15" inputmode="tel" required th:value="${f.telefono()}">
+
+        <span class="er" th:text="${errores['telefono']}"></span>
+      </div>
+    </div>
+    <p class="ay" th:if="${actual == null}">Una comisaría nueva no tiene sectores: los sectores y sus contornos se cargan aparte.</p>
+    <div class="form-pie">
+      <a class="btn btn-s" th:href="@{/admin/geografia}">Cancelar</a>
+      <button class="btn btn-p" type="submit" th:text="${actual == null} ? 'Crear comisaría' : 'Guardar cambios'">Guardar</button>
+    </div>
+  </form>
+</div></main>
+</div>
+</body>
+</html>

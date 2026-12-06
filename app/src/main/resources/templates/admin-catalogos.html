@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>SIGDAE · Catálogos</title>
+  <link rel="icon" type="image/png" th:href="@{/img/emblema.png}">
+  <link rel="stylesheet" th:href="@{/css/sigdae.css}">
+</head>
+<body>
+<a class="saltar" href="#main">Saltar al contenido</a>
+<th:block th:replace="~{fragments/sprite :: sprite}"></th:block>
+<div id="app">
+<th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'catalogos')}"></th:block>
+<main id="main" tabindex="-1"><div class="pag">
+  <div class="pag-h"><div>
+    <p class="miga"><svg class="i s16" aria-hidden="true"><use href="#i-database"/></svg>Administrador de datos</p>
+    <h1>Catálogos</h1>
+    <p>Valores que usan las denuncias y el personal. Solo se elimina lo que nada usa; los estados de denuncia son de solo lectura porque los usan las reglas del sistema.</p>
+  </div></div>
+  <div class="aviso ok" role="status" th:if="${exito != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-check"/></svg><span th:text="${exito}"></span></div>
+  <div class="aviso mal" role="alert" th:if="${error != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${error}"></span></div>
+  <nav class="flujo" aria-label="Catálogo">
+    <a class="etapa" th:each="c : ${catalogos}" th:href="@{/admin(tipo=${c.slug()})}" th:attr="aria-current=${c == catalogo} ? 'page'"><span th:text="${c.titulo()}">Catálogo</span></a>
+  </nav>
+
+  <section class="caja" th:if="${catalogo.editable()}">
+    <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-file-plus"/></svg><span th:text="'Nueva ' + ${catalogo.singular()}">Nuevo</span></h2></div></div>
+    <form th:action="@{'/admin/catalogos/' + ${catalogo.slug()}}" method="post" class="admin-alta" novalidate>
+      <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
+      <div class="campo" th:if="${!catalogo.conCodigo()}"><label for="nombre">Nombre</label>
+        <input class="ctrl" id="nombre" name="nombre" maxlength="100" required th:value="${nombrePrevio}"></div>
+      <div class="campo" th:if="${catalogo.conCodigo()}"><label for="nombre">Código (3 letras)</label>
+        <input class="ctrl" id="nombre" name="nombre" maxlength="3" required placeholder="PEN" th:value="${nombrePrevio}"></div>
+      <div class="campo" th:if="${catalogo.conCodigo()}"><label for="simbolo">Símbolo</label>
+        <input class="ctrl" id="simbolo" name="simbolo" maxlength="5" required placeholder="S/" th:value="${simboloPrevio}"></div>
+      <div class="campo"><button class="btn btn-p" type="submit">Crear</button></div>
+    </form>
+  </section>
+
+  <section class="caja">
+    <div class="filtros"><span class="cnt" th:text="${items != null} ? ${items.size()} + (${items.size() == 1} ? ' registro' : ' registros') : ''">0</span></div>
+    <div class="tw" th:if="${items != null and !items.isEmpty()}"><table>
+      <thead><tr><th>Nombre</th><th th:if="${catalogo.conCodigo()}">Símbolo</th><th>En uso</th><th><span class="sr">Acciones</span></th></tr></thead>
+      <tbody>
+        <tr th:each="i : ${items}">
+          <td><b th:text="${i.etiqueta()}">Nombre</b><span class="s" th:if="${i.etiqueta() != i.nombre() and !catalogo.conCodigo()}" th:text="${i.nombre()}">CODIGO</span>
+            <span class="est" style="--c:#6B7280;margin-left:8px" th:if="${i.protegido()}"><svg class="i" aria-hidden="true"><use href="#i-lock-keyhole"/></svg><span th:text="${catalogo.editable()} ? 'Lo usan las reglas del sistema' : 'Solo lectura'">protegido</span></span></td>
+          <td th:if="${catalogo.conCodigo()}" th:text="${i.simbolo()}">S/</td>
+          <td class="num" th:text="${#numbers.formatInteger(i.enUso(), 1, 'POINT')} + ' ' + ${catalogo.usoEn()}">0</td>
+          <td class="acciones-fila">
+            <a class="btn btn-s btn-ch" th:if="${!i.protegido()}" th:href="@{'/admin/catalogos/' + ${catalogo.slug()} + '/' + ${i.id()}}">Editar</a>
+            <form th:if="${!i.protegido()}" th:action="@{'/admin/catalogos/' + ${catalogo.slug()} + '/' + ${i.id()} + '/eliminar'}" method="post" style="display:inline"
+                  th:attr="data-confirm=${i.eliminable()} ? '¿Eliminar «' + ${i.etiqueta()} + '»? Esta acción no se puede deshacer.' : null">
+              <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
+              <button class="btn btn-s btn-ch" type="submit" th:disabled="${!i.eliminable()}" th:title="${i.eliminable()} ? 'Eliminar' : 'No se puede eliminar: lo usan ' + ${i.enUso()} + ' ' + ${catalogo.usoEn()}">Eliminar</button>
+            </form>
+          </td>
+        </tr>
+      </tbody>
+    </table></div>
+  </section>
+</div></main>
+</div>
+<script th:src="@{/js/admin.js}"></script>
+</body>
+</html>

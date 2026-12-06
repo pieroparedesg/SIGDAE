@@ -1,0 +1,20 @@
+-- 26_backup_rman.rman
+-- Physical backup and restore check with RMAN.
+-- Run in the computer terminal. Connects as the server administrator:
+--   docker exec -it oracle26ai rman target /
+-- Then run the commands below one by one at the RMAN> prompt.
+
+-- 1. Full backup of the pluggable database plus the archived redo logs
+BACKUP PLUGGABLE DATABASE FREEPDB1 PLUS ARCHIVELOG;
+
+-- 2. List the backups
+LIST BACKUP SUMMARY;
+
+-- 3. Check that the backup can be restored (reads the backup, changes nothing)
+RESTORE PLUGGABLE DATABASE FREEPDB1 VALIDATE;
+
+-- Real restore procedure (documented, NOT executed in the tests):
+--   ALTER PLUGGABLE DATABASE FREEPDB1 CLOSE IMMEDIATE;
+--   RESTORE PLUGGABLE DATABASE FREEPDB1;
+--   RECOVER PLUGGABLE DATABASE FREEPDB1;
+--   ALTER PLUGGABLE DATABASE FREEPDB1 OPEN;

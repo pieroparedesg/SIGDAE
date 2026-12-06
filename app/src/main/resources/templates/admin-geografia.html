@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>SIGDAE · Geografía</title>
+  <link rel="icon" type="image/png" th:href="@{/img/emblema.png}">
+  <link rel="stylesheet" th:href="@{/css/sigdae.css}">
+</head>
+<body>
+<a class="saltar" href="#main">Saltar al contenido</a>
+<th:block th:replace="~{fragments/sprite :: sprite}"></th:block>
+<div id="app">
+<th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'geografia')}"></th:block>
+<main id="main" tabindex="-1"><div class="pag">
+  <div class="pag-h"><div>
+    <p class="miga"><svg class="i s16" aria-hidden="true"><use href="#i-map-pinned"/></svg>Administrador de datos</p>
+    <h1>Geografía</h1>
+    <p>Comisarías (crear y editar) y sectores (editar nombre, descripción y comisaría). El contorno de un sector no se modifica desde aquí.</p>
+  </div><div class="acc"><a class="btn btn-p" th:if="${vista == 'comisarias'}" th:href="@{/admin/geografia/comisarias/nueva}"><svg class="i" aria-hidden="true"><use href="#i-file-plus"/></svg>Nueva comisaría</a></div></div>
+  <div class="aviso ok" role="status" th:if="${exito != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-check"/></svg><span th:text="${exito}"></span></div>
+  <div class="aviso mal" role="alert" th:if="${error != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${error}"></span></div>
+  <nav class="flujo" aria-label="Vista">
+    <a class="etapa" th:href="@{/admin/geografia(vista='comisarias')}" th:attr="aria-current=${vista == 'comisarias'} ? 'page'"><span>Comisarías</span></a>
+    <a class="etapa" th:href="@{/admin/geografia(vista='sectores')}" th:attr="aria-current=${vista == 'sectores'} ? 'page'"><span>Sectores</span></a>
+  </nav>
+
+  <form class="caja mapa-filtros" method="get" th:action="@{/admin/geografia}" aria-label="Filtros">
+    <input type="hidden" name="vista" th:value="${vista}">
+    <div class="campo"><label for="q">Buscar</label><input class="ctrl" id="q" name="q" maxlength="100" th:value="${filtros['q']}"></div>
+    <div class="campo" th:if="${vista == 'comisarias'}"><label for="division">División</label>
+      <select class="ctrl" id="division" name="division"><option value="">Todas</option>
+        <option th:each="d : ${divisiones}" th:value="${d.id()}" th:text="${d.nombre()}" th:selected="${filtros['division'] == '' + d.id()}"></option></select></div>
+    <div class="campo" th:if="${vista == 'sectores'}"><label for="comisaria">Comisaría</label>
+      <select class="ctrl" id="comisaria" name="comisaria"><option value="">Todas</option>
+        <option th:each="o : ${comisarias}" th:value="${o.id()}" th:text="${o.texto()}" th:selected="${filtros['comisaria'] == '' + o.id()}"></option></select></div>
+    <div class="campo"><button class="btn btn-p" type="submit">Filtrar</button></div>
+  </form>
+
+  <section class="caja" th:if="${error == null and pag != null}">
+    <div class="filtros"><span class="cnt" th:text="${#numbers.formatInteger(pag.total(), 1, 'POINT')} + (${vista == 'sectores'} ? ' sectores' : ' comisarías')">0</span></div>
+    <div class="tw" th:if="${!pag.filas().isEmpty() and vista == 'comisarias'}"><table>
+      <thead><tr><th>N.°</th><th>Comisaría</th><th>División</th><th>Dirección</th><th>Teléfono</th><th>Sectores</th><th>Oficiales</th><th><span class="sr">Acción</span></th></tr></thead>
+      <tbody><tr th:each="c : ${pag.filas()}">
+        <td class="num" th:text="${c.id()}">1</td><td><b th:text="${c.nombre()}">Nombre</b></td><td th:text="${c.division()}">División</td>
+        <td th:text="${c.direccion()}">Dirección</td><td class="num" th:text="${c.telefono()}">Tel</td>
+        <td class="num" th:text="${c.sectores()}">0</td><td class="num" th:text="${#numbers.formatInteger(c.oficiales(), 1, 'POINT')}">0</td>
+        <td><a class="btn btn-s btn-ch" th:href="@{'/admin/geografia/comisarias/' + ${c.id()}}">Editar</a></td>
+      </tr></tbody>
+    </table></div>
+    <div class="tw" th:if="${!pag.filas().isEmpty() and vista == 'sectores'}"><table>
+      <thead><tr><th>N.°</th><th>Sector</th><th>Comisaría</th><th>Descripción</th><th>Denuncias</th><th><span class="sr">Acción</span></th></tr></thead>
+      <tbody><tr th:each="s : ${pag.filas()}">
+        <td class="num" th:text="${s.id()}">1</td><td><b th:text="${s.nombre()}">Sector</b></td><td th:text="${s.comisaria()}">Comisaría</td>
+        <td th:text="${s.descripcion() != null} ? ${s.descripcion()} : '—'">—</td><td class="num" th:text="${#numbers.formatInteger(s.denuncias(), 1, 'POINT')}">0</td>
+        <td><a class="btn btn-s btn-ch" th:href="@{'/admin/geografia/sectores/' + ${s.id()}}">Editar</a></td>
+      </tr></tbody>
+    </table></div>
+    <div class="vacio" th:if="${pag.filas().isEmpty()}">
+      <img th:src="@{/ilustraciones/estado_sin_resultados.svg}" alt="" width="120" height="100">
+      <b>No hay resultados con estos filtros</b><p>Pruebe con otro texto o quite los filtros.</p>
+      <a class="btn btn-s" th:href="@{/admin/geografia(vista=${vista})}">Quitar filtros</a>
+    </div>
+    <div class="pie-t" th:if="${pag != null and !pag.filas().isEmpty()}">
+      <span th:text="'Mostrando ' + ${pag.desde()} + '–' + ${pag.hasta()} + ' de ' + ${#numbers.formatInteger(pag.total(), 1, 'POINT')}">Mostrando</span>
+      <span style="display:flex;gap:8px;align-items:center">
+        <a class="btn btn-s btn-ch" th:if="${pag.hayAnterior()}" th:href="@{/admin/geografia(vista=${vista}, q=${filtros['q']}, division=${filtros['division']}, comisaria=${filtros['comisaria']}, pagina=${pag.pagina() - 1})}">Anterior</a>
+        <span th:text="'Página ' + ${pag.pagina()} + ' de ' + ${pag.paginas()}">Página 1 de 1</span>
+        <a class="btn btn-s btn-ch" th:if="${pag.haySiguiente()}" th:href="@{/admin/geografia(vista=${vista}, q=${filtros['q']}, division=${filtros['division']}, comisaria=${filtros['comisaria']}, pagina=${pag.pagina() + 1})}">Siguiente</a>
+      </span>
+    </div>
+  </section>
+</div></main>
+</div>
+</body>
+</html>

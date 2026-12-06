@@ -1,0 +1,76 @@
+-- 04_foreign_keys.sql
+-- Run as SIGDAE. All foreign keys, created after every table exists (no cascade deletes).
+ALTER TABLE police_division ADD CONSTRAINT fk_police_division_zone
+  FOREIGN KEY (zone_id) REFERENCES zone (id);
+ALTER TABLE police_station ADD CONSTRAINT fk_police_station_division
+  FOREIGN KEY (police_division_id) REFERENCES police_division (id);
+ALTER TABLE sector ADD CONSTRAINT fk_sector_police_station
+  FOREIGN KEY (police_station_id) REFERENCES police_station (id);
+ALTER TABLE neighborhood_board ADD CONSTRAINT fk_neighborhood_board_sector
+  FOREIGN KEY (sector_id) REFERENCES sector (id);
+ALTER TABLE officer ADD CONSTRAINT fk_officer_police_station
+  FOREIGN KEY (police_station_id) REFERENCES police_station (id);
+ALTER TABLE officer ADD CONSTRAINT fk_officer_police_rank
+  FOREIGN KEY (police_rank_id) REFERENCES police_rank (id);
+ALTER TABLE officer ADD CONSTRAINT fk_officer_specialty
+  FOREIGN KEY (specialty_id) REFERENCES specialty (id);
+ALTER TABLE officer ADD CONSTRAINT fk_officer_supervisor
+  FOREIGN KEY (supervisor_id) REFERENCES officer (id);
+ALTER TABLE complaint ADD CONSTRAINT fk_complaint_sector
+  FOREIGN KEY (sector_id) REFERENCES sector (id);
+ALTER TABLE complaint ADD CONSTRAINT fk_complaint_police_station
+  FOREIGN KEY (police_station_id) REFERENCES police_station (id);
+ALTER TABLE complaint ADD CONSTRAINT fk_complaint_modality
+  FOREIGN KEY (extortion_modality_id) REFERENCES extortion_modality (id);
+ALTER TABLE complaint ADD CONSTRAINT fk_complaint_complainant
+  FOREIGN KEY (complainant_id) REFERENCES complainant (id);
+ALTER TABLE complaint ADD CONSTRAINT fk_complaint_officer
+  FOREIGN KEY (officer_id) REFERENCES officer (id);
+ALTER TABLE complaint ADD CONSTRAINT fk_complaint_status
+  FOREIGN KEY (complaint_status_id) REFERENCES complaint_status (id);
+ALTER TABLE complaint ADD CONSTRAINT fk_complaint_currency
+  FOREIGN KEY (currency_id) REFERENCES currency (id);
+ALTER TABLE complaint ADD CONSTRAINT fk_complaint_establishment
+  FOREIGN KEY (affected_establishment_id) REFERENCES affected_establishment (id);
+ALTER TABLE alert ADD CONSTRAINT fk_alert_complaint
+  FOREIGN KEY (complaint_id) REFERENCES complaint (id);
+ALTER TABLE alert ADD CONSTRAINT fk_alert_neighborhood_board
+  FOREIGN KEY (neighborhood_board_id) REFERENCES neighborhood_board (id);
+ALTER TABLE evidence ADD CONSTRAINT fk_evidence_complaint
+  FOREIGN KEY (complaint_id) REFERENCES complaint (id);
+ALTER TABLE evidence ADD CONSTRAINT fk_evidence_officer
+  FOREIGN KEY (officer_id) REFERENCES officer (id);
+ALTER TABLE evidence ADD CONSTRAINT fk_evidence_intervention
+  FOREIGN KEY (intervention_id) REFERENCES intervention (id);
+ALTER TABLE status_history ADD CONSTRAINT fk_status_history_complaint
+  FOREIGN KEY (complaint_id) REFERENCES complaint (id);
+ALTER TABLE status_history ADD CONSTRAINT fk_status_history_status
+  FOREIGN KEY (complaint_status_id) REFERENCES complaint_status (id);
+ALTER TABLE status_history ADD CONSTRAINT fk_status_history_officer
+  FOREIGN KEY (officer_id) REFERENCES officer (id);
+ALTER TABLE assignment ADD CONSTRAINT fk_assignment_officer
+  FOREIGN KEY (officer_id) REFERENCES officer (id);
+ALTER TABLE assignment ADD CONSTRAINT fk_assignment_complaint
+  FOREIGN KEY (complaint_id) REFERENCES complaint (id);
+ALTER TABLE referral ADD CONSTRAINT fk_referral_complaint
+  FOREIGN KEY (complaint_id) REFERENCES complaint (id);
+ALTER TABLE referral ADD CONSTRAINT fk_referral_prosecutor_office
+  FOREIGN KEY (prosecutor_office_id) REFERENCES prosecutor_office (id);
+ALTER TABLE referral ADD CONSTRAINT fk_referral_officer
+  FOREIGN KEY (officer_id) REFERENCES officer (id);
+ALTER TABLE intervention ADD CONSTRAINT fk_intervention_complaint
+  FOREIGN KEY (complaint_id) REFERENCES complaint (id);
+ALTER TABLE intervention ADD CONSTRAINT fk_intervention_sector
+  FOREIGN KEY (sector_id) REFERENCES sector (id);
+ALTER TABLE participation ADD CONSTRAINT fk_participation_officer
+  FOREIGN KEY (officer_id) REFERENCES officer (id);
+ALTER TABLE participation ADD CONSTRAINT fk_participation_intervention
+  FOREIGN KEY (intervention_id) REFERENCES intervention (id);
+ALTER TABLE detainee ADD CONSTRAINT fk_detainee_intervention
+  FOREIGN KEY (intervention_id) REFERENCES intervention (id);
+ALTER TABLE complaint_extortionist ADD CONSTRAINT fk_cmpl_extort_complaint
+  FOREIGN KEY (complaint_id) REFERENCES complaint (id);
+ALTER TABLE complaint_extortionist ADD CONSTRAINT fk_cmpl_extort_extortionist
+  FOREIGN KEY (extortionist_id) REFERENCES extortionist (id);
+ALTER TABLE communication_channel ADD CONSTRAINT fk_channel_neighborhood_board
+  FOREIGN KEY (neighborhood_board_id) REFERENCES neighborhood_board (id);
