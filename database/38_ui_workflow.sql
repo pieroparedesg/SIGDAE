@@ -234,9 +234,9 @@ DECLARE
   v_ch         VARCHAR2(20);
   v_lat_a      NUMBER; v_lon_a NUMBER;
   v_lat_b      NUMBER; v_lon_b NUMBER;
-  v_sector_a   NUMBER := 1;      -- sector of station 1
-  v_sector_b   NUMBER := 2;      -- sector of station 2
-  v_occ        TIMESTAMP := SYSTIMESTAMP - INTERVAL '1' HOUR;
+  v_sector_a   NUMBER;           -- a sector of station 1 (chosen below)
+  v_sector_b   NUMBER;           -- a sector of another station (chosen below)
+  v_occ        TIMESTAMP := CAST(SYSTIMESTAMP AS TIMESTAMP) - INTERVAL '1' HOUR;   -- same basis as registered_at
 
   PROCEDURE show (p_test IN VARCHAR2, p_got IN NUMBER, p_expected IN NUMBER) IS
   BEGIN
@@ -257,12 +257,20 @@ DECLARE
     RETURN v_r;
   END observed_total;
 BEGIN
-  SELECT (s.boundary.SDO_ORDINATES(1) + s.boundary.SDO_ORDINATES(3)) / 2,
-         (s.boundary.SDO_ORDINATES(2) + s.boundary.SDO_ORDINATES(4)) / 2 INTO v_lon_a, v_lat_a
-    FROM sector s WHERE s.id = v_sector_a;
-  SELECT (s.boundary.SDO_ORDINATES(1) + s.boundary.SDO_ORDINATES(3)) / 2,
-         (s.boundary.SDO_ORDINATES(2) + s.boundary.SDO_ORDINATES(4)) / 2 INTO v_lon_b, v_lat_b
-    FROM sector s WHERE s.id = v_sector_b;
+  -- One sector of station 1 and one of another station (the lowest ids of each).
+  SELECT MIN(id) INTO v_sector_a FROM sector WHERE police_station_id = 1;
+  SELECT MIN(id) INTO v_sector_b FROM sector WHERE police_station_id <> 1;
+  -- Center of each sector from its minimum bounding rectangle: SDO_MBR always returns the lower-left corner
+  -- (ordinates 1 and 2) and the upper-right corner (3 and 4), whether the boundary is stored as an optimized
+  -- rectangle (4 ordinates, script 08) or as a 5-vertex polygon, so the center never falls on the border.
+  SELECT (m.mbr.SDO_ORDINATES(1) + m.mbr.SDO_ORDINATES(3)) / 2,
+         (m.mbr.SDO_ORDINATES(2) + m.mbr.SDO_ORDINATES(4)) / 2 INTO v_lon_a, v_lat_a
+    FROM (SELECT SDO_GEOM.SDO_MBR(boundary) AS mbr FROM sector WHERE id = v_sector_a) m;
+  SELECT (m.mbr.SDO_ORDINATES(1) + m.mbr.SDO_ORDINATES(3)) / 2,
+         (m.mbr.SDO_ORDINATES(2) + m.mbr.SDO_ORDINATES(4)) / 2 INTO v_lon_b, v_lat_b
+    FROM (SELECT SDO_GEOM.SDO_MBR(boundary) AS mbr FROM sector WHERE id = v_sector_b) m;
+  DBMS_OUTPUT.PUT_LINE('sector A ' || v_sector_a || ' (' || v_lat_a || ', ' || v_lon_a || '), sector B ' || v_sector_b
+                       || ' (' || v_lat_b || ', ' || v_lon_b || ')');
 
   -- an observed and a never observed REGISTERED complaint of station 1
   SELECT MIN(c.id) INTO v_obs

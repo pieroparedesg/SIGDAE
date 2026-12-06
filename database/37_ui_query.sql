@@ -21,7 +21,11 @@
 --    The thresholds are the four constants at the top of the package specification.
 --  * RN04: complainant names are only returned when the identity is not protected, and the text search never
 --    looks at the names of protected or anonymous complainants.
---  * Times are stored in UTC; "today" and "yesterday" are Lima days (America/Lima).
+--  * Times are stored as the server wrote them with SYSTIMESTAMP, which the application treats as UTC (the database
+--    server runs in UTC: see the first verification query). "Now", "today" and "yesterday" in Lima are computed with
+--    CAST(SYSTIMESTAMP AT TIME ZONE 'America/Lima' AS DATE), which does not depend on the session time zone; a stored
+--    value is converted with FROM_TZ(value, 'UTC') AT TIME ZONE 'America/Lima'. Elapsed days (priority) subtract
+--    CAST(SYSTIMESTAMP AS DATE) from the stored value, the same basis the value was written with.
 -- Status filter values accepted by search_inbox: a catalog status name, or the virtual values
 --   OBSERVED, WAITING_VALIDATION (REGISTERED and not observed), IN_PROGRESS (VALIDATED_BY_STATION, UNDER_INVESTIGATION,
 --   INTERVENTION_SCHEDULED, REFERRED_TO_PROSECUTOR), HAS_REQUEST (pending archive/referral request) and
@@ -43,9 +47,11 @@ CREATE OR REPLACE PACKAGE pkg_ui_query AS
   FUNCTION priority_of (p_status IN VARCHAR2, p_registered_at IN TIMESTAMP,
                         p_amount IN NUMBER, p_currency IN VARCHAR2) RETURN VARCHAR2;
 
-  -- Inbox of the officer's station with text search. Columns: complaint_id, registered_at, status, observed (Y/N),
-  -- observation, modality, sector_name, complainant_name, demanded_amount, currency_code, incident_address,
-  -- priority, state_since, detective_name, pending_request (ARCHIVE/REFERRAL/null), total_rows.
+  -- Inbox of the officer's station with text search. Columns, in this order: complaint_id, registered_at, status,
+  -- observed (Y/N), observation (last history remark), modality, sector_name, complainant_name (RN04 applied),
+  -- demanded_amount, currency_code, incident_address, priority (HIGH, MEDIUM, LOW, NONE; computed by priority_of in
+  -- the query), state_since (time of the last status_history row), detective_name, pending_request
+  -- (ARCHIVE, REFERRAL or null), total_rows.
   FUNCTION search_inbox (p_officer_id IN officer.id%TYPE, p_status IN VARCHAR2 DEFAULT NULL,
                          p_text IN VARCHAR2 DEFAULT NULL, p_modality_id IN NUMBER DEFAULT NULL,
                          p_offset IN NUMBER DEFAULT 0, p_limit IN NUMBER DEFAULT 25) RETURN SYS_REFCURSOR;
@@ -86,7 +92,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_ui_query AS
   -- Start (UTC) of the Lima day that began p_days_ago days ago.
   FUNCTION lima_day_start (p_days_ago IN NUMBER) RETURN TIMESTAMP IS
     v_lima_midnight DATE :=
-      TRUNC(CAST(SYS_EXTRACT_UTC(SYSTIMESTAMP) AT TIME ZONE 'America/Lima' AS DATE)) - p_days_ago;
+      TRUNC(CAST(SYSTIMESTAMP AT TIME ZONE 'America/Lima' AS DATE)) - p_days_ago;
   BEGIN
     RETURN CAST(FROM_TZ(CAST(v_lima_midnight AS TIMESTAMP), 'America/Lima') AT TIME ZONE 'UTC' AS TIMESTAMP);
   END lima_day_start;
@@ -111,7 +117,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_ui_query AS
   FUNCTION priority_of (p_status IN VARCHAR2, p_registered_at IN TIMESTAMP,
                         p_amount IN NUMBER, p_currency IN VARCHAR2) RETURN VARCHAR2 IS
     v_soles   NUMBER := NVL(p_amount, 0) * CASE WHEN p_currency = 'USD' THEN c_usd_rate ELSE 1 END;
-    v_days    NUMBER := CAST(SYS_EXTRACT_UTC(SYSTIMESTAMP) AS DATE) - CAST(p_registered_at AS DATE);
+    v_days    NUMBER := CAST(SYSTIMESTAMP AS DATE) - CAST(p_registered_at AS DATE);   -- same basis as the stored value
     v_waiting BOOLEAN := p_status IN ('REGISTERED', 'VALIDATED_BY_STATION');
   BEGIN
     IF p_status IN ('RESOLVED', 'ARCHIVED') THEN
@@ -146,7 +152,9 @@ CREATE OR REPLACE PACKAGE BODY pkg_ui_query AS
       END IF;
     END IF;
     OPEN cur_result FOR
-      SELECT x.*, COUNT(*) OVER () AS total_rows
+      SELECT x.complaint_id, x.registered_at, x.status, x.observed, x.observation, x.modality, x.sector_name,
+             x.complainant_name, x.demanded_amount, x.currency_code, x.incident_address, x.priority, x.state_since,
+             x.detective_name, x.pending_request, COUNT(*) OVER () AS total_rows
         FROM (SELECT c.id AS complaint_id, c.registered_at, st.name AS status,
                      CASE WHEN st.name = 'REGISTERED'
                            AND (SELECT COUNT(*) FROM status_history h WHERE h.complaint_id = c.id) > 1
@@ -170,6 +178,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_ui_query AS
                      (SELECT r.request_type FROM case_request r
                        WHERE r.complaint_id = c.id AND r.status = 'PENDING'
                        FETCH FIRST 1 ROW ONLY) AS pending_request,
+                     priority_of(st.name, c.registered_at, c.demanded_amount, cu.code) AS priority,
                      CASE WHEN cp.id IS NOT NULL AND c.identity_protected = 'N'
                           THEN fold(cp.first_name || ' ' || cp.last_name) END AS complainant_search
                 FROM complaint c
@@ -243,7 +252,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_ui_query AS
   BEGIN
     OPEN cur_result FOR
       SELECT d.lima_day, NVL(x.total, 0) AS total
-        FROM (SELECT TRUNC(CAST(SYS_EXTRACT_UTC(SYSTIMESTAMP) AT TIME ZONE 'America/Lima' AS DATE)) - (v_days - LEVEL) AS lima_day
+        FROM (SELECT TRUNC(CAST(SYSTIMESTAMP AT TIME ZONE 'America/Lima' AS DATE)) - (v_days - LEVEL) AS lima_day
                 FROM dual CONNECT BY LEVEL <= v_days) d
         LEFT JOIN (SELECT TRUNC(CAST(FROM_TZ(c.registered_at, 'UTC') AT TIME ZONE 'America/Lima' AS DATE)) AS lima_day,
                           COUNT(*) AS total
@@ -325,7 +334,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_ui_query AS
                       ELSE 'OBSERVE' END
                WHEN 'VALIDATED_BY_STATION' THEN 'VALIDATE'
                WHEN 'UNDER_INVESTIGATION' THEN
-                 CASE WHEN h.remarks = 'Principal detective assigned' THEN 'ASSIGN' ELSE 'PROGRESS' END
+                 CASE WHEN h.remarks = 'Principal detective assigned' OR h.remarks LIKE 'Step %' THEN 'ASSIGN' ELSE 'PROGRESS' END
                WHEN 'INTERVENTION_SCHEDULED' THEN 'SCHEDULE'
                WHEN 'REFERRED_TO_PROSECUTOR' THEN 'REFER'
                WHEN 'RESOLVED' THEN 'RESOLVE'
@@ -412,6 +421,12 @@ GRANT EXECUTE ON pkg_ui_query TO role_investigator;
 --   count_by_status_v2(1): the 7 statuses plus OBSERVED, WAITING_VALIDATION, IN_PROGRESS
 -- ============================================================================
 SET SERVEROUTPUT ON
+-- The application and this package assume that the server writes SYSTIMESTAMP in UTC. Expected: DBTIMEZONE
+-- +00:00 (or UTC) and a server time 5 hours ahead of Lima.
+SELECT DBTIMEZONE AS db_timezone, SESSIONTIMEZONE AS session_timezone,
+       TO_CHAR(SYSTIMESTAMP, 'YYYY-MM-DD HH24:MI TZR') AS server_now,
+       TO_CHAR(SYSTIMESTAMP AT TIME ZONE 'America/Lima', 'YYYY-MM-DD HH24:MI TZR') AS lima_now
+  FROM dual;
 SELECT pkg_ui_query.fold(UNISTR('Bre\00F1a R\00EDos')) AS fold FROM dual;
 SELECT pkg_ui_query.priority_of('REGISTERED', TIMESTAMP '2024-01-01 00:00:00', NULL, NULL) AS p1,
        pkg_ui_query.priority_of('RESOLVED', TIMESTAMP '2024-01-01 00:00:00', 99999, 'PEN') AS p2,
