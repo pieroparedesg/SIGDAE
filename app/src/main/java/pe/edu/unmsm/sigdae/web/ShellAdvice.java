@@ -98,7 +98,8 @@ public class ShellAdvice {
                                 "Esperan su decisión", "/comisario?estado=HAS_REQUEST", null));
                     }
                     contador = porValidar + sinDetective + solicitudes;
-                    if (contador > 0) {
+                    // La franja solo aparece cuando un detective espera respuesta; lo demás ya está en la campana.
+                    if (solicitudes > 0) {
                         franja = new Franja("Requiere su atención: " + porValidar + " por validar, " + sinDetective
                                 + " sin detective y " + solicitudes + (solicitudes == 1 ? " solicitud" : " solicitudes")
                                 + " del detective por resolver.", "Ver pendientes", "/comisario");

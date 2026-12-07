@@ -36,18 +36,20 @@
         <div class="mini" id="mini-mapa" th:attr="data-puntos=${puntosJson}, data-sectores=${sectoresJson}" role="region" aria-label="Mapa de la comisaría con las denuncias por sector"></div>
       </th:block>
       <!-- Los demás roles: la cifra principal -->
-      <a th:if="${rol != 'COMISARIO' and principal != null}" class="metrica" th:classappend="${rol == 'MESA'} ? 'hoy'" th:href="@{${principal.href()}}">
+      <div th:if="${rol != 'COMISARIO' and principal != null}" class="metrica" th:classappend="${rol == 'MESA'} ? 'hoy'">
+      <a class="m-enlace" th:href="@{${principal.href()}}">
         <span class="m-t"><svg class="i s16" aria-hidden="true"><use th:href="'#i-' + ${principal.icono()}"/></svg><span th:text="${principal.titulo()}">Título</span></span>
         <span class="m-fila"><b class="m-v" th:text="${principal.valor()}">0</b>
           <span class="dif" th:if="${rol == 'MESA' and principalDelta != null}" th:classappend="${principalDelta.icono() == 'arrow-up-right'} ? 'sube' : (${principalDelta.icono() == 'arrow-down-right'} ? 'baja' : 'igual')"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${principalDelta.icono()}"/></svg><span th:text="${principalDelta.texto() == '0'} ? 'Igual que ayer' : ${principalDelta.texto() + ' ' + principalDelta.sufijo()}">+1 frente a ayer</span></span></span>
         <span class="kpi-d" th:if="${principal.nota() != null}" th:text="${principal.nota()}">nota</span>
+        <div class="medidor grande" th:if="${rol == 'DETECTIVE' and carga != null}" th:classappend="${carga.activos() >= carga.limite()} ? 'lleno' : (${carga.activos() >= carga.limite() - 2} ? 'casi' : '')" aria-hidden="true"><i th:each="i : ${#numbers.sequence(0, carga.limite() - 1)}" th:classappend="${i < carga.activos()} ? 'on'"></i></div>
+      </a>
         <span class="gs" th:if="${rol == 'MESA' and spark != null}">
           <span class="gs-t" th:text="${serieNota}">Últimas 12 semanas</span>
           <svg th:attr="data-valores=${serieValores}, data-unidad=${#strings.contains(serieNota, 'semanas')} ? 'semana' : 'dia'" role="img" focusable="false"></svg>
           <span class="gs-eje"><span></span><span></span><span></span></span>
         </span>
-        <div class="medidor grande" th:if="${rol == 'DETECTIVE' and carga != null}" th:classappend="${carga.activos() >= carga.limite()} ? 'lleno' : (${carga.activos() >= carga.limite() - 2} ? 'casi' : '')" aria-hidden="true"><i th:each="i : ${#numbers.sequence(0, carga.limite() - 1)}" th:classappend="${i < carga.activos()} ? 'on'"></i></div>
-      </a>
+      </div>
     </div>
   </section>
 
@@ -64,17 +66,19 @@
   <!-- MESA, COMISARIO y DETECTIVE: lista de atención -->
   <div class="comp" th:classappend="${rol == 'MESA'} ? 'comp-desk' : (${rol == 'COMISARIO'} ? 'comp-com' : 'comp-uno')" th:if="${rol == 'MESA' or rol == 'COMISARIO' or rol == 'DETECTIVE'}">
     <div class="pila" th:if="${rol == 'COMISARIO'}">
-      <a class="metrica" th:if="${principal != null}" th:href="@{${principal.href()}}">
+      <div class="metrica" th:if="${principal != null}">
+      <a class="m-enlace" th:href="@{${principal.href()}}">
         <span class="m-t"><svg class="i s16" aria-hidden="true"><use th:href="'#i-' + ${principal.icono()}"/></svg><span th:text="${principal.titulo()}">Título</span></span>
         <span class="m-fila"><b class="m-v" th:text="${principal.valor()}">0</b>
           <span class="dif" th:if="${principalDelta != null}" th:classappend="${principalDelta.icono() == 'arrow-up-right'} ? 'sube' : (${principalDelta.icono() == 'arrow-down-right'} ? 'baja' : 'igual')"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${principalDelta.icono()}"/></svg><span th:text="${principalDelta.texto() == '0'} ? 'Sin cambios hoy' : ${principalDelta.texto() + ' ' + principalDelta.sufijo()}">+1 frente a ayer</span></span></span>
         <span class="kpi-d" th:if="${principal.nota() != null}" th:text="${principal.nota()}">nota</span>
+      </a>
         <span class="gs" th:if="${spark != null}">
           <span class="gs-t" th:text="'Registradas · ' + ${#strings.toLowerCase(serieNota)}">Últimas 12 semanas</span>
           <svg th:attr="data-valores=${serieValores}, data-unidad=${#strings.contains(serieNota, 'semanas')} ? 'semana' : 'dia'" role="img" focusable="false"></svg>
           <span class="gs-eje"><span></span><span></span><span></span></span>
         </span>
-      </a>
+      </div>
       <section class="caja">
         <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-gavel"/></svg>Derivadas a Fiscalía</h2></div><small th:text="${fiscaliaTotal} + (${fiscaliaTotal == 1} ? ' derivada' : ' derivadas')">0</small></div>
         <figure class="ilu-der"><img th:src="@{/img/ilustracion-derecho.png}" alt="Ilustración de efectivos de la Policía Nacional del Perú"></figure>
@@ -166,6 +170,7 @@
 </div>
 <script th:src="@{/vendor/leaflet/leaflet.js}" th:if="${puntosJson != null}"></script>
 <script th:src="${assets.url('/js/capas.js')}" th:if="${rol == 'MESA'}"></script>
+<script th:src="${assets.url('/js/mapa-completo.js')}" th:if="${puntosJson != null}"></script>
 <script th:src="${assets.url('/js/inicio-mapa.js')}" th:if="${puntosJson != null}"></script>
 <script th:src="${assets.url('/js/grafica.js')}" th:if="${spark != null}"></script>
 </body>

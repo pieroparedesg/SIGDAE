@@ -8,6 +8,7 @@
   let pts = [];
   try { pts = JSON.parse(el.dataset.puntos || '[]'); } catch (e) { pts = []; }
   const mapa = L.map(el, { zoomControl: false, scrollWheelZoom: false, minZoom: 9, maxZoom: 18 });
+  if (window.SIGDAE && window.SIGDAE.pantallaCompleta) window.SIGDAE.pantallaCompleta(mapa);
   L.control.zoom({ position: 'bottomleft', zoomInTitle: 'Acercar', zoomOutTitle: 'Alejar' }).addTo(mapa);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,

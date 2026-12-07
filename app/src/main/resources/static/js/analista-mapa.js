@@ -26,6 +26,7 @@
 
   /* ---------- mapa ---------- */
   const mapa = L.map('mapa', { zoomControl: true, minZoom: 9, maxZoom: 18, preferCanvas: false });
+  if (window.SIGDAE && window.SIGDAE.pantallaCompleta) window.SIGDAE.pantallaCompleta(mapa, document.querySelector('.mapa-lienzo'));
   const mosaicos = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'

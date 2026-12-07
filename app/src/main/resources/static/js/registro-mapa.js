@@ -13,6 +13,8 @@
 
   // zoomSnap fraccionario: con zoom entero el encuadre de los sectores quedaba mucho más abierto
   const mapa = L.map(el, { scrollWheelZoom: true, minZoom: 9, maxZoom: 18, zoomSnap: 0.25 });
+  // se amplía el campo completo, para que el aviso de punto fuera del sector siga a la vista
+  if (window.SIGDAE && window.SIGDAE.pantallaCompleta) window.SIGDAE.pantallaCompleta(mapa, document.getElementById('c-pun'));
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(mapa);
   const BASE = { color: '#005643', weight: 1.5, dashArray: '4 4', fillColor: '#005643', fillOpacity: .06 };

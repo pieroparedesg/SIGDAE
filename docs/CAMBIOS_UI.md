@@ -639,3 +639,13 @@ Solo interfaz. Sin cambios en la base ni scripts.
 ### Diagnóstico de la 31803 (7-dic-2026, solo lectura como `u_desk01`)
 
 Dato dañado, no la aplicación: `status_history` id 190400 guarda `ef bf bd` (U+FFFD) 3 veces; la base es AL32UTF8 y la 32006 guarda `c3 ba`/`c3 b3`. 1 fila dañada de 126 846 en `remarks`; 0 de 31 714 en `incident_address`; 0 de 330 en `description` (solo la comisaría 1: ninguna vista expone esa columna). Pendiente de decisión del usuario.
+
+## N. Cuarta tanda: mapas a pantalla completa, pie variado, valores en la gráfica, indicadores y franja
+
+Solo interfaz. Sin cambios en la base ni scripts.
+
+- Mapas: botón ampliar/cerrar (`js/mapa-completo.js`) en el Inicio de mesa y comisario, el registro y el mapa del analista; Esc cierra y el foco vuelve al botón; se conservan centro y zoom. Es una capa propia y no la Fullscreen API, para que el cajón de una denuncia se vea encima. El detective no tiene mapas Leaflet.
+- Pie: dos capas sin tramos repetidos (`ilustraciones/pie_frente.svg` 2400 px cada 28 s; `pie_fondo.svg` 2200 px cada 62 s) y patrullero redibujado. Reemplaza a `horizonte_pie.svg`.
+- Gráfica: valor al pasar el cursor, tocar o con teclado (Tab y flechas). El enlace de la tarjeta ya no envuelve la gráfica.
+- Indicadores y filtros: más margen, cifra de 40 px, etiqueta alineada por la base y alturas iguales.
+- Comisario: la franja amarilla solo aparece si hay solicitudes del detective por resolver (la campana no cambia).
