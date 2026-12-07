@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Denuncias · SIGDAE</title>
+  <link rel="icon" type="image/png" th:href="@{/img/emblema.png}">
+  <link rel="stylesheet" th:href="@{/vendor/leaflet/leaflet.css}">
+  <link rel="stylesheet" th:href="@{/css/sigdae.css}">
+</head>
+<body th:attr="data-ver=${ver}, data-csrf=${session['sigdae.csrf']}, data-base=@{/mesa}, data-emblema=@{/img/emblema.png}">
+<a class="saltar" href="#main">Saltar al contenido</a>
+<th:block th:replace="~{fragments/sprite :: sprite}"></th:block>
+<div id="app">
+<th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'denuncias')}"></th:block>
+<main id="main" tabindex="-1"><div class="pag">
+  <div class="pag-h"><div>
+    <p class="miga"><svg class="i s16" aria-hidden="true"><use href="#i-inbox"/></svg>Mesa de denuncias</p>
+    <h1>Denuncias de la comisaría</h1>
+    <p th:text="'Denuncias registradas en la ' + ${u.lugar()} + ' y su estado actual.'">Denuncias registradas.</p>
+  </div>
+  <div class="acc"><a class="btn btn-p" th:href="@{/mesa/registrar}"><svg class="i" aria-hidden="true"><use href="#i-file-plus"/></svg>Registrar denuncia</a></div></div>
+
+  <div class="aviso ok" role="status" th:if="${exito != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-check"/></svg><span th:text="${exito}"></span></div>
+  <div class="aviso mal" role="alert" th:if="${error != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${error}"></span></div>
+
+  <div class="flujo" role="tablist" aria-label="Filtrar por etapa" th:if="${pestanas != null}">
+    <a class="etapa" role="tab" th:each="e : ${pestanas}" th:attr="aria-selected=${e.activa()}"
+       th:href="@{/mesa(estado=${e.clave() == '' ? null : e.clave()}, q=${q == '' ? null : q}, modalidad=${modalidadSel})}">
+      <b th:text="${e.total()}">0</b><span th:text="${e.texto()}">Etapa</span>
+      <span class="tag" th:if="${e.accion()}"><svg class="i" style="width:12px;height:12px" aria-hidden="true"><use href="#i-clock-alert"/></svg>corregir</span>
+    </a>
+  </div>
+
+  <section class="caja" th:if="${pag != null}">
+    <form class="filtros" th:action="@{/mesa}" method="get" role="search" id="f-bandeja">
+      <input type="hidden" name="estado" th:value="${filtro}" th:disabled="${filtro == ''}">
+      <div class="buscar">
+        <svg class="i s16" aria-hidden="true"><use href="#i-search"/></svg>
+        <label class="sr" for="q">Buscar</label>
+        <input class="ctrl" id="q" name="q" type="search" th:value="${q}" placeholder="Buscar por número, lugar, sector o modalidad" aria-keyshortcuts="/" autocomplete="off" maxlength="100">
+        <kbd aria-hidden="true">/</kbd>
+      </div>
+      <label class="sr" for="f-mod">Modalidad</label>
+      <select class="ctrl" id="f-mod" name="modalidad">
+        <option value="">Todas las modalidades</option>
+        <option th:each="o : ${modalidades}" th:value="${o.id()}" th:text="${@etiquetas.modalidad(o.texto()).texto()}" th:selected="${modalidadSel != null and modalidadSel == o.id()}"></option>
+      </select>
+      <button class="btn btn-s btn-ch" type="submit">Buscar</button>
+      <span class="cnt" id="cnt" th:text="${#numbers.formatInteger(pag.total(), 1, 'COMMA')} + (${pag.total() == 1} ? ' denuncia' : ' denuncias')">0 denuncias</span>
+    </form>
+
+    <div class="tw" th:if="${!pag.filas().isEmpty()}"><table>
+      <thead><tr><th>N.°</th><th>Modalidad</th><th class="c-res"><span title="Reserva de identidad"><svg class="i s16" aria-hidden="true"><use href="#i-shield-check"/></svg></span><span class="sr">Reserva de identidad</span></th><th>Lugar</th><th>Sector</th><th>Prioridad</th><th>Estado</th><th>Registrada</th><th class="c-acc"><span class="sr">Acción</span></th></tr></thead>
+      <tbody>
+        <tr th:each="d : ${pag.filas()}" th:with="mo=${@etiquetas.modalidad(d.modalidad())}, es=${@etiquetas.estado(d.estado())}">
+          <td><button type="button" class="nro" th:attr="data-ver=${d.id()}, aria-label='Ver expediente ' + ${d.id()} + '-' + ${d.anio()}"><span class="exp"><small>Exp.</small><span th:text="${d.id()} + '-' + ${d.anio()}">1-2026</span></span></button></td>
+          <td><span class="td-mod"><span class="mod-ico chico" style="--mc:#005643"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${mo.icono()}"/></svg></span><span th:text="${mo.texto()}">Modalidad</span></span></td>
+          <td class="c-res"><span class="candado" title="Identidad reservada" th:if="${d.denunciante() == 'PROTECTED'}"><svg class="i s16" aria-hidden="true"><use href="#i-shield-check"/></svg><span class="sr">Identidad reservada</span></span></td>
+          <td><span th:text="${@textos.direccion(d.direccion())}">Dirección</span></td>
+          <td class="num" th:text="${d.sector()}">Sector</td>
+          <td>
+            <span class="prio alta" th:if="${d.prioridad() == 'HIGH'}"><svg class="i" aria-hidden="true"><use href="#i-octagon-alert"/></svg>Alta</span>
+            <span class="prio media" th:if="${d.prioridad() == 'MEDIUM'}"><svg class="i" aria-hidden="true"><use href="#i-triangle-alert"/></svg>Media</span>
+            <span class="prio baja" th:if="${d.prioridad() == 'LOW'}"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg>Baja</span>
+            <span class="prio baja" th:if="${d.prioridad() == 'NONE'}"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg>No aplica</span>
+          </td>
+          <td>
+            <span class="est" th:style="'--c:' + ${es.color()}"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${es.icono()}"/></svg><span th:text="${es.texto()}">Estado</span></span>
+            <th:block th:if="${d.observada()}" th:with="ob=${@etiquetas.estado('OBSERVED')}">
+              <span class="est" th:style="'--c:' + ${ob.color()} + ';margin-left:8px'"><svg class="i" aria-hidden="true"><use href="#i-circle-alert"/></svg><span>Observada</span></span>
+              <span class="s" style="display:block;max-width:260px;white-space:normal;margin-top:4px" th:text="${d.observacion()}">Motivo</span>
+            </th:block>
+          </td>
+          <td class="num" th:text="${@relativo.hace(d.registrada())}" th:title="${#temporals.format(d.registrada(), 'dd/MM/yyyy HH:mm')}">hace 2 h</td>
+          <td class="c-acc">
+            <button type="button" class="btn btn-p btn-ch" th:if="${d.observada()}" th:attr="data-corregir=${d.id()}">Corregir</button>
+            <button type="button" class="btn btn-s btn-ch" th:unless="${d.observada()}" th:attr="data-ver=${d.id()}">Ver detalle</button>
+          </td>
+        </tr>
+      </tbody>
+    </table></div>
+
+    <div class="vacio" th:if="${pag.filas().isEmpty()}">
+      <img th:src="@{/ilustraciones/estado_sin_resultados.svg}" alt="" width="120" height="100">
+      <b th:text="${q != '' or modalidadSel != null} ? 'No hay denuncias con estos filtros' : 'No hay denuncias en esta etapa'">No hay denuncias</b>
+      <p th:text="${q != '' or modalidadSel != null} ? 'Cambie la etapa o busque por el número completo de la denuncia.' : 'Cuando una denuncia pase a esta etapa aparecerá aquí.'">Texto</p>
+      <a class="btn btn-s" th:href="@{/mesa}">Ver todas</a>
+      <div><span class="sello"><img th:src="@{/img/emblema.png}" alt="" width="16" height="20">SIGDAE · Policía Nacional del Perú</span></div>
+    </div>
+
+    <div class="pie-t">
+      <span th:text="${pag.total() == 0} ? 'Sin resultados' : 'Mostrando ' + ${pag.desde()} + '–' + ${pag.hasta()} + ' de ' + ${#numbers.formatInteger(pag.total(), 1, 'COMMA')} + ' denuncias'">Mostrando</span>
+      <span class="pag-nav" th:if="${pag.paginas() > 1}">
+        <span>Página <span th:text="${pag.pagina()}">1</span> de <span th:text="${pag.paginas()}">1</span></span>
+        <a class="btn btn-s btn-ch" th:if="${pag.hayAnterior()}" th:href="@{/mesa(estado=${filtro == '' ? null : filtro}, q=${q == '' ? null : q}, modalidad=${modalidadSel}, pagina=${pag.pagina() - 1})}">Anterior</a>
+        <a class="btn btn-s btn-ch" th:if="${pag.haySiguiente()}" th:href="@{/mesa(estado=${filtro == '' ? null : filtro}, q=${q == '' ? null : q}, modalidad=${modalidadSel}, pagina=${pag.pagina() + 1})}">Siguiente</a>
+      </span>
+      <span th:if="${pag.paginas() <= 1}">Pulse <b>/</b> para buscar · clic en el número para ver el detalle</span>
+    </div>
+  </section>
+</div></main>
+</div>
+<script th:src="@{/vendor/leaflet/leaflet.js}"></script>
+<script th:src="@{/js/capas.js}"></script>
+<script th:src="@{/js/mesa-bandeja.js}"></script>
+</body>
+</html>

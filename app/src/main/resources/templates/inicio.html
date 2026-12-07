@@ -9,7 +9,7 @@
   <link rel="stylesheet" th:href="@{/vendor/leaflet/leaflet.css}" th:if="${puntosJson != null}">
   <link rel="stylesheet" th:href="@{/css/sigdae.css}">
 </head>
-<body>
+<body th:attr="data-csrf=${session['sigdae.csrf']}, data-base=@{/mesa}, data-emblema=@{/img/emblema.png}">
 <a class="saltar" href="#main">Saltar al contenido</a>
 <th:block th:replace="~{fragments/sprite :: sprite}"></th:block>
 <div id="app">
@@ -38,6 +38,8 @@
         <span class="m-t"><svg class="i s16" aria-hidden="true"><use th:href="'#i-' + ${principal.icono()}"/></svg><span th:text="${principal.titulo()}">Título</span></span>
         <b class="m-v" th:text="${principal.valor()}">0</b>
         <span class="kpi-d" th:if="${principal.nota() != null}" th:text="${principal.nota()}">nota</span>
+        <span class="kpi-d" th:if="${rol == 'MESA' and principalDelta != null}"><span class="delta" th:classappend="${principalDelta.clase()}"><svg class="i" style="width:13px;height:13px" aria-hidden="true"><use th:href="'#i-' + ${principalDelta.icono()}"/></svg><span th:text="${principalDelta.texto()}">+1</span></span><span th:text="${principalDelta.sufijo()}">frente a ayer</span></span>
+        <svg class="spark" th:if="${rol == 'MESA' and spark != null}" viewBox="0 0 96 34" preserveAspectRatio="none" aria-hidden="true" focusable="false"><polygon th:attr="points=${spark.area()}" fill="#005643" opacity=".14"/><polyline th:attr="points=${spark.linea()}" fill="none" stroke="#005643" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle th:attr="cx=${spark.ux()}, cy=${spark.uy()}" r="3.5" fill="#005643" stroke="#fff" stroke-width="1.5"/></svg>
         <div class="medidor grande" th:if="${rol == 'DETECTIVE' and carga != null}" th:classappend="${carga.activos() >= carga.limite()} ? 'lleno' : (${carga.activos() >= carga.limite() - 2} ? 'casi' : '')" aria-hidden="true"><i th:each="i : ${#numbers.sequence(0, carga.limite() - 1)}" th:classappend="${i < carga.activos()} ? 'on'"></i></div>
         <img th:if="${rol == 'MESA'}" class="lado-hz" th:src="@{/ilustraciones/horizonte_lima_claro.svg}" alt="" aria-hidden="true">
       </a>
@@ -46,7 +48,7 @@
 
   <!-- Franja de indicadores -->
   <div class="tira" th:if="${!kpis.isEmpty()}">
-    <a class="tira-i" th:each="k : ${kpis}" th:href="@{${k.href()}}"><span class="t" th:text="${k.titulo()}">Título</span><b><span th:text="${k.valor()}">0</span><small th:if="${k.sufijo() != null}" th:text="${k.sufijo()}"></small></b><span class="kpi-d" th:if="${k.nota() != null}" th:text="${k.nota()}">nota</span></a>
+    <a class="tira-i" th:each="k : ${kpis}" th:href="@{${k.href()}}"><span class="t" th:text="${k.titulo()}">Título</span><b><span th:text="${k.valor()}">0</span><small th:if="${k.sufijo() != null}" th:text="${k.sufijo()}"></small></b><span class="kpi-d" th:if="${k.nota() != null}" th:text="${k.nota()}">nota</span><span class="kpi-d" th:if="${k.delta() != null}"><span class="delta" th:classappend="${k.delta().clase()}"><svg class="i" style="width:13px;height:13px" aria-hidden="true"><use th:href="'#i-' + ${k.delta().icono()}"/></svg><span th:text="${k.delta().texto()}">+1</span></span><span th:text="${k.delta().sufijo()}">hoy</span></span></a>
   </div>
 
   <!-- MESA, COMISARIO y DETECTIVE: lista de atención -->
@@ -70,24 +72,37 @@
         <li th:each="f : ${atencion}">
           <span class="mod-ico" style="--mc:#005643"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${f.modIcono()}"/></svg></span>
           <div class="t">
-            <b><a class="nro" th:href="@{${f.href()}}"><span class="exp"><small>Exp.</small><span th:text="${f.anio().isEmpty()} ? ${f.id()} : ${f.id()} + '-' + ${f.anio()}">1-2026</span></span></a> · <span th:text="${f.modalidad()}">Modalidad</span></b>
+            <b><a class="nro" th:href="@{${f.href()}}" th:attr="data-ver=${rol == 'MESA'} ? ${f.id()} : null"><span class="exp"><small>Exp.</small><span th:text="${f.anio().isEmpty()} ? ${f.id()} : ${f.id()} + '-' + ${f.anio()}">1-2026</span></span></a> · <span th:text="${f.modalidad()}">Modalidad</span></b>
             <small><span th:text="${f.lugar()}">Lugar</span><th:block th:if="${!f.hace().isEmpty()}"> · <span th:text="${f.hace()}">hace</span></th:block></small>
             <small th:if="${f.nota() != null}" th:text="${f.nota()}">nota</small>
             <div style="margin-top:4px;display:flex;gap:14px;flex-wrap:wrap">
               <span class="est" th:style="'--c:' + ${f.estadoColor()}"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${f.estadoIcono()}"/></svg><span th:text="${f.estado()}">Estado</span></span>
               <span class="est" th:if="${f.observada()}" style="--c:#B91C1C"><svg class="i" aria-hidden="true"><use href="#i-circle-alert"/></svg><span>Observada</span></span>
+              <span class="prio alta" th:if="${f.prioridad() == 'HIGH'}"><svg class="i" aria-hidden="true"><use href="#i-octagon-alert"/></svg>Alta</span>
+              <span class="prio media" th:if="${f.prioridad() == 'MEDIUM'}"><svg class="i" aria-hidden="true"><use href="#i-triangle-alert"/></svg>Media</span>
+              <span class="prio baja" th:if="${f.prioridad() == 'LOW'}"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg>Baja</span>
+              <span class="prio baja" th:if="${f.prioridad() == 'NONE'}"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg>No aplica</span>
             </div>
           </div>
-          <a class="btn btn-ch" th:classappend="${f.primario()} ? 'btn-p' : 'btn-s'" th:href="@{${f.href()}}" th:text="${f.boton()}">Acción</a>
+          <button type="button" class="btn btn-ch btn-p" th:if="${rol == 'MESA' and f.observada()}" th:attr="data-corregir=${f.id()}" th:text="${f.boton()}">Corregir</button>
+          <button type="button" class="btn btn-ch btn-s" th:if="${rol == 'MESA' and !f.observada()}" th:attr="data-ver=${f.id()}" th:text="${f.boton()}">Ver detalle</button>
+          <a class="btn btn-ch" th:if="${rol != 'MESA'}" th:classappend="${f.primario()} ? 'btn-p' : 'btn-s'" th:href="@{${f.href()}}" th:text="${f.boton()}">Acción</a>
         </li>
       </ul>
       <div class="vacio" th:if="${atencion.isEmpty()}"><img th:src="@{/ilustraciones/estado_todo_al_dia.svg}" alt="" width="120" height="100"><b>Todo al día</b><p>No hay nada pendiente en este momento.</p></div>
     </section>
 
     <!-- Mesa: mapa de la comisaría junto a la lista -->
-    <div class="pila" th:if="${rol == 'MESA' and puntosJson != null}">
+    <div class="pila" th:if="${rol == 'MESA'}">
       <section class="caja">
-        <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-map-pinned"/></svg>Denuncias por sector</h2></div><small>Total de cada sector de la comisaría</small></div>
+        <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-notebook-pen"/></svg>Libro de ocurrencias</h2></div><small>Últimos movimientos de la comisaría</small></div>
+        <ul class="libro" th:if="${libro != null and !libro.isEmpty()}">
+          <li th:each="l : ${libro}"><span class="folio" th:text="'Folio ' + ${l.folio()}">Folio 0001</span><div><span th:text="${l.texto()}">Registró la denuncia</span><small th:text="${l.quien()}">Sub. C. Mendoza</small></div><time th:text="${l.hora()}">21:40</time></li>
+        </ul>
+        <div class="vacio" th:if="${libro == null or libro.isEmpty()}"><b>Sin movimientos</b><p>Todavía no hay ocurrencias registradas.</p></div>
+      </section>
+      <section class="caja" th:if="${puntosJson != null}">
+        <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-map-pinned"/></svg>Denuncias de la comisaría</h2></div><small th:text="${puntosTotal} + ' más recientes'">más recientes</small></div>
         <div class="mini" id="mini-mapa" style="position:relative;height:260px;border-radius:0 0 var(--r) var(--r)" th:attr="data-puntos=${puntosJson}" role="region" aria-label="Mapa de la comisaría con las denuncias por sector"></div>
       </section>
     </div>
@@ -129,6 +144,7 @@
 </div></main>
 </div>
 <script th:src="@{/vendor/leaflet/leaflet.js}" th:if="${puntosJson != null}"></script>
+<script th:src="@{/js/capas.js}" th:if="${rol == 'MESA'}"></script>
 <script th:src="@{/js/inicio-mapa.js}" th:if="${puntosJson != null}"></script>
 </body>
 </html>

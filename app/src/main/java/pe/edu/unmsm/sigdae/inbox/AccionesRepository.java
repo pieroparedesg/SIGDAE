@@ -58,6 +58,18 @@ public class AccionesRepository {
         }, detective);
     }
 
+    // ---- mesa: corregir una denuncia observada (script 38) ----------------------------------------------
+    /** La mesa corrige una denuncia observada: dirección y aclaración; deja de contar como observada. */
+    public void corregir(Rol rol, long oficialId, long denunciaId, String direccion, String aclaracion)
+            throws SQLException, AccionException {
+        ejecutar(rol, "corregir", "{ call sigdae.pkg_ui_workflow.correct_complaint(?, ?, ?, ?) }", cs -> {
+            cs.setLong(1, denunciaId);
+            cs.setLong(2, oficialId);
+            if (direccion == null || direccion.isBlank()) cs.setNull(3, Types.VARCHAR); else cs.setString(3, direccion);
+            cs.setString(4, aclaracion);
+        }, null);
+    }
+
     // ---- detective: avance y solicitudes ---------------------------------------------------------------
     /** Nota de avance en un caso abierto (queda en status_history con el mismo estado). */
     public void registrarAvance(Rol rol, long oficialId, long denunciaId, String nota) throws SQLException, AccionException {
@@ -165,7 +177,10 @@ public class AccionesRepository {
             case 20038 -> "Esa solicitud ya fue decidida.";
             case 20039 -> "Solo el comisario de la comisaría puede decidir las solicitudes.";
             case 20040 -> "Elija la fiscalía a la que se deriva la denuncia.";
-            case 20001 -> "La denuncia, la solicitud o el oficial indicado no existe.";
+            case 20080 -> "La denuncia no está observada: no hay nada que corregir (puede que ya la haya corregido).";
+            case 20081 -> "Solo la mesa de denuncias de la comisaría de la denuncia puede corregirla.";
+            case 20082 -> "La aclaración debe tener entre 5 y 280 caracteres y la dirección, como máximo 150.";
+            case 20001 -> "La denuncia, la solicitud o el oficial indicado no existe."; 
             case 1 -> "solicitud".equals(accion)
                     ? "El caso ya tiene una solicitud pendiente de decisión del comisario."
                     : "La denuncia ya tiene un detective principal asignado.";

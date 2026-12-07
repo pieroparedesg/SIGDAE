@@ -27,12 +27,12 @@
     <button class="ib" type="button" id="b-notif" aria-haspopup="dialog" aria-expanded="false" aria-controls="m-notif"
             th:aria-label="${shell != null and !shell.avisos().isEmpty()} ? 'Notificaciones, ' + ${shell.avisos().size()} + ' sin atender' : 'Notificaciones'">
       <svg class="i s20" aria-hidden="true"><use href="#i-bell"/></svg><span class="pt" th:if="${shell != null and !shell.avisos().isEmpty()}" th:text="${shell.avisos().size()}">1</span></button>
-    <button class="yo" type="button" id="b-yo" aria-haspopup="true" aria-expanded="false" aria-controls="m-yo" aria-label="Menú de usuario"><span class="av" th:text="${u.iniciales()}">XX</span><div><b th:text="${u.nombre()}">Nombre</b><small th:text="${u.lugar()}">Lugar</small></div></button>
+    <button class="yo" type="button" id="b-yo" aria-haspopup="true" aria-expanded="false" aria-controls="m-yo" aria-label="Menú de usuario"><span class="av" th:text="${u.iniciales()}">XX</span><div><b th:text="${u.nombre()}">Nombre</b><small th:text="${u.rol().etiqueta()} + ' · ' + ${u.lugar()}">Lugar</small></div></button>
 
     <div class="menu" id="m-notif" role="dialog" aria-label="Notificaciones" hidden>
       <div class="menu-h">Notificaciones</div>
       <th:block th:if="${shell != null and !shell.avisos().isEmpty()}">
-        <a class="notif nueva" th:each="a : ${shell.avisos()}" th:href="@{${a.href()}}"><span class="ico"><svg class="i s16" aria-hidden="true"><use th:href="'#i-' + ${a.icono()}"/></svg></span><span><span th:text="${a.titulo()}">Aviso</span><small th:text="${a.detalle()}">Detalle</small></span></a>
+        <a class="notif nueva" th:each="a : ${shell.avisos()}" th:href="@{${a.href()}}"><span class="ico"><svg class="i s16" aria-hidden="true"><use th:href="'#i-' + ${a.icono()}"/></svg></span><span><span th:text="${a.titulo()}">Aviso</span><small th:if="${a.fecha() != null or a.detalle() != null}" th:text="${a.fecha() != null} ? ${@relativo.hace(a.fecha())} : ${a.detalle()}">Detalle</small></span></a>
       </th:block>
       <div class="vacio-m" th:if="${shell == null or shell.avisos().isEmpty()}">No tiene notificaciones.</div>
     </div>

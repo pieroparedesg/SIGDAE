@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>SIGDAE · Registrar denuncia</title>
+  <title>Registrar denuncia · SIGDAE</title>
   <link rel="icon" type="image/png" th:href="@{/img/emblema.png}">
+  <link rel="stylesheet" th:href="@{/vendor/leaflet/leaflet.css}">
   <link rel="stylesheet" th:href="@{/css/sigdae.css}">
 </head>
 <body>
@@ -17,120 +18,158 @@
   <div class="pag-h"><div>
     <p class="miga"><svg class="i s16" aria-hidden="true"><use href="#i-file-plus"/></svg>Mesa de denuncias</p>
     <h1>Registrar denuncia</h1>
-    <p th:text="'La denuncia quedará registrada en ' + ${u.lugar()} + ' en estado «Registrada», pendiente de validación del comisario.'">Texto</p>
+    <p>La denuncia queda en estado <b>registrada</b> hasta que el comisario la valide.</p>
   </div></div>
 
   <div class="aviso mal" role="alert" th:if="${aviso != null}">
     <svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${aviso}"></span>
   </div>
 
-  <form class="caja form-den" th:action="@{/mesa/registrar}" method="post" novalidate>
+  <form class="reg" id="f-reg" th:action="@{/mesa/registrar}" method="post" novalidate>
     <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
+    <input type="hidden" name="latitud" id="latitud" th:value="${f.latitud()}">
+    <input type="hidden" name="longitud" id="longitud" th:value="${f.longitud()}">
 
-    <fieldset>
-      <legend>El hecho</legend>
-      <div class="form-g">
-        <div class="campo" th:classappend="${errores['modalidadId'] != null} ? 'mal'">
-          <label for="modalidadId">Modalidad</label>
-          <select class="ctrl" id="modalidadId" name="modalidadId" required>
-            <option value="">Elija una modalidad</option>
-            <option th:each="o : ${modalidades}" th:value="${o.id()}" th:text="${@etiquetas.modalidad(o.texto()).texto()}" th:selected="${f.modalidadId() == '' + o.id()}"></option>
-          </select>
-          <span class="er" th:text="${errores['modalidadId']}"></span>
+    <div style="display:flex;flex-direction:column;gap:20px;min-width:0">
+      <!-- Paso 1 -->
+      <section class="caja">
+        <div class="caja-h"><h2><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Hecho denunciado</h2><small>Paso 1 de 3</small></div>
+        <div class="caja-b form-g">
+          <div class="campo" id="c-mod" th:classappend="${errores['modalidadId'] != null} ? 'mal'">
+            <label for="modalidadId">Modalidad</label>
+            <select class="ctrl" id="modalidadId" name="modalidadId" required>
+              <option value="">Seleccione</option>
+              <option th:each="o : ${modalidades}" th:value="${o.id()}" th:text="${@etiquetas.modalidad(o.texto()).texto()}" th:selected="${f.modalidadId() == '' + o.id()}"></option>
+            </select>
+            <span class="er"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${errores['modalidadId'] != null} ? ${errores['modalidadId']} : 'Seleccione la modalidad.'">Seleccione la modalidad.</span></span>
+          </div>
+          <div class="campo" th:classappend="${errores['canal'] != null} ? 'mal'">
+            <label for="canal">Medio por el que llegó la exigencia</label>
+            <select class="ctrl" id="canal" name="canal">
+              <option value="">Seleccione (opcional)</option>
+              <option th:each="c : ${canales}" th:value="${c.key}" th:text="${c.value}" th:selected="${f.canal() == c.key}"></option>
+            </select>
+            <span class="er"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${errores['canal']}">Elija un medio válido.</span></span>
+          </div>
+          <div class="campo" id="c-fec" th:classappend="${errores['ocurrio'] != null} ? 'mal'">
+            <label for="ocurrio">Fecha y hora del hecho</label>
+            <input class="ctrl" id="ocurrio" name="ocurrio" type="datetime-local" th:max="${maxFecha}" th:value="${f.ocurrio() != '' ? f.ocurrio() : maxFecha}" required>
+            <span class="er"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${errores['ocurrio'] != null} ? ${errores['ocurrio']} : 'La fecha no puede ser posterior a hoy.'">La fecha no puede ser posterior a hoy.</span></span>
+          </div>
+          <div class="campo" id="c-mon" th:classappend="${errores['monto'] != null or errores['monedaId'] != null} ? 'mal'">
+            <label for="monto">Monto exigido</label>
+            <div style="display:flex;gap:8px">
+              <label class="sr" for="monedaId">Moneda</label>
+              <select class="ctrl" id="monedaId" name="monedaId" style="width:96px;flex:0 0 96px">
+                <option value="">—</option>
+                <option th:each="o : ${monedas}" th:value="${o.id()}" th:text="${o.texto()}" th:selected="${f.monedaId() == '' + o.id()}"></option>
+              </select>
+              <input class="ctrl" id="monto" name="monto" inputmode="decimal" placeholder="Por ejemplo, 1500" th:value="${f.monto()}">
+            </div>
+            <span class="ay">Déjelo vacío si no se exigió un monto.</span>
+            <span class="er"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${errores['monto'] != null} ? ${errores['monto']} : ${errores['monedaId']}">Use solo números, por ejemplo 1500.</span></span>
+          </div>
+          <div class="campo" th:classappend="${errores['frecuencia'] != null} ? 'mal'">
+            <label for="frecuencia">Frecuencia de pago</label>
+            <select class="ctrl" id="frecuencia" name="frecuencia">
+              <option value="">—</option>
+              <option th:each="fr : ${frecuencias}" th:value="${fr.key}" th:text="${fr.value}" th:selected="${f.frecuencia() == fr.key}"></option>
+            </select>
+            <span class="er"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${errores['frecuencia']}">Elija una frecuencia válida.</span></span>
+          </div>
+          <div class="campo ancho" id="c-des" th:classappend="${errores['descripcion'] != null} ? 'mal'">
+            <label for="descripcion">¿Qué ocurrió?</label>
+            <textarea class="ctrl" id="descripcion" name="descripcion" maxlength="500" placeholder="Quién hizo la exigencia, cómo se comunicó y qué pidió." th:text="${f.descripcion()}" required></textarea>
+            <span class="ay" id="cc">Mínimo 10 caracteres · 0 de 500</span>
+            <span class="er"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${errores['descripcion'] != null} ? ${errores['descripcion']} : 'Describa el hecho con al menos 10 caracteres.'">Describa el hecho.</span></span>
+          </div>
         </div>
-        <div class="campo" th:classappend="${errores['ocurrio'] != null} ? 'mal'">
-          <label for="ocurrio">Fecha y hora del hecho</label>
-          <input class="ctrl" id="ocurrio" name="ocurrio" type="datetime-local" th:max="${maxFecha}" th:value="${f.ocurrio()}" required>
-          <span class="er" th:text="${errores['ocurrio']}"></span>
-        </div>
-        <div class="campo" th:classappend="${errores['sectorId'] != null} ? 'mal'">
-          <label for="sectorId">Sector</label>
-          <select class="ctrl" id="sectorId" name="sectorId" required>
-            <option value="">Elija el sector</option>
-            <option th:each="s : ${sectores}" th:value="${s.id()}" th:text="${s.nombre()}" th:selected="${f.sectorId() == '' + s.id()}"></option>
-          </select>
-          <span class="ay">Sectores de la comisaría. La ubicación queda en el punto de referencia del sector.</span>
-          <span class="er" th:text="${errores['sectorId']}"></span>
-        </div>
-        <div class="campo" th:classappend="${errores['direccion'] != null} ? 'mal'">
-          <label for="direccion">Dirección del hecho</label>
-          <input class="ctrl" id="direccion" name="direccion" maxlength="150" th:value="${f.direccion()}" required>
-          <span class="er" th:text="${errores['direccion']}"></span>
-        </div>
-        <div class="campo ancho" th:classappend="${errores['descripcion'] != null} ? 'mal'">
-          <label for="descripcion">Descripción</label>
-          <textarea class="ctrl" id="descripcion" name="descripcion" maxlength="500" placeholder="Qué ocurrió, cómo se contactó al denunciante, qué se exige." th:text="${f.descripcion()}" required></textarea>
-          <span class="er" th:text="${errores['descripcion']}"></span>
-        </div>
-      </div>
-    </fieldset>
+      </section>
 
-    <fieldset>
-      <legend>Monto exigido <small>(opcional)</small></legend>
-      <div class="form-g">
-        <div class="campo" th:classappend="${errores['monto'] != null} ? 'mal'">
-          <label for="monto">Monto</label>
-          <input class="ctrl" id="monto" name="monto" inputmode="decimal" placeholder="1500.00" th:value="${f.monto()}">
-          <span class="er" th:text="${errores['monto']}"></span>
+      <!-- Paso 2 -->
+      <section class="caja">
+        <div class="caja-h"><h2><svg class="i" aria-hidden="true"><use href="#i-map-pin"/></svg>Lugar del hecho</h2><small>Paso 2 de 3 · toque el mapa para marcar el punto</small></div>
+        <div class="caja-b" style="display:flex;flex-direction:column;gap:14px">
+          <div class="campo" id="c-sec" th:classappend="${errores['sectorId'] != null} ? 'mal'">
+            <label for="sectorId">Sector</label>
+            <select class="ctrl" id="sectorId" name="sectorId" required>
+              <option value="">Elija el sector</option>
+              <option th:each="s : ${sectores}" th:value="${s.id()}" th:text="${s.nombre()}" th:selected="${f.sectorId() == '' + s.id()}"></option>
+            </select>
+            <span class="ay">Sectores de la comisaría. También se elige al marcar el punto en el mapa.</span>
+            <span class="er"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${errores['sectorId'] != null} ? ${errores['sectorId']} : 'Elija el sector donde ocurrió el hecho.'">Elija el sector.</span></span>
+          </div>
+          <div class="campo" id="c-pun" th:classappend="${errores['punto'] != null} ? 'mal'">
+            <div class="mapa-leaflet" id="mapa-reg" role="application" aria-label="Mapa para marcar el lugar del hecho" th:attr="data-sectores=${sectoresJson}"></div>
+            <span class="ay" id="ay-punto">Marque el punto dentro del sector elegido.</span>
+            <span class="er"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span id="er-punto" th:text="${errores['punto'] != null} ? ${errores['punto']} : 'Marque en el mapa el lugar del hecho.'">Marque en el mapa el lugar del hecho.</span></span>
+          </div>
+          <div class="campo" id="c-dir" th:classappend="${errores['direccion'] != null} ? 'mal'">
+            <label for="direccion">Dirección del hecho</label>
+            <input class="ctrl" id="direccion" name="direccion" maxlength="150" th:value="${f.direccion()}" required autocomplete="off">
+            <span class="ay">Escríbala tal como la indicó el denunciante.</span>
+            <span class="er"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${errores['direccion'] != null} ? ${errores['direccion']} : 'Ingrese la dirección del hecho.'">Ingrese la dirección.</span></span>
+          </div>
         </div>
-        <div class="campo" th:classappend="${errores['monedaId'] != null} ? 'mal'">
-          <label for="monedaId">Moneda</label>
-          <select class="ctrl" id="monedaId" name="monedaId">
-            <option value="">—</option>
-            <option th:each="o : ${monedas}" th:value="${o.id()}" th:text="${o.texto()}" th:selected="${f.monedaId() == '' + o.id()}"></option>
-          </select>
-          <span class="er" th:text="${errores['monedaId']}"></span>
-        </div>
-        <div class="campo" th:classappend="${errores['frecuencia'] != null} ? 'mal'">
-          <label for="frecuencia">Frecuencia de pago</label>
-          <select class="ctrl" id="frecuencia" name="frecuencia">
-            <option value="">—</option>
-            <option th:each="fr : ${frecuencias}" th:value="${fr.key}" th:text="${fr.value}" th:selected="${f.frecuencia() == fr.key}"></option>
-          </select>
-          <span class="er" th:text="${errores['frecuencia']}"></span>
-        </div>
-      </div>
-    </fieldset>
+      </section>
 
-    <fieldset>
-      <legend>Denunciante</legend>
-      <div class="opc-fila" role="radiogroup" aria-label="Tipo de denunciante">
-        <label class="opc"><input type="radio" name="denunciante" value="identificado" th:checked="${!f.esAnonimo()}"><span class="x2"><b>Identificado</b><small>Se registran sus datos</small></span></label>
-        <label class="opc"><input type="radio" name="denunciante" value="anonimo" th:checked="${f.esAnonimo()}"><span class="x2"><b>Anónimo</b><small>No se registra ningún dato</small></span></label>
-      </div>
-      <div id="datos-denunciante" class="form-g" style="margin-top:16px">
-        <div class="campo" th:classappend="${errores['nombres'] != null} ? 'mal'">
-          <label for="nombres">Nombres</label>
-          <input class="ctrl" id="nombres" name="nombres" maxlength="60" autocomplete="off" th:value="${f.nombres()}">
-          <span class="er" th:text="${errores['nombres']}"></span>
+      <!-- Paso 3 -->
+      <section class="caja">
+        <div class="caja-h"><h2><svg class="i" aria-hidden="true"><use href="#i-id-card"/></svg>Denunciante</h2><small>Paso 3 de 3</small></div>
+        <div class="caja-b" style="display:flex;flex-direction:column;gap:16px">
+          <div class="opc-fila" role="radiogroup" aria-label="Tipo de denunciante">
+            <label class="opc"><input type="radio" name="denunciante" value="identificado" th:checked="${!f.esAnonimo()}"><span class="x2"><b>Identificado</b><small>Se registran sus datos</small></span></label>
+            <label class="opc"><input type="radio" name="denunciante" value="anonimo" th:checked="${f.esAnonimo()}"><span class="x2"><b>Anónimo</b><small>No se registra ningún dato</small></span></label>
+          </div>
+          <div id="datos-denunciante" style="display:flex;flex-direction:column;gap:16px">
+            <label class="check reserva-op"><input type="checkbox" id="protegida" name="protegida" value="on" th:checked="${f.protegida() != null}"><span><b><svg class="i s16" style="color:var(--oro700)" aria-hidden="true"><use href="#i-shield-check"/></svg> Reservar la identidad del denunciante.</b><br><span style="color:var(--tx2)">Solo el comisario y el detective principal podrán ver sus datos (RN04).</span></span></label>
+            <div class="form-g">
+              <div class="campo" th:classappend="${errores['nombres'] != null} ? 'mal'">
+                <label for="nombres">Nombres</label>
+                <input class="ctrl" id="nombres" name="nombres" maxlength="60" autocomplete="off" th:value="${f.nombres()}">
+                <span class="er"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${errores['nombres']}">Ingrese los nombres.</span></span>
+              </div>
+              <div class="campo" th:classappend="${errores['apellidos'] != null} ? 'mal'">
+                <label for="apellidos">Apellidos</label>
+                <input class="ctrl" id="apellidos" name="apellidos" maxlength="60" autocomplete="off" th:value="${f.apellidos()}">
+                <span class="er"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${errores['apellidos']}">Ingrese los apellidos.</span></span>
+              </div>
+              <div class="campo" id="c-dni" th:classappend="${errores['dni'] != null} ? 'mal'">
+                <label for="dni">DNI</label>
+                <input class="ctrl" id="dni" name="dni" inputmode="numeric" maxlength="8" autocomplete="off" th:value="${f.dni()}">
+                <span class="ay">Si el DNI ya está registrado, se usa ese denunciante.</span>
+                <span class="er"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${errores['dni'] != null} ? ${errores['dni']} : 'El DNI tiene 8 dígitos.'">El DNI tiene 8 dígitos.</span></span>
+              </div>
+              <div class="campo" id="c-tel" th:classappend="${errores['telefono'] != null} ? 'mal'">
+                <label for="telefono">Teléfono de contacto</label>
+                <input class="ctrl" id="telefono" name="telefono" inputmode="tel" maxlength="15" autocomplete="off" th:value="${f.telefono()}">
+                <span class="er"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${errores['telefono'] != null} ? ${errores['telefono']} : 'Ingrese un teléfono válido (solo dígitos).'">Ingrese un teléfono válido.</span></span>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="campo" th:classappend="${errores['apellidos'] != null} ? 'mal'">
-          <label for="apellidos">Apellidos</label>
-          <input class="ctrl" id="apellidos" name="apellidos" maxlength="60" autocomplete="off" th:value="${f.apellidos()}">
-          <span class="er" th:text="${errores['apellidos']}"></span>
-        </div>
-        <div class="campo" th:classappend="${errores['dni'] != null} ? 'mal'">
-          <label for="dni">DNI</label>
-          <input class="ctrl" id="dni" name="dni" inputmode="numeric" maxlength="8" autocomplete="off" th:value="${f.dni()}">
-          <span class="ay">Si el DNI ya está registrado, se usa ese denunciante.</span>
-          <span class="er" th:text="${errores['dni']}"></span>
-        </div>
-        <div class="campo" th:classappend="${errores['telefono'] != null} ? 'mal'">
-          <label for="telefono">Teléfono</label>
-          <input class="ctrl" id="telefono" name="telefono" inputmode="tel" maxlength="15" autocomplete="off" th:value="${f.telefono()}">
-          <span class="er" th:text="${errores['telefono']}"></span>
-        </div>
-        <label class="opc ancho"><input type="checkbox" name="protegida" value="on" th:checked="${f.protegida() != null}"><span class="x2"><b>Reservar la identidad</b><small>Su nombre no se mostrará en las bandejas (RN04)</small></span></label>
-      </div>
-    </fieldset>
-
-    <div class="form-pie">
-      <a class="btn btn-s" th:href="@{/mesa}">Cancelar</a>
-      <button class="btn btn-p" type="submit" id="b-reg">Registrar denuncia</button>
+      </section>
     </div>
+
+    <aside class="caja resumen" aria-label="Resumen">
+      <div class="caja-h"><h2><svg class="i" aria-hidden="true"><use href="#i-clipboard-check"/></svg>Resumen</h2></div>
+      <div class="caja-b" style="display:flex;flex-direction:column;gap:16px">
+        <dl>
+          <dt>Sector</dt><dd id="s-sec">—</dd>
+          <dt>Comisaría</dt><dd id="s-com" th:text="${u.lugar().replaceFirst('^Comisaría ', '')}">Comisaría</dd>
+          <dt>Coordenadas</dt><dd id="s-xy" class="num">Sin marcar</dd>
+          <dt>Reserva</dt><dd id="s-res">Sí</dd>
+          <dt>Medio</dt><dd id="s-can">Sin indicar</dd>
+        </dl>
+        <button type="submit" class="btn btn-p" id="b-reg">Registrar denuncia</button>
+        <a class="btn btn-s" th:href="@{/mesa}">Cancelar</a>
+      </div>
+    </aside>
   </form>
 </div></main>
 </div>
+<script th:src="@{/vendor/leaflet/leaflet.js}"></script>
 <script th:src="@{/js/registro.js}"></script>
+<script th:src="@{/js/registro-mapa.js}"></script>
 </body>
 </html>

@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import pe.edu.unmsm.sigdae.auth.SesionUsuario;
 import pe.edu.unmsm.sigdae.inbox.BandejaRepository;
 import pe.edu.unmsm.sigdae.inbox.SeguimientoRepository;
+import pe.edu.unmsm.sigdae.inbox.UiQueryRepository;
+import java.time.LocalDateTime;
 
 /**
  * Datos de la cabecera compartida (campana y contador de la pestaña «Denuncias»). Solo lectura:
@@ -21,13 +23,13 @@ import pe.edu.unmsm.sigdae.inbox.SeguimientoRepository;
  */
 @ControllerAdvice(assignableTypes = {BandejaController.class, CasosDetectiveController.class, DenunciaController.class,
         RegistroMesaController.class, AdminCatalogosController.class, AdminGeografiaController.class,
-        AdminPersonalController.class, AnalistaController.class, InicioController.class})
+        AdminPersonalController.class, AnalistaController.class, InicioController.class, MesaController.class})
 public class ShellAdvice {
 
     private static final Logger log = LoggerFactory.getLogger(ShellAdvice.class);
 
     /** Un aviso real de la campana: {@code href} es una ruta de la aplicacion. */
-    public record Aviso(String icono, String titulo, String detalle, String href) { }
+    public record Aviso(String icono, String titulo, String detalle, String href, LocalDateTime fecha) { }
 
     /** Franja bajo la cabecera: el mismo dato de la campana, en una frase con una accion. */
     public record Franja(String texto, String boton, String href) { }
@@ -38,14 +40,20 @@ public class ShellAdvice {
 
     private final BandejaRepository bandeja;
     private final SeguimientoRepository seguimiento;
+    private final UiQueryRepository uiq;
 
-    public ShellAdvice(BandejaRepository bandeja, SeguimientoRepository seguimiento) {
+    public ShellAdvice(BandejaRepository bandeja, SeguimientoRepository seguimiento, UiQueryRepository uiq) {
         this.bandeja = bandeja;
         this.seguimiento = seguimiento;
+        this.uiq = uiq;
     }
 
     @ModelAttribute("shell")
     public Shell shell(HttpSession s, HttpServletRequest req) {
+        String uri = req.getRequestURI();
+        if (uri.endsWith("/cajon") || uri.endsWith("/corregir")) {
+            return Shell.VACIO;   // fragmentos pedidos por fetch: no llevan cabecera
+        }
         if (!"GET".equals(req.getMethod())) {
             return Shell.VACIO;   // los POST redirigen: no se gasta una consulta
         }
@@ -59,10 +67,11 @@ public class ShellAdvice {
             Franja franja = null;
             switch (u.rol()) {
                 case MESA -> {
-                    int obs = bandeja.conteos(u.rol(), u.oficialId()).getOrDefault("OBSERVED", 0);
-                    if (obs > 0) {
-                        avisos.add(new Aviso("circle-alert", plural(obs, "denuncia observada", "denuncias observadas"),
-                                "El comisario pidió correcciones", "/mesa?estado=OBSERVED"));
+                    // «Observada» sigue la definicion del script 37 (una correccion deja de contarla).
+                    int obs = uiq.conteos(u.rol(), u.oficialId()).getOrDefault("OBSERVED", 0);
+                    for (UiQueryRepository.AvisoBd a : uiq.avisos(u.rol(), u.oficialId())) {
+                        avisos.add(new Aviso("circle-alert", "El comisario observó la denuncia " + a.denunciaId(),
+                                null, "/mesa?estado=OBSERVED&ver=" + a.denunciaId(), a.fecha()));
                     }
                     contador = obs;
                     if (obs > 0) {
@@ -71,22 +80,22 @@ public class ShellAdvice {
                     }
                 }
                 case COMISARIO -> {
-                    Map<String, Integer> c = bandeja.conteos(u.rol(), u.oficialId());
-                    // OBSERVED es un subconjunto de REGISTERED que espera a la mesa: no cuenta como por validar.
-                    int porValidar = Math.max(0, c.getOrDefault("REGISTERED", 0) - c.getOrDefault("OBSERVED", 0));
+                    Map<String, Integer> c = uiq.conteos(u.rol(), u.oficialId());
+                    // WAITING_VALIDATION = REGISTERED sin observar (las observadas esperan a la mesa).
+                    int porValidar = c.getOrDefault("WAITING_VALIDATION", 0);
                     int sinDetective = c.getOrDefault("VALIDATED_BY_STATION", 0);
                     int solicitudes = seguimiento.pendientes(u.rol(), u.oficialId()).size();
                     if (porValidar > 0) {
                         avisos.add(new Aviso("inbox", plural(porValidar, "denuncia por validar", "denuncias por validar"),
-                                "Esperan su decisión", "/comisario?estado=REGISTERED"));
+                                "Esperan su decisión", "/comisario?estado=REGISTERED", null));
                     }
                     if (sinDetective > 0) {
                         avisos.add(new Aviso("user-round-search", plural(sinDetective, "denuncia sin detective", "denuncias sin detective"),
-                                "Validadas, falta asignar", "/comisario?estado=VALIDATED_BY_STATION"));
+                                "Validadas, falta asignar", "/comisario?estado=VALIDATED_BY_STATION", null));
                     }
                     if (solicitudes > 0) {
                         avisos.add(new Aviso("gavel", plural(solicitudes, "solicitud del detective", "solicitudes del detective"),
-                                "Esperan su decisión", "/comisario"));
+                                "Esperan su decisión", "/comisario", null));
                     }
                     contador = porValidar + sinDetective + solicitudes;
                     if (contador > 0) {

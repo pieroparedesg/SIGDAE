@@ -456,3 +456,26 @@ La observación de la **31803** («Falta precisar la direcci�n exacta y el n�
 - No se usa la 31803 en pruebas ni en capturas (las capturas de la mesa y del comisario filtran por otras denuncias).
 - Para comprobarlo en la base: `SELECT complaint_id, remarks, DUMP(remarks, 1016) FROM status_history WHERE complaint_id IN (31803, 32006);` — la 31803 mostrará los bytes `ef bf bd` (U+FFFD) y la 32006 `c3 ba` para la «ú».
 - Para que no se repita con un cliente SQL: `NLS_LANG=.AL32UTF8` y `chcp 65001` (SQL*Plus), codificación UTF-8 en SQL Developer/SQLcl, o escribir los acentos con `UNISTR('\00F3')` como hacen los scripts 36 a 38.
+
+---
+
+## G. Rol mesa de denuncias — informe (6-dic-2026)
+
+Capturas lado a lado contra el prototipo en `capturas_app/mesa/lado/` (inicio, bandeja, registrar, cajón, modal corregir, campana) y capturas sueltas en `capturas_app/mesa/` (también 390 px: `mov_*`). La denuncia 31803 no aparece en ninguna captura (se filtra la bandeja por modalidad y se quitan del DOM sus filas del inicio y de la campana antes de capturar).
+
+**Hecho (todo con datos reales de `pkg_ui_query` y `pkg_ui_workflow`):**
+- **Inicio:** portada con «Registradas hoy» (serie de 7 días y variación frente a ayer), franja de KPI con variación del día, «Requieren su atención» con prioridad (Corregir / Ver detalle abren el cajón o el modal), libro de ocurrencias (folio = `status_history.id`) y mini-mapa con las denuncias de la comisaría agrupadas por zoom. La variación de «observadas», «esperan validación» y «en trámite» es el **movimiento neto del día** (entradas menos salidas, según `status_history`), no una comparación con ayer.
+- **Bandeja:** 4 pestañas agrupadas (Todas, Observadas·corregir, Esperan validación, En trámite), buscador real (sin acentos, por número, dirección, sector y modalidad; nunca por nombres reservados) con envío mientras se escribe y atajo `/`, filtro de modalidad, prioridad, motivo de la observación en la fila, «hace X», paginación, estado vacío con ilustración.
+- **Cajón de detalle** (clic en el número o «Ver detalle», o `?ver=ID`): estado, prioridad, mapa Leaflet con el polígono del sector y el punto de la denuncia, datos del hecho, denunciante según RN04, descripción y línea de tiempo en 6 etapas con el historial real. Foco atrapado, Esc cierra.
+- **Corregir** (modal, POST con CSRF a `/mesa/denuncia/{id}/corregir`): llama a `pkg_ui_workflow.correct_complaint`; la denuncia deja de contar como observada y vuelve a «Esperan validación». Códigos -20080/-20081/-20082 traducidos.
+- **Registrar con mapa:** polígonos de los sectores, clic = marcador + latitud/longitud + sector + resumen en vivo; clic fuera de un sector avisa; medio de la exigencia; contador; «Reservar la identidad» marcada por defecto; llama a `pkg_ui_workflow.register_complaint_at` (códigos -20083/-20084/-20085 traducidos). Si falta el punto (sin JavaScript) se usa el punto de referencia del sector, como antes.
+- **Campana y franja:** «El comisario observó la denuncia N · hace X h», con el conteo corregido; traducción al mostrar (`Textos`: «Av. Ejemplo», «Mz.», «Exigencia de extorsión…»); avatar «CM» y «Mesa de denuncias · Comisaría Alfonso Ugarte» en la cabecera.
+
+**Pruebas (Playwright, `mvn package`):** 18/18 en el recorrido de mesa; las 17 páginas de los 5 roles responden 200 sin errores de JS; 403 por rol y POST sin CSRF rechazados (incluido el nuevo de corregir); el servidor rechaza un punto fuera del sector con ORA-20083; 390 px sin desborde.
+
+**Pendiente de este rol / diferencias con el prototipo:**
+- **Evidencias** (zona de arrastrar y soltar, lista de archivos y bloque «Evidencias» del cajón): necesitan el script 40 (`BLOB`), que está aprobado pero **no escrito**; te lo muestro antes de ejecutarlo.
+- **Esqueletos de carga** del cajón sí; los de la tabla no (la bandeja se recarga completa): [O].
+- **Mapa del registro:** el prototipo dibuja un croquis; aquí es un mapa real (OpenStreetMap, necesita Internet; sin él se ven los polígonos). Los 4 sectores de la comisaría están muy separados (cuadrículas sintéticas), por eso el mapa abre a nivel de ciudad: se elige el sector y el mapa acerca.
+- **Datos sembrados:** las coordenadas de muchas denuncias antiguas no caen dentro de su sector (la carga las generó aparte); las nuevas, sí (la base lo exige).
+- **Observada en la página del comisario:** `/comisario/denuncia/{id}` todavía usa la definición antigua (una denuncia corregida sigue figurando observada allí); se corrige en la fase del comisario.

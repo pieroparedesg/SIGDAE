@@ -576,7 +576,7 @@ td .s{display:block;font-size:12.5px;color:var(--tx3)}
 .cj-f{padding:14px 24px;border-top:1px solid var(--ln2);display:flex;gap:8px;flex-wrap:wrap;background:var(--sup2)}
 .cj-res{display:flex;gap:14px;align-items:flex-start}
 .cj-res h3{font-size:20px;margin:6px 0 2px}
-.cj-mapa svg{display:block;width:100%;height:100%}
+.cj-mapa>svg{display:block;width:100%;height:100%}
 .cj-mapa{height:150px;border-radius:var(--r-sm);border:1px solid var(--ln);overflow:hidden;position:relative}
 .dl{display:grid;grid-template-columns:130px 1fr;gap:8px 16px;margin:0;font-size:13.5px}
 .dl dt{color:var(--tx3)}.dl dd{margin:0;font-weight:500}
@@ -973,3 +973,13 @@ a.etapa{display:block;color:inherit;text-decoration:none}
 .franja-in .franja-acc:hover{background:rgba(0,0,0,.06);text-decoration:underline}
 .franja-in .franja-acc:focus-visible{outline:3px solid var(--oro);outline-offset:-3px}
 .comp-uno{grid-template-columns:minmax(0,1fr)}
+
+/* ---------- mesa: cajón, modal y bandeja ---------- */
+.form-modal{display:contents}
+body.capa-abierta{overflow:hidden}
+a.etapa{text-decoration:none;color:inherit;display:block;position:relative}
+.cj-mapa .leaflet-container{width:100%;height:100%;background:#EEF3F1}
+.pag-nav{display:inline-flex;align-items:center;gap:10px}
+.tw td .s{display:block}
+.mapa-leaflet{height:340px;border:1px solid var(--ln);border-radius:var(--r-sm);overflow:hidden;position:relative;background:#EEF3F1;cursor:crosshair}
+.mapa-leaflet .leaflet-interactive{cursor:crosshair}

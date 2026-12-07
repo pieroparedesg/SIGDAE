@@ -28,7 +28,7 @@ public class RegistroRepository {
     private static final String BUSCAR_DENUNCIANTE = "{ ? = call sigdae.pkg_complaint_query.find_complainant(?) }";
     private static final String AGREGAR_DENUNCIANTE = "{ call sigdae.pkg_complaint_mgmt.add_complainant(?, ?, ?, ?, ?) }";
     private static final String REGISTRAR =
-            "{ ? = call sigdae.pkg_complaint_workflow.register_complaint(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) }";
+            "{ ? = call sigdae.pkg_ui_workflow.register_complaint_at(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) }";
 
     private final PoolsPorRol pools;
 
@@ -144,20 +144,26 @@ public class RegistroRepository {
             cs.setString(6, d.descripcion());
             cs.setString(7, d.direccion());
             cs.setString(8, d.identidadProtegida() ? "Y" : "N");
-            cs.setBigDecimal(9, d.sector().latitud());
-            cs.setBigDecimal(10, d.sector().longitud());
-            setNumero(cs, 11, d.monto());
+            // register_complaint_at (script 38): sector elegido, punto marcado (o el de referencia del sector) y medio.
+            cs.setLong(9, d.sector().id());
+            cs.setBigDecimal(10, d.latitud() != null ? d.latitud() : d.sector().latitud());
+            cs.setBigDecimal(11, d.longitud() != null ? d.longitud() : d.sector().longitud());
+            setNumero(cs, 12, d.monto());
             if (d.monedaId() == null) {
-                cs.setNull(12, Types.NUMERIC);
+                cs.setNull(13, Types.NUMERIC);
             } else {
-                cs.setLong(12, d.monedaId());
+                cs.setLong(13, d.monedaId());
             }
             if (d.frecuencia() == null) {
-                cs.setNull(13, Types.VARCHAR);
+                cs.setNull(14, Types.VARCHAR);
             } else {
-                cs.setString(13, d.frecuencia());
+                cs.setString(14, d.frecuencia());
             }
-            cs.setNull(14, Types.NUMERIC);   // establecimiento afectado: aun no se captura
+            if (d.canal() == null) {
+                cs.setNull(15, Types.VARCHAR);
+            } else {
+                cs.setString(15, d.canal());
+            }
             cs.execute();
             return cs.getLong(1);
         }
@@ -184,6 +190,9 @@ public class RegistroRepository {
     private static String mensajeNegocio(int ora) {
         return switch (ora) {
             case 20022 -> "La ubicación elegida queda fuera de todos los sectores de la comisaría.";
+            case 20083 -> "El punto marcado queda fuera del sector elegido. Márquelo dentro del sector o cambie el sector.";
+            case 20084 -> "El sector elegido no pertenece a su comisaría.";
+            case 20085 -> "El medio por el que llegó la exigencia no es válido.";
             case 1 -> "Ya existe un denunciante con ese DNI.";
             case 2290 -> "Algún dato no cumple las reglas de la denuncia (fechas, monto o moneda). Revise el formulario.";
             case 12899, 1401 -> "Algún texto es más largo de lo permitido. Revise el formulario.";

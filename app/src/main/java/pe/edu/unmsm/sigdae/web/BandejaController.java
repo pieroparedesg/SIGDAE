@@ -36,7 +36,7 @@ public class BandejaController {
         this.seguimiento = seguimiento;
     }
 
-    @GetMapping({"/mesa", "/comisario"})
+    @GetMapping("/comisario")
     public String bandeja(HttpSession s, Model m,
                           @RequestParam(required = false) String estado,
                           @RequestParam(defaultValue = "1") int pagina) {

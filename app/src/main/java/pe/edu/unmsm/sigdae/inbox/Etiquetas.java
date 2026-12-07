@@ -32,6 +32,14 @@ public class Etiquetas {
             "LOAN_SHARK_COLLECTION", new Modalidad("Préstamo «gota a gota»", "hand-coins"),
             "PROPERTY_DAMAGE_ATTACK", new Modalidad("Atentado contra la propiedad", "siren"));
 
+    public static final Map<String, String> CANALES = new java.util.LinkedHashMap<>();
+    static {
+        CANALES.put("IN_PERSON", "En persona");
+        CANALES.put("PHONE", "Llamada telefónica");
+        CANALES.put("MESSAGING", "Mensajería (WhatsApp, Telegram)");
+        CANALES.put("SOCIAL_MEDIA", "Redes sociales");
+    }
+
     public static final Map<String, String> FRECUENCIAS = new java.util.LinkedHashMap<>();
     static {
         FRECUENCIAS.put("ONE_TIME", "Pago único");
@@ -56,7 +64,8 @@ public class Etiquetas {
             new String[] {"Progress: ", "Avance: "},
             new String[] {"Archive requested: ", "Solicitud de archivo: "},
             new String[] {"Referral requested: ", "Solicitud de derivación: "},
-            new String[] {"Request rejected: ", "Solicitud rechazada: "});
+            new String[] {"Request rejected: ", "Solicitud rechazada: "},
+            new String[] {"Corrected: ", "Corrección: "});
 
     /** Traduce las notas que escribe el sistema (en ingles); el texto libre de los usuarios queda tal cual. */
     public String nota(String remarks) {
@@ -89,7 +98,10 @@ public class Etiquetas {
             String etiqueta = es.texto();
             if (ev.estado().equals(previo)) {
                 String m = ev.motivo() == null ? "" : ev.motivo();
-                if ("REGISTERED".equals(ev.estado())) {
+                if ("REGISTERED".equals(ev.estado()) && m.startsWith("Corrected: ")) {
+                    es = new Estado("Corregida", "#15803D", "circle-check");
+                    etiqueta = es.texto();
+                } else if ("REGISTERED".equals(ev.estado())) {
                     es = estado("OBSERVED");
                     etiqueta = es.texto();
                 } else if (m.startsWith("Progress: ")) {
@@ -123,6 +135,9 @@ public class Etiquetas {
     public String rango(String codigo) {
         return switch (codigo == null ? "" : codigo) {
             case "SUBOFFICER" -> "Suboficial";
+            case "SUBOFFICER_1" -> "S1 PNP";
+            case "SUBOFFICER_2" -> "S2 PNP";
+            case "SERGEANT" -> "Sargento";
             case "LIEUTENANT" -> "Teniente";
             case "CAPTAIN" -> "Capitán";
             case "COMMANDER" -> "Comandante";
@@ -133,6 +148,8 @@ public class Etiquetas {
     public String especialidad(String codigo) {
         return switch (codigo == null ? "" : codigo) {
             case "INVESTIGATION" -> "Investigación";
+            case "STATION_DESK" -> "Mesa de denuncias";
+            case "STATION_COMMAND" -> "Comisario";
             case "PATROL" -> "Patrullaje";
             case "INTELLIGENCE" -> "Inteligencia";
             case "TRAFFIC" -> "Tránsito";

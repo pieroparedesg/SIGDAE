@@ -52,7 +52,7 @@ public class DenunciaController {
         this.etiquetas = etiquetas;
     }
 
-    @GetMapping({"/mesa/denuncia/{id}", "/comisario/denuncia/{id}"})
+    @GetMapping("/comisario/denuncia/{id}")
     public String ver(@PathVariable long id, HttpSession s, Model m, HttpServletResponse res) {
         SesionUsuario u = sesion(s);
         try {

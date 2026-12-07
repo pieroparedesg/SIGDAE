@@ -16,6 +16,7 @@ public final class ValidadorDenuncia {
 
     public static final ZoneId LIMA = ZoneId.of("America/Lima");
     public static final Set<String> FRECUENCIAS = Set.of("ONE_TIME", "DAILY", "WEEKLY", "MONTHLY");
+    public static final Set<String> CANALES = Set.of("IN_PERSON", "PHONE", "MESSAGING", "SOCIAL_MEDIA");
     private static final BigDecimal MONTO_MAX = new BigDecimal("9999999999.99");
 
     public record Resultado(Map<String, String> errores, NuevaDenuncia denuncia) {
@@ -85,13 +86,33 @@ public final class ValidadorDenuncia {
         String frecuencia = limpio(f.frecuencia());
         if (!frecuencia.isEmpty() && !FRECUENCIAS.contains(frecuencia)) e.put("frecuencia", "Elija una frecuencia válida.");
 
+        // Punto marcado en el mapa (opcional: sin el, se usa el punto de referencia del sector). La base comprueba
+        // que caiga dentro del sector elegido; aqui solo se exige que sea un numero dentro de Lima.
+        BigDecimal latitud = null, longitud = null;
+        String latTxt = limpio(f.latitud()), lonTxt = limpio(f.longitud());
+        if (!latTxt.isEmpty() || !lonTxt.isEmpty()) {
+            try {
+                latitud = new BigDecimal(latTxt);
+                longitud = new BigDecimal(lonTxt);
+                if (latitud.compareTo(new BigDecimal("-13")) < 0 || latitud.compareTo(new BigDecimal("-11")) > 0
+                        || longitud.compareTo(new BigDecimal("-78")) < 0 || longitud.compareTo(new BigDecimal("-76")) > 0) {
+                    e.put("punto", "El punto marcado queda fuera de Lima. Márquelo dentro del sector elegido.");
+                }
+            } catch (NumberFormatException ex) {
+                e.put("punto", "El punto marcado no es válido. Márquelo de nuevo en el mapa.");
+            }
+        }
+        String canal = limpio(f.canal());
+        if (!canal.isEmpty() && !CANALES.contains(canal)) e.put("canal", "Elija un medio válido.");
+
         if (!e.isEmpty()) {
             return new Resultado(e, null);
         }
         // La base guarda las horas en UTC (SYSTIMESTAMP): el hecho se convierte igual para que ocurrio <= registro.
         LocalDateTime ocurrioUtc = ocurrio.atZone(LIMA).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
         return new Resultado(e, new NuevaDenuncia(modalidad, sector.get(), ocurrioUtc, descripcion, direccion,
-                nombres, apellidos, dni, telefono, protegida, monto, moneda, frecuencia.isEmpty() ? null : frecuencia));
+                nombres, apellidos, dni, telefono, protegida, monto, moneda, frecuencia.isEmpty() ? null : frecuencia,
+                latitud, longitud, canal.isEmpty() ? null : canal));
     }
 
     private static String limpio(String s) { return s == null ? "" : s.trim(); }

@@ -29,6 +29,7 @@ import pe.edu.unmsm.sigdae.inbox.RegistroRepository;
 import pe.edu.unmsm.sigdae.inbox.SectorRef;
 import pe.edu.unmsm.sigdae.inbox.SeguimientoRepository;
 import pe.edu.unmsm.sigdae.inbox.SolicitudPendiente;
+import pe.edu.unmsm.sigdae.inbox.UiQueryRepository;
 import pe.edu.unmsm.sigdae.mapa.FiltroMapa;
 import pe.edu.unmsm.sigdae.mapa.MapaRepository;
 import pe.edu.unmsm.sigdae.mapa.Resultados.Conteo;
@@ -51,7 +52,20 @@ public class InicioController {
     public record Accion(String texto, String href, String icono, boolean primaria) { }
 
     /** Un indicador de la franja: {@code nota} es una frase corta bajo la cifra, o nula. */
-    public record Kpi(String titulo, String valor, String sufijo, String nota, String href) { }
+    public record Kpi(String titulo, String valor, String sufijo, String nota, String href, Delta delta) {
+        public Kpi(String titulo, String valor, String sufijo, String nota, String href) {
+            this(titulo, valor, sufijo, nota, href, null);
+        }
+    }
+
+    /** Variacion con su flecha y su color: {@code clase} = bueno, malo o neutro; {@code sufijo} = «frente a ayer», «hoy»… */
+    public record Delta(String texto, String clase, String icono, String sufijo) { }
+
+    /** Linea de la serie de 7 dias para la cifra principal (viewBox 96 x 34). */
+    public record Spark(String linea, String area, String ux, String uy) { }
+
+    /** Una entrada del libro de ocurrencias de la comisaria. */
+    public record Libro(String folio, String texto, String quien, String hora) { }
 
     /** Cifra principal de la portada con su comparación, solo cuando los datos permiten calcularla. */
     public record Principal(String titulo, String valor, String nota, String href, String icono) { }
@@ -59,7 +73,14 @@ public class InicioController {
     /** Una fila de «Requieren su atención» o de expedientes. */
     public record Fila(long id, String anio, String modalidad, String modIcono, String lugar, String hace, String estado,
                        String estadoColor, String estadoIcono, boolean observada, String nota, String boton, String href,
-                       boolean primario) { }
+                       boolean primario, String prioridad) {
+        public Fila(long id, String anio, String modalidad, String modIcono, String lugar, String hace, String estado,
+                    String estadoColor, String estadoIcono, boolean observada, String nota, String boton, String href,
+                    boolean primario) {
+            this(id, anio, modalidad, modIcono, lugar, hace, estado, estadoColor, estadoIcono, observada, nota, boton, href,
+                    primario, null);
+        }
+    }
 
     public record Punto(String nombre, double lat, double lon, long total) { }
 
@@ -75,10 +96,15 @@ public class InicioController {
     private final Etiquetas etiquetas;
     private final Relativo relativo;
     private final ObjectMapper json;
+    private final UiQueryRepository uiq;
+    private final Textos textos;
 
     public InicioController(BandejaRepository bandeja, SeguimientoRepository seguimiento, DetalleRepository detalles,
                             RegistroRepository registro, InicioRepository inicio, MapaRepository mapa,
-                            AdminRepository admin, Etiquetas etiquetas, Relativo relativo, ObjectMapper json) {
+                            AdminRepository admin, Etiquetas etiquetas, Relativo relativo, ObjectMapper json,
+                            UiQueryRepository uiq, Textos textos) {
+        this.uiq = uiq;
+        this.textos = textos;
         this.bandeja = bandeja;
         this.seguimiento = seguimiento;
         this.detalles = detalles;
@@ -124,17 +150,20 @@ public class InicioController {
 
     // ---- Mesa de denuncias -----------------------------------------------------------------------------------------
     private void mesa(SesionUsuario u, Model m, List<Trozo> resumen, List<Accion> acciones, List<Kpi> kpis) throws SQLException {
-        Map<String, Integer> c = bandeja.conteos(u.rol(), u.oficialId());
+        Map<String, Integer> c = uiq.conteos(u.rol(), u.oficialId());
         int obs = c.getOrDefault("OBSERVED", 0);
-        int porValidar = Math.max(0, c.getOrDefault("REGISTERED", 0) - obs);
-        int enTramite = c.getOrDefault("VALIDATED_BY_STATION", 0) + c.getOrDefault("UNDER_INVESTIGATION", 0)
-                + c.getOrDefault("INTERVENTION_SCHEDULED", 0) + c.getOrDefault("REFERRED_TO_PROSECUTOR", 0);
-        int total = c.entrySet().stream().filter(e -> !"OBSERVED".equals(e.getKey())).mapToInt(Map.Entry::getValue).sum();
+        int espera = c.getOrDefault("WAITING_VALIDATION", 0);
+        int tramite = c.getOrDefault("IN_PROGRESS", 0);
+        int total = c.entrySet().stream().filter(e -> !esVirtual(e.getKey())).mapToInt(Map.Entry::getValue).sum();
+        UiQueryRepository.Movimientos mv = uiq.movimientos(u.rol(), u.oficialId());
+        List<Integer> serie = uiq.registradasPorDia(u.rol(), u.oficialId(), 7);
+        int hoy = mv.registradasHoy();
 
-        Principal hoy = registradasHoy(u);
-        m.addAttribute("principal", hoy);
+        m.addAttribute("principal", new Principal("Registradas hoy", String.valueOf(hoy), null, "/mesa", "file-plus"));
+        m.addAttribute("principalDelta", delta(hoy - mv.registradasAyer(), false, true, "frente a ayer"));
+        m.addAttribute("spark", spark(serie));
         resumen.add(new Trozo("Hoy se registraron ", false));
-        resumen.add(new Trozo(hoy.valor() + (hoy.valor().equals("1") ? " denuncia" : " denuncias"), true));
+        resumen.add(new Trozo(hoy + (hoy == 1 ? " denuncia" : " denuncias"), true));
         resumen.add(new Trozo(" en la comisaría. ", false));
         if (obs > 0) {
             resumen.add(new Trozo(obs + (obs == 1 ? " observada" : " observadas"), true));
@@ -142,55 +171,127 @@ public class InicioController {
         } else {
             resumen.add(new Trozo("No hay observaciones pendientes y ", false));
         }
-        resumen.add(new Trozo(String.valueOf(porValidar), true));
+        resumen.add(new Trozo(String.valueOf(espera), true));
         resumen.add(new Trozo(" esperan la validación del comisario.", false));
         acciones.add(new Accion("Registrar denuncia", "/mesa/registrar", "file-plus", true));
         if (obs > 0) {
-            acciones.add(new Accion("Ver observadas", "/mesa?estado=OBSERVED", "circle-alert", false));
+            acciones.add(new Accion("Corregir observadas", "/mesa?estado=OBSERVED", "circle-alert", false));
         }
-        kpis.add(new Kpi("Observadas por corregir", String.valueOf(obs), null, null, "/mesa?estado=OBSERVED"));
-        kpis.add(new Kpi("Esperan validación", String.valueOf(porValidar), null, null, "/mesa?estado=REGISTERED"));
-        kpis.add(new Kpi("En trámite", String.valueOf(enTramite), null, null, "/mesa"));
-        kpis.add(new Kpi("Total en la comisaría", String.valueOf(total), null, null, "/mesa"));
+        kpis.add(new Kpi("Observadas por corregir", String.valueOf(obs), null, null, "/mesa?estado=OBSERVED",
+                delta(mv.observadasHoy() - mv.corregidasHoy(), true, false, "hoy")));
+        kpis.add(new Kpi("Esperan validación", String.valueOf(espera), null, null, "/mesa?estado=WAITING_VALIDATION",
+                delta(mv.registradasHoy() + mv.corregidasHoy() - mv.observadasHoy() - mv.validadasHoy(), true, false, "hoy")));
+        kpis.add(new Kpi("En trámite", String.valueOf(tramite), null, null, "/mesa?estado=IN_PROGRESS",
+                delta(mv.validadasHoy() - mv.cerradasHoy(), false, true, "hoy")));
+        kpis.add(new Kpi("Total en la comisaría", String.valueOf(total), null, null, "/mesa",
+                delta(mv.registradasHoy(), false, true, "nuevas hoy")));
 
-        // Requieren su atención: primero las observadas, luego las registradas que esperan al comisario.
+        // Requieren su atencion: primero las observadas, luego las que esperan la validacion del comisario.
         List<Fila> atencion = new ArrayList<>();
         if (obs > 0) {
-            for (Denuncia d : bandeja.pagina(u.rol(), u.oficialId(), "OBSERVED", 1, ATENCION).filas()) {
-                atencion.add(fila(d, "/mesa", "Ver detalle", true));
+            for (UiQueryRepository.Fila d : uiq.buscar(u.rol(), u.oficialId(), "OBSERVED", null, null, 1, ATENCION).filas()) {
+                atencion.add(filaMesa(d));
             }
         }
-        if (atencion.size() < ATENCION && porValidar > 0) {
-            for (Denuncia d : bandeja.pagina(u.rol(), u.oficialId(), "REGISTERED", 1, ATENCION + obs).filas()) {
-                if (!d.observada() && atencion.size() < ATENCION) {
-                    atencion.add(fila(d, "/mesa", "Ver detalle", false));
-                }
+        if (atencion.size() < ATENCION && espera > 0) {
+            for (UiQueryRepository.Fila d : uiq.buscar(u.rol(), u.oficialId(), "WAITING_VALIDATION", null, null, 1, ATENCION - atencion.size()).filas()) {
+                atencion.add(filaMesa(d));
             }
         }
         m.addAttribute("atencion", atencion);
         m.addAttribute("atencionTitulo", "Requieren su atención");
         m.addAttribute("atencionNota", "Observadas primero");
-        mapaComisaria(u, m);
+
+        // Libro de ocurrencias (status_history de la comisaria; el folio es el id del registro).
+        List<Libro> libro = new ArrayList<>();
+        for (UiQueryRepository.EntradaLibro e : uiq.libro(u.rol(), u.oficialId(), 5)) {
+            libro.add(new Libro(String.format("%04d", e.folio() % 10000), accion(e.accion(), e.denunciaId()),
+                    corto(e.rango(), e.nombre(), e.apellido()),
+                    e.fecha().toLocalDate().equals(LocalDateTime.now(Relativo.LIMA).toLocalDate())
+                            ? e.fecha().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+                            : e.fecha().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM"))));
+        }
+        m.addAttribute("libro", libro);
+
+        // Mini-mapa: las denuncias de la comisaria (sin datos personales), agrupadas en el cliente.
+        List<Map<String, Object>> pts = new ArrayList<>();
+        for (UiQueryRepository.PuntoDenuncia p : uiq.puntos(u.rol(), u.oficialId(), 400)) {
+            pts.add(Map.of("id", p.id(), "lat", p.lat(), "lon", p.lon(), "m", p.modalidad(), "e", p.estado()));
+        }
+        try {
+            m.addAttribute("puntosJson", json.writeValueAsString(pts));
+        } catch (JsonProcessingException e) {
+            m.addAttribute("puntosJson", "[]");
+        }
+        m.addAttribute("puntosTotal", pts.size());
     }
 
-    /**
-     * Registradas hoy y comparación con ayer, calculadas de las últimas 25 denuncias de la comisaría (orden más
-     * reciente primero). Solo se compara con ayer si esas 25 llegan a un día anterior a ayer; si no, se muestra
-     * «25 o más» y no se inventa la variación.
-     */
-    private Principal registradasHoy(SesionUsuario u) throws SQLException {
-        var pag = bandeja.pagina(u.rol(), u.oficialId(), null, 1, TAMANO);
-        LocalDate hoy = LocalDate.now(Relativo.LIMA);
-        long nHoy = pag.filas().stream().filter(d -> d.registrada().toLocalDate().equals(hoy)).count();
-        long nAyer = pag.filas().stream().filter(d -> d.registrada().toLocalDate().equals(hoy.minusDays(1))).count();
-        boolean exacto = pag.filas().size() >= pag.total()
-                || (!pag.filas().isEmpty() && pag.filas().get(pag.filas().size() - 1).registrada().toLocalDate().isBefore(hoy.minusDays(1)));
-        if (!exacto) {
-            return new Principal("Registradas hoy", nHoy + "+", "Hay más de " + TAMANO + " recientes; sin comparación con ayer", "/mesa", "file-plus");
+    private static boolean esVirtual(String k) {
+        return "OBSERVED".equals(k) || "WAITING_VALIDATION".equals(k) || "IN_PROGRESS".equals(k);
+    }
+
+    private Fila filaMesa(UiQueryRepository.Fila d) {
+        var mo = etiquetas.modalidad(d.modalidad());
+        var es = etiquetas.estado(d.estado());
+        String nota = null;   // como en el prototipo, la lista de atención no repite el motivo
+        return new Fila(d.id(), String.valueOf(d.anio()), mo.texto(), mo.icono(), textos.direccion(d.direccion()),
+                relativo.hace(d.registrada()), es.texto(), es.color(), es.icono(), d.observada(), nota,
+                d.observada() ? "Corregir" : "Ver detalle", "/mesa?ver=" + d.id(), d.observada(), d.prioridad());
+    }
+
+    static Delta delta(int n, boolean subeMalo, boolean neutro, String sufijo) {
+        String icono = n > 0 ? "arrow-up-right" : n < 0 ? "arrow-down-right" : "minus";
+        String clase = neutro || n == 0 ? "neutro" : ((n > 0) == subeMalo ? "malo" : "bueno");
+        return new Delta((n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n), clase, icono, sufijo);
+    }
+
+    /** Polilinea y area de la serie, en un recuadro de 96 x 34 como la del prototipo. */
+    static Spark spark(List<Integer> v) {
+        if (v.size() < 2) return null;
+        int mx = v.stream().mapToInt(Integer::intValue).max().orElse(1), mn = v.stream().mapToInt(Integer::intValue).min().orElse(0);
+        double r = (mx - mn) == 0 ? 1 : (mx - mn);
+        StringBuilder l = new StringBuilder();
+        double ux = 0, uy = 0;
+        for (int i = 0; i < v.size(); i++) {
+            ux = i * 96.0 / (v.size() - 1);
+            uy = 34 - 4 - (v.get(i) - mn) / r * (34 - 10);
+            l.append(String.format(java.util.Locale.ROOT, "%.1f,%.1f ", ux, uy));
         }
-        long dif = nHoy - nAyer;
-        String nota = dif == 0 ? "igual que ayer (" + nAyer + ")" : (dif > 0 ? "+" : "−") + Math.abs(dif) + " frente a ayer (" + nAyer + ")";
-        return new Principal("Registradas hoy", String.valueOf(nHoy), nota, "/mesa", "file-plus");
+        String linea = l.toString().trim();
+        return new Spark(linea, "0,34 " + linea + " 96,34", String.format(java.util.Locale.ROOT, "%.1f", ux),
+                String.format(java.util.Locale.ROOT, "%.1f", uy));
+    }
+
+    private static String accion(String codigo, long id) {
+        return switch (codigo == null ? "" : codigo) {
+            case "REGISTER" -> "Registró la denuncia " + id;
+            case "OBSERVE" -> "Observó la denuncia " + id;
+            case "CORRECT" -> "Corrigió la denuncia " + id;
+            case "VALIDATE" -> "Validó la denuncia " + id;
+            case "ASSIGN" -> "Asignó detective a la " + id;
+            case "PROGRESS" -> "Registró un avance en la " + id;
+            case "SCHEDULE" -> "Programó una intervención en la " + id;
+            case "REFER" -> "Derivó a fiscalía la " + id;
+            case "RESOLVE" -> "Resolvió la denuncia " + id;
+            case "ARCHIVE" -> "Archivó la denuncia " + id;
+            default -> "Movimiento en la denuncia " + id;
+        };
+    }
+
+    /** «Sub. C. Mendoza»: grado abreviado, inicial del nombre y primer apellido. */
+    private static String corto(String rango, String nombre, String apellido) {
+        String grado = switch (rango == null ? "" : rango) {
+            case "SUBOFFICER" -> "Sub.";
+            case "SUBOFFICER_1" -> "S1";
+            case "SUBOFFICER_2" -> "S2";
+            case "SERGEANT" -> "Sgto.";
+            case "LIEUTENANT" -> "Tte.";
+            case "CAPTAIN" -> "Cap.";
+            case "COMMANDER" -> "Cmdte.";
+            default -> "";
+        };
+        String ap = apellido == null ? "" : apellido.split("\\s+")[0];
+        return (grado.isEmpty() ? "" : grado + " ") + (nombre == null || nombre.isEmpty() ? "" : nombre.charAt(0) + ". ") + ap;
     }
 
     // ---- Comisario -------------------------------------------------------------------------------------------------

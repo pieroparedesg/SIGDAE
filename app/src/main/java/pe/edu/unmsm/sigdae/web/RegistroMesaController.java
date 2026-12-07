@@ -30,9 +30,14 @@ public class RegistroMesaController {
     static final String MSG_BD = "No se pudo registrar la denuncia en este momento. No se guardó nada: intente nuevamente o comuníquese con la Mesa de ayuda de TI (anexo 4120).";
 
     private final RegistroRepository repo;
+    private final pe.edu.unmsm.sigdae.inbox.UiQueryRepository uiq;
+    private final com.fasterxml.jackson.databind.ObjectMapper json;
 
-    public RegistroMesaController(RegistroRepository repo) {
+    public RegistroMesaController(RegistroRepository repo, pe.edu.unmsm.sigdae.inbox.UiQueryRepository uiq,
+                                  com.fasterxml.jackson.databind.ObjectMapper json) {
         this.repo = repo;
+        this.uiq = uiq;
+        this.json = json;
     }
 
     @GetMapping("/mesa/registrar")
@@ -74,11 +79,20 @@ public class RegistroMesaController {
         m.addAttribute("errores", errores);
         m.addAttribute("aviso", aviso);
         m.addAttribute("frecuencias", Etiquetas.FRECUENCIAS);
+        m.addAttribute("canales", Etiquetas.CANALES);
         m.addAttribute("maxFecha", LocalDateTime.now(ValidadorDenuncia.LIMA).withSecond(0).withNano(0).toString());
         try {
             m.addAttribute("modalidades", repo.modalidades(u.rol()));
             m.addAttribute("monedas", repo.monedas(u.rol()));
             m.addAttribute("sectores", repo.sectores(u.rol(), u.oficialId()));
+            // Poligonos de los sectores de la comisaria para el mapa donde se marca el lugar del hecho.
+            List<Map<String, Object>> geo = new java.util.ArrayList<>();
+            for (pe.edu.unmsm.sigdae.inbox.UiQueryRepository.SectorGeo g : uiq.sectoresGeoJson(u.rol(), u.oficialId())) {
+                geo.add(Map.of("id", g.id(), "nombre", g.nombre(), "geojson", g.geojson() == null ? "" : g.geojson()));
+            }
+            m.addAttribute("sectoresJson", json.writeValueAsString(geo));
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            m.addAttribute("sectoresJson", "[]");
         } catch (SQLException e) {
             log.warn("No se pudieron cargar las listas del formulario (ORA-{})", String.format("%05d", e.getErrorCode()));
             m.addAttribute("aviso", MSG_BD);
