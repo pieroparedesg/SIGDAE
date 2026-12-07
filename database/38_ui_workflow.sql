@@ -260,16 +260,13 @@ BEGIN
   -- One sector of station 1 and one of another station (the lowest ids of each).
   SELECT MIN(id) INTO v_sector_a FROM sector WHERE police_station_id = 1;
   SELECT MIN(id) INTO v_sector_b FROM sector WHERE police_station_id <> 1;
-  -- Center of each sector from its minimum bounding rectangle: SDO_MIN_MBR_ORDINATE and SDO_MAX_MBR_ORDINATE give
-  -- the lowest and highest longitude (dimension 1) and latitude (dimension 2) whether the boundary is stored as an
-  -- optimized rectangle (script 08) or as a polygon, so the center never falls on the border. (A varray subscript
-  -- such as SDO_ORDINATES(n) is not allowed inside a SELECT.)
-  SELECT (SDO_GEOM.SDO_MIN_MBR_ORDINATE(boundary, 1) + SDO_GEOM.SDO_MAX_MBR_ORDINATE(boundary, 1)) / 2,
-         (SDO_GEOM.SDO_MIN_MBR_ORDINATE(boundary, 2) + SDO_GEOM.SDO_MAX_MBR_ORDINATE(boundary, 2)) / 2
-    INTO v_lon_a, v_lat_a FROM sector WHERE id = v_sector_a;
-  SELECT (SDO_GEOM.SDO_MIN_MBR_ORDINATE(boundary, 1) + SDO_GEOM.SDO_MAX_MBR_ORDINATE(boundary, 1)) / 2,
-         (SDO_GEOM.SDO_MIN_MBR_ORDINATE(boundary, 2) + SDO_GEOM.SDO_MAX_MBR_ORDINATE(boundary, 2)) / 2
-    INTO v_lon_b, v_lat_b FROM sector WHERE id = v_sector_b;
+  -- A point guaranteed to lie ON the surface of each sector: SDO_GEOM.SDO_POINTONSURFACE (tolerance 0.001 is
+  -- mandatory). The center of the bounding rectangle is not used: with the real, irregular sector polygons (script 42)
+  -- it can fall outside the sector or in the sea.
+  SELECT q.pt.SDO_POINT.X, q.pt.SDO_POINT.Y INTO v_lon_a, v_lat_a
+    FROM (SELECT SDO_GEOM.SDO_POINTONSURFACE(boundary, 0.001) AS pt FROM sector WHERE id = v_sector_a) q;
+  SELECT q.pt.SDO_POINT.X, q.pt.SDO_POINT.Y INTO v_lon_b, v_lat_b
+    FROM (SELECT SDO_GEOM.SDO_POINTONSURFACE(boundary, 0.001) AS pt FROM sector WHERE id = v_sector_b) q;
   DBMS_OUTPUT.PUT_LINE('sector A ' || v_sector_a || ' (' || v_lat_a || ', ' || v_lon_a || '), sector B ' || v_sector_b
                        || ' (' || v_lat_b || ', ' || v_lon_b || ')');
 

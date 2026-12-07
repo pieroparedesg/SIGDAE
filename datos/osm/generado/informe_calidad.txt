@@ -1,0 +1,406 @@
+sector comisaria distrito vertices km2 largo_ancho km2_fuera_de_tierra valido
+1 1 Lima 17 3.58 1.42 0.0 True
+2 2 Lima 30 1.55 1.2 0.0 True
+3 3 Breña 7 0.89 1.21 0.0 True
+4 4 San Martín de Porres 26 11.4 1.13 0.0 True
+5 5 Ancón 11 12.43 1.54 0.156 True
+6 6 Ancón 6 10.5 1.11 0.035 True
+7 7 Ancón 7 10.32 1.41 0.042 True
+8 8 Ancón 14 13.63 1.32 0.011 True
+9 9 Ancón 6 12.17 1.24 0.0 True
+10 10 Ancón 8 7.28 1.84 0.0 True
+11 11 Ancón 8 12.95 1.12 0.007 True
+12 12 Ate 11 6.81 1.2 0.0 True
+13 13 Ate 9 8.65 1.25 0.0 True
+14 14 Ate 34 6.87 1.45 0.0 True
+15 15 Barranco 20 0.82 2.1 0.0 True
+16 16 Bellavista 11 1.31 1.32 0.0 True
+17 17 Callao 8 3.61 1.32 0.071 True
+18 18 Callao 5 5.57 1.6 0.008 True
+19 19 Callao 18 4.48 1.32 0.084 True
+20 20 Carabayllo 26 10.56 1.06 0.03 True
+21 21 Carabayllo 38 15.86 1.58 0.051 True
+22 22 Carabayllo 19 10.57 1.28 0.014 True
+23 23 Carabayllo 11 10.1 1.03 0.0 True
+24 24 Carabayllo 11 14.13 1.04 0.0 True
+25 25 Carabayllo 30 19.16 1.26 0.0 True
+26 26 Carabayllo 7 17.34 1.77 0.0 True
+27 27 Carmen de La Legua-Reynoso 9 0.5 1.9 0.0 True
+28 28 Chaclacayo 30 6.02 1.62 0.0 True
+29 29 Chaclacayo 9 5.44 1.6 0.0 True
+30 30 Chorrillos 35 4.27 1.3 0.004 True
+31 31 Chorrillos 22 5.2 1.03 0.0 True
+32 32 Cieneguilla 38 13.34 1.84 0.027 True
+33 33 Cieneguilla 15 11.02 1.42 0.0 True
+34 34 Cieneguilla 16 9.68 1.07 0.0 True
+35 35 Cieneguilla 5 11.87 1.02 0.0 True
+36 36 Cieneguilla 5 11.01 1.13 0.0 True
+37 37 Comas 33 4.03 1.21 0.0 True
+38 38 Comas 17 6.53 1.86 0.0 True
+39 39 El Agustino 33 2.98 2.9 0.0 True
+40 40 Independencia 22 3.48 1.02 0.0 True
+41 41 Jesús María 9 1.11 1.45 0.0 True
+42 42 La Molina 13 5.41 1.21 0.0 True
+43 43 La Molina 22 6.07 1.54 0.0 True
+44 44 La Perla 11 0.96 1.13 0.0 True
+45 45 La Punta 21 0.12 1.07 0.0 True
+46 46 La Victoria 8 1.96 1.32 0.0 True
+47 47 Lince 7 0.74 1.91 0.0 True
+48 48 Los Olivos 20 3.71 2.28 0.0 True
+49 49 Lurigancho 30 13.42 1.54 0.032 True
+50 50 Lurigancho 13 5.18 1.03 0.017 True
+51 51 Lurigancho 27 14.38 1.24 0.029 True
+52 52 Lurigancho 4 4.84 1.39 0.0 True
+53 53 Lurigancho 11 9.62 1.04 0.01 True
+54 54 Lurigancho 21 10.47 1.83 0.032 True
+55 55 Lurín 12 5.94 1.4 0.0 True
+56 56 Lurín 19 10.02 1.55 0.0 True
+57 57 Lurín 20 7.63 1.15 0.0 True
+58 58 Lurín 40 10.0 1.82 0.0 True
+59 59 Lurín 35 7.84 1.55 0.0 True
+60 60 Magdalena del Mar 10 0.86 1.24 0.0 True
+61 61 Mi Perú 25 0.51 1.87 0.0 True
+62 62 Miraflores 12 2.07 1.27 0.0 True
+63 63 Pachacámac 21 8.1 1.64 0.0 True
+64 64 Pachacámac 8 9.36 1.4 1.046 True
+65 65 Pachacámac 20 7.76 1.17 0.0 True
+66 66 Pachacámac 15 9.99 1.09 0.0 True
+67 67 Pachacámac 5 10.11 1.3 0.0 True
+68 68 Pucusana 21 4.56 1.5 0.014 True
+69 69 Pucusana 16 2.79 1.29 0.0 True
+70 70 Pueblo Libre 4 1.01 1.25 0.0 True
+71 71 Puente Piedra 22 4.11 1.27 0.0 True
+72 72 Puente Piedra 16 6.06 1.29 0.0 True
+73 73 Puente Piedra 10 2.86 1.45 0.0 True
+74 74 Punta Hermosa 35 11.66 1.39 0.001 True
+75 75 Punta Hermosa 18 12.58 1.75 0.0 True
+76 76 Punta Hermosa 22 10.45 1.39 0.0 True
+77 77 Punta Hermosa 10 10.88 1.62 0.0 True
+78 78 Punta Negra 32 9.18 1.52 0.04 True
+79 79 Punta Negra 20 11.37 1.65 0.033 True
+80 80 Punta Negra 15 10.8 1.05 0.0 True
+81 81 Punta Negra 25 14.39 1.58 0.0 True
+82 82 Rímac 40 4.45 1.21 0.0 True
+83 83 San Bartolo 18 4.48 1.47 0.035 True
+84 84 San Bartolo 10 6.08 1.62 0.0 True
+85 85 San Bartolo 12 4.67 1.01 0.0 True
+86 86 San Borja 20 3.08 1.73 0.0 True
+87 87 San Isidro 12 2.66 1.03 0.0 True
+88 88 San Juan de Lurigancho 19 10.55 1.26 0.049 True
+89 89 San Juan de Lurigancho 22 14.64 1.3 0.0 True
+90 90 San Juan de Lurigancho 20 9.47 1.12 0.0 True
+91 91 San Juan de Lurigancho 17 10.35 1.89 0.0 True
+92 92 San Juan de Miraflores 33 3.13 1.02 0.0 True
+93 93 San Juan de Miraflores 25 3.59 1.85 0.0 True
+94 94 San Luis 26 1.16 1.34 0.0 True
+95 95 San Miguel 19 3.13 1.25 0.0 True
+96 96 Santa Anita 14 4.31 1.01 0.0 True
+97 97 Santa María del Mar 15 3.03 1.25 0.0 True
+98 98 Santa Rosa 11 6.53 1.5 0.013 True
+99 99 Santiago de Surco 39 5.77 1.13 0.0 True
+100 100 Santiago de Surco 34 6.4 1.35 0.0 True
+101 101 Surquillo 13 1.19 1.36 0.0 True
+102 102 Ventanilla 33 10.71 1.34 0.0 True
+103 103 Ventanilla 22 7.92 1.35 0.02 True
+104 104 Ventanilla 16 9.05 1.0 0.0 True
+105 105 Villa El Salvador 22 5.06 1.14 0.0 True
+106 106 Villa El Salvador 10 4.6 1.03 0.0 True
+107 107 Villa María del Triunfo 24 9.04 1.36 0.0 True
+108 108 Villa María del Triunfo 18 8.22 1.11 0.0 True
+109 109 Villa María del Triunfo 5 5.84 1.21 0.0 True
+110 1 Lima 23 4.06 1.16 0.0 True
+111 2 Lima 8 1.86 1.84 0.0 True
+112 3 Breña 5 0.74 1.47 0.0 True
+113 4 San Martín de Porres 36 11.21 1.06 0.0 True
+114 5 Ancón 7 11.21 1.14 0.006 True
+115 6 Ancón 16 10.34 1.01 0.12 True
+116 7 Ancón 8 8.8 1.29 0.0 True
+117 8 Ancón 7 17.95 1.07 0.0 True
+118 9 Ancón 5 11.06 1.37 0.0 True
+119 10 Ancón 5 9.17 1.25 0.0 True
+120 11 Ancón 5 14.62 1.06 0.0 True
+121 12 Ate 18 8.0 1.39 0.0 True
+122 13 Ate 18 7.98 1.49 0.0 True
+123 14 Ate 14 6.86 1.14 0.0 True
+124 15 Barranco 10 0.61 1.04 0.0 True
+125 16 Bellavista 9 1.19 1.37 0.0 True
+126 17 Callao 8 3.79 1.34 0.053 True
+127 18 Callao 15 6.21 1.68 0.0 True
+128 19 Callao 21 4.48 1.12 0.045 True
+129 20 Carabayllo 20 11.69 1.06 0.024 True
+130 21 Carabayllo 33 13.54 1.13 0.072 True
+131 22 Carabayllo 4 8.77 1.13 0.0 True
+132 23 Carabayllo 5 9.6 1.19 0.0 True
+133 24 Carabayllo 5 13.46 1.6 0.0 True
+134 25 Carabayllo 4 14.67 1.25 0.0 True
+135 26 Carabayllo 12 14.68 1.42 0.0 True
+136 27 Carmen de La Legua-Reynoso 6 0.59 1.46 0.0 True
+137 28 Chaclacayo 20 6.16 1.12 0.0 True
+138 29 Chaclacayo 32 5.83 1.76 0.0 True
+139 30 Chorrillos 11 5.3 1.5 0.0 True
+140 31 Chorrillos 4 3.97 1.34 0.017 True
+141 32 Cieneguilla 13 10.84 1.35 0.0 True
+142 33 Cieneguilla 14 13.39 1.12 0.0 True
+143 34 Cieneguilla 7 11.08 1.21 0.0 True
+144 35 Cieneguilla 36 11.25 1.24 0.026 True
+145 36 Cieneguilla 4 9.95 1.15 0.0 True
+146 37 Comas 35 6.67 1.31 0.0 True
+147 38 Comas 4 6.3 1.13 0.0 True
+148 39 El Agustino 20 4.92 1.55 0.0 True
+149 40 Independencia 24 3.56 1.05 0.0 True
+150 41 Jesús María 6 1.12 1.05 0.0 True
+151 42 La Molina 40 6.04 1.23 0.0 True
+152 43 La Molina 10 6.69 1.71 0.0 True
+153 44 La Perla 8 0.67 1.12 0.0 True
+154 45 La Punta 17 0.18 1.39 0.0 True
+155 46 La Victoria 10 1.85 1.99 0.0 True
+156 47 Lince 34 1.01 1.14 0.0 True
+157 48 Los Olivos 12 5.04 1.09 0.0 True
+158 49 Lurigancho 17 11.25 1.15 0.021 True
+159 50 Lurigancho 15 6.72 1.12 0.036 True
+160 51 Lurigancho 7 13.42 1.2 0.0 True
+161 52 Lurigancho 14 5.35 1.27 0.0 True
+162 53 Lurigancho 12 10.1 1.08 0.014 True
+163 54 Lurigancho 22 11.02 1.2 0.0 True
+164 55 Lurín 11 6.06 1.24 0.0 True
+165 56 Lurín 11 10.07 1.67 0.0 True
+166 57 Lurín 6 10.53 1.94 0.0 True
+167 58 Lurín 15 8.59 1.59 0.0 True
+168 59 Lurín 4 9.4 1.39 0.0 True
+169 60 Magdalena del Mar 11 0.95 1.04 0.0 True
+170 61 Mi Perú 21 0.73 1.15 0.0 True
+171 62 Miraflores 28 2.05 1.53 0.003 True
+172 63 Pachacámac 4 9.24 1.14 0.0 True
+173 64 Pachacámac 17 8.14 1.51 0.0 True
+174 65 Pachacámac 22 9.03 1.15 0.0 True
+175 66 Pachacámac 6 9.39 1.07 0.0 True
+176 67 Pachacámac 4 9.63 1.28 0.0 True
+177 68 Pucusana 20 4.15 1.67 0.005 True
+178 69 Pucusana 7 3.39 1.8 0.0 True
+179 70 Pueblo Libre 8 1.27 1.04 0.0 True
+180 71 Puente Piedra 24 4.2 1.37 0.0 True
+181 72 Puente Piedra 14 4.64 1.58 0.0 True
+182 73 Puente Piedra 17 2.86 1.11 0.0 True
+183 74 Punta Hermosa 25 8.36 1.37 0.0 True
+184 75 Punta Hermosa 20 7.22 1.18 0.0 True
+185 76 Punta Hermosa 17 10.89 1.52 0.0 True
+186 77 Punta Hermosa 11 9.87 1.07 0.0 True
+187 78 Punta Negra 18 6.45 1.23 0.0 True
+188 79 Punta Negra 18 10.41 1.38 0.0 True
+189 80 Punta Negra 22 15.64 1.59 0.0 True
+190 81 Punta Negra 34 10.91 1.86 0.002 True
+191 82 Rímac 14 4.7 1.49 0.0 True
+192 83 San Bartolo 10 5.25 1.78 0.0 True
+193 84 San Bartolo 10 5.65 1.64 0.0 True
+194 85 San Bartolo 39 5.29 1.2 0.035 True
+195 86 San Borja 11 3.87 1.98 0.0 True
+196 87 San Isidro 16 2.97 1.16 0.0 True
+197 88 San Juan de Lurigancho 17 14.28 1.34 0.018 True
+198 89 San Juan de Lurigancho 16 11.91 1.24 0.0 True
+199 90 San Juan de Lurigancho 4 9.71 1.19 0.0 True
+200 91 San Juan de Lurigancho 38 16.75 1.44 0.0 True
+201 92 San Juan de Miraflores 26 3.11 1.4 0.0 True
+202 93 San Juan de Miraflores 24 3.28 1.3 0.0 True
+203 94 San Luis 21 1.08 1.05 0.0 True
+204 95 San Miguel 27 3.64 1.12 0.005 True
+205 96 Santa Anita 7 3.63 1.09 0.0 True
+206 97 Santa María del Mar 40 2.35 1.4 0.015 True
+207 98 Santa Rosa 9 5.74 1.36 0.0 True
+208 99 Santiago de Surco 29 5.0 1.09 0.0 True
+209 100 Santiago de Surco 35 5.43 1.17 0.0 True
+210 101 Surquillo 22 1.71 1.81 0.0 True
+211 102 Ventanilla 26 8.66 1.23 0.104 True
+212 103 Ventanilla 38 10.45 1.39 0.0 True
+213 104 Ventanilla 11 8.93 1.27 0.041 True
+214 105 Villa El Salvador 9 6.42 1.04 0.0 True
+215 106 Villa El Salvador 15 4.97 1.08 0.012 True
+216 107 Villa María del Triunfo 32 9.1 1.09 0.0 True
+217 108 Villa María del Triunfo 7 7.81 1.34 0.0 True
+218 109 Villa María del Triunfo 17 5.49 1.31 0.0 True
+219 1 Lima 19 5.14 1.65 0.0 True
+220 2 Lima 7 1.91 1.56 0.0 True
+221 3 Breña 6 0.83 2.01 0.0 True
+222 4 San Martín de Porres 22 3.29 2.55 0.0 True
+223 5 Ancón 10 12.07 1.42 0.021 True
+224 6 Ancón 5 10.92 1.04 0.0 True
+225 7 Ancón 5 10.35 1.1 0.0 True
+226 8 Ancón 11 12.65 1.44 0.029 True
+227 9 Ancón 5 11.51 1.1 0.0 True
+228 10 Ancón 8 9.99 1.42 0.0 True
+229 11 Ancón 35 12.34 1.32 0.086 True
+230 12 Ate 20 7.91 1.55 0.0 True
+231 13 Ate 5 6.19 1.26 0.0 True
+232 14 Ate 13 4.63 1.56 0.0 True
+233 15 Barranco 15 0.74 1.49 0.0 True
+234 16 Bellavista 8 1.04 1.54 0.0 True
+235 17 Callao 7 3.91 1.55 0.035 True
+236 18 Callao 4 4.53 1.15 0.0 True
+237 19 Callao 3 3.38 1.25 0.0 True
+238 20 Carabayllo 17 9.91 1.3 0.013 True
+239 21 Carabayllo 21 17.2 1.47 0.048 True
+240 22 Carabayllo 18 10.04 1.79 0.029 True
+241 23 Carabayllo 21 13.26 1.5 0.0 True
+242 24 Carabayllo 20 11.61 1.12 0.031 True
+243 25 Carabayllo 13 12.17 1.5 0.0 True
+244 26 Carabayllo 17 13.53 1.01 0.0 True
+245 27 Carmen de La Legua-Reynoso 6 0.41 1.31 0.0 True
+246 28 Chaclacayo 16 5.12 1.47 0.006 True
+247 29 Chaclacayo 12 4.77 1.77 0.0 True
+248 30 Chorrillos 20 4.42 1.15 0.009 True
+249 31 Chorrillos 4 4.35 1.19 0.004 True
+250 32 Cieneguilla 5 13.56 1.21 0.0 True
+251 33 Cieneguilla 5 9.51 1.0 0.0 True
+252 34 Cieneguilla 4 8.82 1.03 0.0 True
+253 35 Cieneguilla 13 10.2 1.59 0.0 True
+254 36 Cieneguilla 16 11.79 1.29 0.0 True
+255 37 Comas 20 5.14 1.24 0.0 True
+256 38 Comas 16 7.06 1.27 0.0 True
+257 39 El Agustino 33 4.06 1.18 0.0 True
+258 40 Independencia 14 3.04 1.23 0.0 True
+259 41 Jesús María 8 0.88 1.02 0.0 True
+260 42 La Molina 10 7.27 1.45 0.0 True
+261 43 La Molina 19 5.69 1.04 0.0 True
+262 44 La Perla 8 0.97 1.31 0.0 True
+263 45 La Punta 26 0.13 1.64 0.002 True
+264 46 La Victoria 14 2.11 1.24 0.0 True
+265 47 Lince 6 0.53 2.0 0.0 True
+266 48 Los Olivos 18 4.66 1.34 0.0 True
+267 49 Lurigancho 13 11.66 1.58 0.004 True
+268 50 Lurigancho 13 3.39 1.07 0.021 True
+269 51 Lurigancho 37 18.66 1.23 0.081 True
+270 52 Lurigancho 10 7.2 1.15 0.0 True
+271 53 Lurigancho 14 11.37 1.08 0.0 True
+272 54 Lurigancho 38 12.75 1.1 0.0 True
+273 55 Lurín 38 6.62 1.7 0.0 True
+274 56 Lurín 4 7.87 1.39 0.0 True
+275 57 Lurín 11 10.32 1.55 0.0 True
+276 58 Lurín 27 8.24 2.36 0.023 True
+277 59 Lurín 13 11.84 1.03 0.0 True
+278 60 Magdalena del Mar 9 0.99 1.21 0.001 True
+279 61 Mi Perú 16 0.94 1.73 0.0 True
+280 62 Miraflores 38 2.33 1.19 0.0 True
+281 63 Pachacámac 13 10.75 1.45 0.0 True
+282 64 Pachacámac 11 8.86 1.28 0.0 True
+283 65 Pachacámac 11 6.74 1.29 0.0 True
+284 66 Pachacámac 13 8.96 1.31 0.0 True
+285 67 Pachacámac 31 10.57 1.47 0.0 True
+286 68 Pucusana 11 3.24 1.19 0.007 True
+287 69 Pucusana 26 4.16 1.47 0.021 True
+288 70 Pueblo Libre 15 1.13 1.15 0.0 True
+289 71 Puente Piedra 12 4.02 1.35 0.0 True
+290 72 Puente Piedra 12 5.05 1.16 0.0 True
+291 73 Puente Piedra 16 3.59 1.16 0.0 True
+292 74 Punta Hermosa 20 8.27 1.56 0.0 True
+293 75 Punta Hermosa 9 8.15 1.32 0.0 True
+294 76 Punta Hermosa 24 11.48 1.73 0.0 True
+295 77 Punta Hermosa 39 12.14 1.45 0.009 True
+296 78 Punta Negra 14 7.11 1.62 0.025 True
+297 79 Punta Negra 25 10.57 1.15 0.027 True
+298 80 Punta Negra 23 12.92 1.45 0.005 True
+299 81 Punta Negra 39 9.93 1.74 0.01 True
+300 82 Rímac 19 3.01 1.35 0.0 True
+301 83 San Bartolo 12 7.37 1.6 0.025 True
+302 84 San Bartolo 13 9.2 1.24 0.0 True
+303 85 San Bartolo 14 5.42 1.19 0.011 True
+304 86 San Borja 8 3.4 1.25 0.0 True
+305 87 San Isidro 38 3.66 1.38 0.008 True
+306 88 San Juan de Lurigancho 14 10.26 1.33 0.008 True
+307 89 San Juan de Lurigancho 13 12.2 2.07 0.0 True
+308 90 San Juan de Lurigancho 18 10.17 1.03 0.0 True
+309 91 San Juan de Lurigancho 31 9.9 1.68 0.0 True
+310 92 San Juan de Miraflores 32 3.62 1.42 0.0 True
+311 93 San Juan de Miraflores 36 5.31 1.49 0.0 True
+312 94 San Luis 16 1.26 1.08 0.0 True
+313 95 San Miguel 21 3.8 1.01 0.002 True
+314 96 Santa Anita 29 2.7 1.0 0.0 True
+315 97 Santa María del Mar 10 2.34 2.16 0.0 True
+316 98 Santa Rosa 38 5.27 1.4 0.003 True
+317 99 Santiago de Surco 13 5.9 1.46 0.0 True
+318 100 Santiago de Surco 34 5.95 1.19 0.0 True
+319 101 Surquillo 14 1.65 1.12 0.0 True
+320 102 Ventanilla 5 7.73 1.27 0.036 True
+321 103 Ventanilla 6 7.36 1.41 0.003 True
+322 104 Ventanilla 20 7.57 1.5 0.0 True
+323 105 Villa El Salvador 11 7.34 1.16 0.044 True
+324 106 Villa El Salvador 30 5.67 1.19 0.0 True
+325 107 Villa María del Triunfo 35 7.62 1.25 0.0 True
+326 108 Villa María del Triunfo 4 6.74 1.15 0.0 True
+327 109 Villa María del Triunfo 17 5.25 1.05 0.0 True
+328 1 Lima 19 2.27 2.4 0.0 True
+329 2 Lima 31 1.14 1.58 0.0 True
+330 3 Breña 7 0.75 1.03 0.0 True
+331 4 San Martín de Porres 40 12.84 1.66 0.0 True
+332 5 Ancón 7 13.33 1.12 0.027 True
+333 6 Ancón 5 12.26 1.32 0.0 True
+334 7 Ancón 9 8.89 1.3 0.0 True
+335 8 Ancón 4 14.69 1.48 0.0 True
+336 9 Ancón 4 9.51 1.05 0.0 True
+337 10 Ancón 8 8.96 1.07 0.0 True
+338 11 Ancón 18 14.52 1.37 0.0 True
+339 12 Ate 21 8.71 1.8 0.0 True
+340 13 Ate 8 6.44 1.03 0.0 True
+341 14 Ate 38 5.49 1.06 0.0 True
+342 15 Barranco 25 0.63 1.64 0.013 True
+343 16 Bellavista 5 1.02 1.28 0.0 True
+344 17 Callao 14 3.3 1.91 0.042 True
+345 18 Callao 13 4.72 1.23 0.0 True
+346 19 Callao 36 4.13 1.19 0.122 True
+347 20 Carabayllo 13 11.75 1.06 0.0 True
+348 21 Carabayllo 11 11.88 1.2 0.006 True
+349 22 Carabayllo 6 12.52 1.61 0.0 True
+350 23 Carabayllo 5 13.38 1.22 0.0 True
+351 24 Carabayllo 16 10.53 1.3 0.026 True
+352 25 Carabayllo 23 8.21 1.79 0.0 True
+353 26 Carabayllo 37 16.43 1.19 0.0 True
+354 27 Carmen de La Legua-Reynoso 4 0.43 1.11 0.0 True
+355 28 Chaclacayo 14 5.9 1.3 0.0 True
+356 29 Chaclacayo 14 3.4 1.15 0.0 True
+357 30 Chorrillos 21 5.12 1.06 0.012 True
+358 31 Chorrillos 6 4.45 1.56 0.019 True
+359 32 Cieneguilla 35 17.65 1.24 0.073 True
+360 33 Cieneguilla 4 9.87 1.05 0.0 True
+361 34 Cieneguilla 6 10.48 1.26 0.0 True
+362 35 Cieneguilla 30 9.68 1.49 0.0 True
+363 36 Cieneguilla 24 9.92 1.09 0.0 True
+364 37 Comas 17 5.24 1.05 0.0 True
+365 38 Comas 27 7.75 1.76 0.0 True
+366 39 El Agustino 28 1.43 1.27 0.0 True
+367 40 Independencia 31 3.3 1.37 0.0 True
+368 41 Jesús María 6 1.23 1.26 0.0 True
+369 42 La Molina 22 5.45 1.14 0.0 True
+370 43 La Molina 17 6.2 1.04 0.0 True
+371 44 La Perla 12 0.82 1.08 0.0 True
+372 45 La Punta 34 0.19 2.11 0.002 True
+373 46 La Victoria 20 3.2 1.34 0.0 True
+374 47 Lince 8 0.46 1.21 0.0 True
+375 48 Los Olivos 16 4.83 1.0 0.0 True
+376 49 Lurigancho 27 15.09 1.49 0.0 True
+377 50 Lurigancho 8 5.29 1.1 0.0 True
+378 51 Lurigancho 32 13.47 1.55 0.036 True
+379 52 Lurigancho 8 5.98 1.08 0.0 True
+380 53 Lurigancho 12 11.13 1.23 0.0 True
+381 54 Lurigancho 20 13.77 1.07 0.0 True
+382 55 Lurín 26 7.77 1.24 0.0 True
+383 56 Lurín 26 10.27 1.5 0.0 True
+384 57 Lurín 26 13.54 1.06 0.0 True
+385 58 Lurín 11 12.33 1.17 0.075 True
+386 59 Lurín 21 13.25 1.14 0.013 True
+387 60 Magdalena del Mar 19 0.88 1.14 0.003 True
+388 61 Mi Perú 23 0.63 1.36 0.0 True
+389 62 Miraflores 29 3.01 1.07 0.018 True
+390 63 Pachacámac 7 12.22 1.98 0.0 True
+391 64 Pachacámac 14 7.85 1.32 1.072 True
+392 65 Pachacámac 11 6.79 1.41 0.0 True
+393 66 Pachacámac 8 9.39 1.04 0.0 True
+394 67 Pachacámac 36 10.73 1.36 0.0 True
+395 68 Pucusana 6 4.1 1.41 0.0 True
+396 69 Pucusana 31 2.4 1.24 0.006 True
+397 70 Pueblo Libre 7 1.24 1.19 0.0 True
+398 71 Puente Piedra 38 3.97 1.32 0.0 True
+399 72 Puente Piedra 14 5.22 1.4 0.0 True
+400 73 Puente Piedra 25 3.46 1.1 0.0 True
+
+sectores: 400 | comisarias: 109 | distritos usados: 50
+invalidos: 0 | max vertices: 40 | solape (grados2): 1.99e-15
+incumplen largo/ancho > 3.5: 0 | area < 0.25 km2: 4
+area total fuera de tierra (km2): 4.84

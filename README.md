@@ -93,3 +93,7 @@ Cada rol se conecta con su propio usuario Oracle y solo tiene los permisos de su
 ## Créditos y licencias
 
 Íconos de [Lucide](https://lucide.dev) (ISC, ver `prototipo-ui/iconos/LICENSE_lucide.txt`). Fuentes en `prototipo-ui/fonts/LICENCIAS.txt`. Mapa base de OpenStreetMap. Límites distritales: IGN, vía `joseluisq/peru-geojson-datasets`.
+
+## Atribucion y limites de los mapas
+Mapas base y limites de distritos: © OpenStreetMap contributors, licencia ODbL 1.0 (https://www.openstreetmap.org/copyright).
+Los limites de los sectores de SIGDAE se derivan de esos datos y son **ilustrativos y no oficiales**. Ver `datos/osm/LICENCIA.txt`.
