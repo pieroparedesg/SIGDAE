@@ -580,3 +580,14 @@ Cambio pedido por el usuario; sustituye la fidelidad 1:1 con el prototipo solo e
 **Probado sin base de datos:** renderizado con repositorios simulados (páginas, modales, redirecciones, 403 por rol y sin CSRF) y capturas. **Falta probar contra Oracle.**
 
 **Pendiente:** página «Detectives» con sus expedientes (necesita una función nueva) y «Actualizar» sin recargar.
+
+## J. Registrar denuncia en una sola pantalla progresiva
+
+Solo plantilla, CSS y JS (`registro-mesa.html`, `registro.js`, `registro-mapa.js`, `sigdae.css`). Sin cambios en la base, en el POST ni en la validación del servidor.
+
+- Tres secciones (Hecho denunciado, Lugar del hecho, Denunciante): solo una abierta; las demás quedan en una fila con resumen y botón «Editar»/«Abrir».
+- Avanza sola cuando la sección está completa y se sale de ella (Tab, Enter o clic fuera); nunca mientras se escribe.
+- Resumen fijo y en vivo, lista «Falta: …» y botón desactivado (`aria-disabled`, enfocable) con la misma explicación.
+- Mapa encuadrado en los sectores de la comisaría (`zoomSnap` 0.25), aviso inmediato de punto fuera del sector, marcado con teclado (Enter marca el centro).
+- Cambiar de sector descarta el punto que queda fuera y la sección vuelve a «Pendiente» con el motivo.
+- El teléfono sigue siendo obligatorio para el denunciante identificado (`ValidadorDenuncia` y `complainant.phone NOT NULL`).

@@ -25,15 +25,19 @@
     <svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${aviso}"></span>
   </div>
 
-  <form class="reg" id="f-reg" th:action="@{/mesa/registrar}" method="post" novalidate>
+  <form class="reg" id="f-reg" th:action="@{/mesa/registrar}" method="post" th:attr="data-aviso=${aviso}" novalidate>
     <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
     <input type="hidden" name="latitud" id="latitud" th:value="${f.latitud()}">
     <input type="hidden" name="longitud" id="longitud" th:value="${f.longitud()}">
 
-    <div style="display:flex;flex-direction:column;gap:20px;min-width:0">
-      <!-- Paso 1 -->
-      <section class="caja">
-        <div class="caja-h"><h2><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Hecho denunciado</h2><small>Paso 1 de 3</small></div>
+    <div class="reg-col">
+      <section class="caja sec abierta" data-sec="hecho">
+        <h2 class="sec-h"><button type="button" class="sec-b" id="sec-hecho-b" aria-expanded="true" aria-controls="sec-hecho">
+          <span class="sec-ico"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><svg class="i ok" aria-hidden="true"><use href="#i-circle-check"/></svg></span>
+          <span class="sec-tt"><span class="sec-n">Hecho denunciado</span><span class="sec-res" data-ayuda="Modalidad, fecha y relato son obligatorios.">Modalidad, fecha y relato son obligatorios.</span></span>
+          <span class="sec-est">Pendiente</span><span class="sec-ed">Editar</span>
+        </button></h2>
+        <div class="sec-c" id="sec-hecho" role="region" aria-labelledby="sec-hecho-b"><div class="sec-in">
         <div class="caja-b form-g">
           <div class="campo" id="c-mod" th:classappend="${errores['modalidadId'] != null} ? 'mal'">
             <label for="modalidadId">Modalidad</label>
@@ -84,12 +88,17 @@
             <span class="er"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${errores['descripcion'] != null} ? ${errores['descripcion']} : 'Describa el hecho con al menos 10 caracteres.'">Describa el hecho.</span></span>
           </div>
         </div>
+        </div></div>
       </section>
 
-      <!-- Paso 2 -->
-      <section class="caja">
-        <div class="caja-h"><h2><svg class="i" aria-hidden="true"><use href="#i-map-pin"/></svg>Lugar del hecho</h2><small>Paso 2 de 3 · toque el mapa para marcar el punto</small></div>
-        <div class="caja-b" style="display:flex;flex-direction:column;gap:14px">
+      <section class="caja sec abierta" data-sec="lugar">
+        <h2 class="sec-h"><button type="button" class="sec-b" id="sec-lugar-b" aria-expanded="true" aria-controls="sec-lugar">
+          <span class="sec-ico"><svg class="i" aria-hidden="true"><use href="#i-map-pin"/></svg><svg class="i ok" aria-hidden="true"><use href="#i-circle-check"/></svg></span>
+          <span class="sec-tt"><span class="sec-n">Lugar del hecho</span><span class="sec-res" data-ayuda="Elija el sector, marque el punto y escriba la dirección.">Elija el sector, marque el punto y escriba la dirección.</span></span>
+          <span class="sec-est">Pendiente</span><span class="sec-ed">Editar</span>
+        </button></h2>
+        <div class="sec-c" id="sec-lugar" role="region" aria-labelledby="sec-lugar-b"><div class="sec-in">
+        <div class="caja-b pila-f">
           <div class="campo" id="c-sec" th:classappend="${errores['sectorId'] != null} ? 'mal'">
             <label for="sectorId">Sector</label>
             <select class="ctrl" id="sectorId" name="sectorId" required>
@@ -100,8 +109,14 @@
             <span class="er"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${errores['sectorId'] != null} ? ${errores['sectorId']} : 'Elija el sector donde ocurrió el hecho.'">Elija el sector.</span></span>
           </div>
           <div class="campo" id="c-pun" th:classappend="${errores['punto'] != null} ? 'mal'">
-            <div class="mapa-leaflet" id="mapa-reg" role="application" aria-label="Mapa para marcar el lugar del hecho" th:attr="data-sectores=${sectoresJson}"></div>
+            <span class="lb" id="lb-mapa">Punto del hecho</span>
+            <div class="mapa-caja">
+              <div class="mapa-leaflet" id="mapa-reg" role="application" aria-labelledby="lb-mapa" aria-describedby="ay-teclado" th:attr="data-sectores=${sectoresJson}"></div>
+              <span class="mira" aria-hidden="true"></span>
+            </div>
             <span class="ay" id="ay-punto">Marque el punto dentro del sector elegido.</span>
+            <span class="ay" id="ay-teclado">Con teclado: mueva el mapa con las flechas, acerque con + y −, y pulse Enter para marcar el centro.</span>
+            <div class="aviso adv" id="av-punto" role="alert" hidden><svg class="i s16" aria-hidden="true"><use href="#i-triangle-alert"/></svg><span id="av-punto-t"></span><button type="button" class="btn btn-s btn-ch" id="b-cambiar" hidden>Cambiar sector</button></div>
             <span class="er"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span id="er-punto" th:text="${errores['punto'] != null} ? ${errores['punto']} : 'Marque en el mapa el lugar del hecho.'">Marque en el mapa el lugar del hecho.</span></span>
           </div>
           <div class="campo" id="c-dir" th:classappend="${errores['direccion'] != null} ? 'mal'">
@@ -111,25 +126,30 @@
             <span class="er"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${errores['direccion'] != null} ? ${errores['direccion']} : 'Ingrese la dirección del hecho.'">Ingrese la dirección.</span></span>
           </div>
         </div>
+        </div></div>
       </section>
 
-      <!-- Paso 3 -->
-      <section class="caja">
-        <div class="caja-h"><h2><svg class="i" aria-hidden="true"><use href="#i-id-card"/></svg>Denunciante</h2><small>Paso 3 de 3</small></div>
-        <div class="caja-b" style="display:flex;flex-direction:column;gap:16px">
+      <section class="caja sec abierta" data-sec="persona">
+        <h2 class="sec-h"><button type="button" class="sec-b" id="sec-persona-b" aria-expanded="true" aria-controls="sec-persona">
+          <span class="sec-ico"><svg class="i" aria-hidden="true"><use href="#i-id-card"/></svg><svg class="i ok" aria-hidden="true"><use href="#i-circle-check"/></svg></span>
+          <span class="sec-tt"><span class="sec-n">Denunciante</span><span class="sec-res" data-ayuda="Si es identificado se piden sus datos.">Si es identificado se piden sus datos.</span></span>
+          <span class="sec-est">Pendiente</span><span class="sec-ed">Editar</span>
+        </button></h2>
+        <div class="sec-c" id="sec-persona" role="region" aria-labelledby="sec-persona-b"><div class="sec-in">
+        <div class="caja-b pila-f">
           <div class="opc-fila" role="radiogroup" aria-label="Tipo de denunciante">
             <label class="opc"><input type="radio" name="denunciante" value="identificado" th:checked="${!f.esAnonimo()}"><span class="x2"><b>Identificado</b><small>Se registran sus datos</small></span></label>
             <label class="opc"><input type="radio" name="denunciante" value="anonimo" th:checked="${f.esAnonimo()}"><span class="x2"><b>Anónimo</b><small>No se registra ningún dato</small></span></label>
           </div>
-          <div id="datos-denunciante" style="display:flex;flex-direction:column;gap:16px">
+          <div id="datos-denunciante" class="pila-f">
             <label class="check reserva-op"><input type="checkbox" id="protegida" name="protegida" value="on" th:checked="${f.protegida() != null}"><span><b><svg class="i s16" style="color:var(--oro700)" aria-hidden="true"><use href="#i-shield-check"/></svg> Reservar la identidad del denunciante.</b><br><span style="color:var(--tx2)">Solo el comisario y el detective principal podrán ver sus datos (RN04).</span></span></label>
             <div class="form-g">
-              <div class="campo" th:classappend="${errores['nombres'] != null} ? 'mal'">
+              <div class="campo" id="c-nom" th:classappend="${errores['nombres'] != null} ? 'mal'">
                 <label for="nombres">Nombres</label>
                 <input class="ctrl" id="nombres" name="nombres" maxlength="60" autocomplete="off" th:value="${f.nombres()}">
                 <span class="er"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${errores['nombres']}">Ingrese los nombres.</span></span>
               </div>
-              <div class="campo" th:classappend="${errores['apellidos'] != null} ? 'mal'">
+              <div class="campo" id="c-ape" th:classappend="${errores['apellidos'] != null} ? 'mal'">
                 <label for="apellidos">Apellidos</label>
                 <input class="ctrl" id="apellidos" name="apellidos" maxlength="60" autocomplete="off" th:value="${f.apellidos()}">
                 <span class="er"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${errores['apellidos']}">Ingrese los apellidos.</span></span>
@@ -148,6 +168,7 @@
             </div>
           </div>
         </div>
+        </div></div>
       </section>
     </div>
 
@@ -155,14 +176,22 @@
       <div class="caja-h"><h2><svg class="i" aria-hidden="true"><use href="#i-clipboard-check"/></svg>Resumen</h2></div>
       <div class="caja-b" style="display:flex;flex-direction:column;gap:16px">
         <dl>
-          <dt>Sector</dt><dd id="s-sec">—</dd>
-          <dt>Comisaría</dt><dd id="s-com" th:text="${u.lugar().replaceFirst('^Comisaría ', '')}">Comisaría</dd>
-          <dt>Coordenadas</dt><dd id="s-xy" class="num">Sin marcar</dd>
-          <dt>Reserva</dt><dd id="s-res">Sí</dd>
+          <dt>Modalidad</dt><dd id="s-mod">—</dd>
+          <dt>Fecha</dt><dd id="s-fec" class="num">—</dd>
+          <dt>Monto</dt><dd id="s-mon" class="num">Sin indicar</dd>
           <dt>Medio</dt><dd id="s-can">Sin indicar</dd>
+          <dt>Comisaría</dt><dd id="s-com" th:text="${u.lugar().replaceFirst('^Comisaría ', '')}">Comisaría</dd>
+          <dt>Sector</dt><dd id="s-sec">—</dd>
+          <dt>Dirección</dt><dd id="s-dir">—</dd>
+          <dt>Coordenadas</dt><dd id="s-xy" class="num">Sin marcar</dd>
+          <dt>Denunciante</dt><dd id="s-den">Identificado</dd>
+          <dt>Reserva</dt><dd id="s-res">Sí</dd>
         </dl>
-        <button type="submit" class="btn btn-p" id="b-reg">Registrar denuncia</button>
-        <a class="btn btn-s" th:href="@{/mesa}">Cancelar</a>
+        <p class="falta" id="falta" aria-live="polite"></p>
+        <div class="reg-acc">
+          <span class="con-tip"><button type="submit" class="btn btn-p" id="b-reg" aria-describedby="b-tip">Registrar denuncia</button><span class="tip" id="b-tip" role="tooltip"></span></span>
+          <a class="btn btn-s" th:href="@{/mesa}">Cancelar</a>
+        </div>
       </div>
     </aside>
   </form>
