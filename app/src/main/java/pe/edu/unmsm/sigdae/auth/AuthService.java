@@ -45,8 +45,11 @@ public class AuthService {
         return autocompletar;
     }
 
-    /** Cuentas de demostracion para el login; la clave solo se incluye si el autocompletado esta activo. */
+    /** Cuentas de demostracion para el login. Con sigdae.demo.autocompletar=false la lista va vacia: no se muestran ni se rellenan. */
     public List<Cuenta> cuentasDemo() {
+        if (!autocompletar) {
+            return List.of();
+        }
         return cuentas.entrySet().stream()
                 .map(e -> new Cuenta(e.getKey(), e.getValue().rol(), e.getValue().oficialId(), e.getValue().nombre(), e.getValue().lugar(),
                         autocompletar ? e.getValue().clave() : null))

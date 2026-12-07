@@ -3,7 +3,6 @@
   'use strict';
   const $ = s => document.querySelector(s);
   const usr = $('#usr'), pwd = $('#pwd'), form = $('#f-login'), btn = $('#b-in');
-  LoginMapa.iniciar();
 
   try { const u = localStorage.getItem('sigdae_usr'); if (u && !usr.value) { usr.value = u; $('#recordar').checked = true; } } catch (e) { /* sin almacenamiento */ }
 
@@ -11,7 +10,7 @@
     document.querySelectorAll('.cuenta').forEach(x => x.classList.remove('on'));
     b.classList.add('on');
     usr.value = b.dataset.u;
-    if (b.dataset.c) pwd.value = b.dataset.c;   // solo llega si sigdae.demo.autocompletar=true
+    pwd.value = b.dataset.c || '';   // los botones solo existen si sigdae.demo.autocompletar=true; rellena sin enviar
     document.querySelectorAll('#f-login .campo').forEach(c => c.classList.remove('mal'));
     pwd.focus();
   }));

@@ -15,18 +15,17 @@
 
 <!-- ============ INICIO DE SESIÓN ============ -->
 <div id="login">
-  <div class="lm" id="lm" aria-hidden="true"></div>
-  <div class="lm-velo" aria-hidden="true"></div>
-  <img class="lg-horizonte" th:src="@{/ilustraciones/horizonte_lima_claro.svg}" alt="" aria-hidden="true">
+  <!-- Fondo: mapa estático de Lima y Callao (límites de distritos de OpenStreetMap), sin consultas a Internet. -->
+  <img class="lg-mapa" th:src="${assets.url('/img/mapa-lima.svg')}" alt="" aria-hidden="true">
+  <svg class="lg-luces" id="luces" viewBox="0 0 1600 920" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"></svg>
 
-  <main class="lg">
+  <main class="lg" id="main">
     <div class="lg-col">
       <div class="lg-marca">
         <img class="sello" th:src="@{/img/emblema.png}" alt="Emblema de la Policía Nacional del Perú" width="64" height="78">
         <p class="t" style="margin:0">Policía Nacional del Perú<span>División de Investigación de Extorsiones</span></p>
       </div>
       <h1>Sistema Geoespacial de Denuncias y <em>Alertas de Extorsión</em></h1>
-      <p class="lg-sist">Registro, seguimiento y análisis territorial de las denuncias de la división.</p>
 
       <section class="tarj" aria-labelledby="t-login">
         <div class="tarj-h">
@@ -41,30 +40,21 @@
           <div class="recordar"><label><input type="checkbox" id="recordar"> Recordar mi usuario</label><button type="button" class="lnk" id="olvido">¿Olvidó su contraseña?</button></div>
           <button class="btn btn-p" id="b-in" type="submit">Ingresar<svg class="i flecha" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
         </form>
-        <details class="demo">
-          <summary>Cuentas de demostración <svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
-          <div class="cuentas" id="cuentas"><button type="button" class="cuenta" th:each="c : ${cuentas}" th:attr="data-u=${c.usuario()},data-c=${c.clave()}"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${c.rol().icono()}"/></svg><span><b th:text="${c.rol().etiqueta()}"></b><code th:text="${c.usuario()}"></code></span></button></div>
-        </details>
+        <!-- Solo con sigdae.demo.autocompletar=true: con false la lista llega vacía y esta fila no se dibuja. -->
+        <div class="demo" th:if="${!#lists.isEmpty(cuentas)}">
+          <p class="demo-t" id="demo-t">Cuentas de demostración</p>
+          <div class="cuentas" id="cuentas" role="group" aria-labelledby="demo-t"><button type="button" class="cuenta" th:each="c : ${cuentas}" th:attr="data-u=${c.usuario()},data-c=${c.clave()}" th:title="${c.rol().etiqueta() + ' · ' + c.usuario()}"><svg class="i s16" aria-hidden="true"><use th:href="'#i-' + ${c.rol().icono()}"/></svg><span th:text="${c.rol().name() == 'ADMIN' ? 'Administrador' : c.rol().corto()}"></span></button></div>
+        </div>
         <div class="tarj-pie"><span><svg class="i s16" aria-hidden="true"><use href="#i-lock-keyhole"/></svg>Acceso restringido y auditado</span></div>
       </section>
-
-      <p class="lg-legal">Uso exclusivo del personal autorizado de la Policía Nacional del Perú; cada acceso queda registrado en la auditoría del sistema. Mesa de ayuda de TI, anexo 4120.</p>
     </div>
   </main>
-
-  <aside class="lm-feed" aria-hidden="true">
-    <header><span class="vivo"></span>Alertas en vivo<small>Lima centro · simulación</small></header>
-    <div class="lm-cont"><div><b id="lm-c-al">38</b><span>Alertas hoy</span></div><div><b id="lm-c-zo">5</b><span>Zonas de calor</span></div><div><b id="lm-c-pa">12</b><span>Patrullas en ruta</span></div></div>
-    <ul class="lm-lista" id="lm-lista"></ul>
-  </aside>
-  <div class="lm-ley" aria-hidden="true">
-    <span><i style="background:#C5A059"></i>Alerta nueva</span><span><i style="background:#E5484D"></i>Prioridad alta</span><span><i class="calor-m"></i>Zona de calor</span><span><i class="patr"></i>Patrullero</span>
-  </div>
+  <p class="lg-osm">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · límites ilustrativos, no oficiales</p>
 </div>
 
-<script th:src="${assets.url('/js/geo-lima.js')}"></script>
-<script th:src="${assets.url('/js/mapa.js')}"></script>
-<script th:src="${assets.url('/js/login-mapa.js')}"></script>
+<script th:src="${assets.url('/js/login-puntos.js')}"></script>
+<script th:src="${assets.url('/js/login-luces.js')}"></script>
 <script th:src="${assets.url('/js/login.js')}"></script>
+<script th:src="${assets.url('/js/carga.js')}" defer></script>
 </body>
 </html>
