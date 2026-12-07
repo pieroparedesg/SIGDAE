@@ -601,3 +601,28 @@ Solo interfaz (todos los roles). Sin cambios en la base ni scripts.
 - Cabecera: rol y comisaría en dorado junto a la marca; junto al círculo de iniciales solo el nombre; sin la píldora de rol.
 - Notificaciones: panel de 360 px anclado a la campana, con flecha; foco al abrir y de vuelta al cerrar (Esc o clic fuera).
 - Sesión: contador con el plazo que informa el servidor (`getMaxInactiveInterval`). La actividad envía `POST /sesion/latido` (CSRF, sin consultas a la base, máximo uno cada 20 s); aviso en el último minuto; a 0:00 `POST /sesion/cerrar` y redirección a `/login?sesion=expirada`.
+
+## L. Segunda tanda de diseño: indicadores, iconos de modalidad, tarjeta «Registradas hoy» y pie
+
+Solo interfaz (plantillas, CSS, JS y presentación en Java). Sin cambios en la base ni scripts.
+
+- Inicio: sobre el saludo queda solo la fecha.
+- «Registradas hoy» (y «Por validar» del comisario): cifra grande, comparación como etiqueta con flecha y color (ámbar sube, verde baja, gris igual) y gráfica desde cero con escala, valor actual y tres fechas (`grafica.js` recibe las cantidades reales en `data-valores`).
+- Indicadores y filtros: un solo componente (`fragments/indicador.html`, `Etiquetas.indicador`), usado en los Inicio y en las bandejas de mesa, comisario y detective. Delta 0 se muestra como «sin cambios hoy». Las pestañas conservan `role=tab`/`aria-selected` y admiten flechas, Enter y Espacio.
+- Iconos de modalidad: un solo mapa (`Etiquetas.MODALIDADES`) y un fragmento (`fragments/modalidad.html`).
+
+| Modalidad | Icono | Color |
+|---|---|---|
+| Cobro de cupos a negocios | tienda con moneda | #8A5300 |
+| Extorsión telefónica | auricular con ondas | #1D4E89 |
+| Cobro a transportistas | bus | #5B3A9B |
+| Préstamo «gota a gota» | gota con signo de dinero | #0B6E6E |
+| Atentado contra la propiedad | llama | #B4232A |
+| (preparada) Amenaza | globo de mensaje con ! | #B04A0E |
+| (preparada) Secuestro o retención | esposas | #8B1E5B |
+| (preparada) Ciberextorsión | portátil con candado | #4D6B12 |
+| Cualquier otra | documento con ? | #4B5563 |
+
+Las «preparadas» no existen en el catálogo; se reconocen por código o por nombre si el administrador las crea.
+
+- Pie: `fragments/pie.html` (horizonte de Lima, `aria-hidden`, no flotante) en las 14 pantallas con cabecera y en las de error. El login no lo lleva: su fondo oscuro ya es un mapa.

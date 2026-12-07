@@ -1,0 +1,20 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<!-- Icono de una modalidad. El nombre, el icono y el color salen de Etiquetas (único mapa); el texto va siempre al lado. -->
+<span th:fragment="ico(icono, chico)" class="mod-ico" th:classappend="${chico} ? 'chico'" th:style="'--mc:' + ${@etiquetas.colorModalidad(icono)}"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${icono}"/></svg></span>
+
+<!-- Dibujos propios (24 x 24, mismo trazo). Los incluye fragments/sprite. -->
+<svg xmlns="http://www.w3.org/2000/svg">
+<th:block th:fragment="simbolos">
+<symbol id="i-m-cupos" viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0a3 3 0 0 0 6 0a3 3 0 0 0 6 0"/><path d="M5 12v8h6"/><circle cx="17" cy="17" r="4"/><path d="M17 15.4v3.2"/></symbol>
+<symbol id="i-m-telefono" viewBox="0 0 24 24"><path d="M6.6 3.5h2.2l1.6 4.2-2 1.4a11 11 0 0 0 5.5 5.5l1.4-2 4.2 1.6v2.2a2 2 0 0 1-2.2 2A15 15 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/><path d="M14.5 3.5a6 6 0 0 1 6 6"/><path d="M14.5 7a2.5 2.5 0 0 1 2.5 2.5"/></symbol>
+<symbol id="i-m-transporte" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16"/><path d="M12 3v8"/><path d="M8 14.5h.01M16 14.5h.01"/><path d="M7 18v2.5M17 18v2.5"/></symbol>
+<symbol id="i-m-gota" viewBox="0 0 24 24"><path d="M12 2.5c4 4.6 7 8.3 7 11.8a7 7 0 0 1-14 0c0-3.5 3-7.2 7-11.8z"/><path d="M14.3 11.8c-.4-.8-1.2-1.2-2.3-1.2-1.3 0-2.2.7-2.2 1.7 0 2.4 4.6 1.2 4.6 3.5 0 1-1 1.8-2.4 1.8-1.1 0-2-.5-2.4-1.3"/><path d="M12 9.3v1.3M12 17.6v1.3"/></symbol>
+<symbol id="i-m-atentado" viewBox="0 0 24 24"><path d="M12 3c.6 3.6 6 6 6 11.5a6 6 0 0 1-12 0c0-2.2 1-4 2.5-5.3.2 1.7 1 2.6 2.1 3.1C10 9 10.4 5.5 12 3z"/><path d="M3 5.5l2 1.5M21 5.5l-2 1.5"/></symbol>
+<symbol id="i-m-amenaza" viewBox="0 0 24 24"><path d="M3.5 4h17v12.5H12l-5 4v-4H3.5z"/><path d="M12 7.5v4.5"/><path d="M12 14.2h.01"/></symbol>
+<symbol id="i-m-retencion" viewBox="0 0 24 24"><circle cx="7" cy="15.5" r="4.5"/><circle cx="17" cy="15.5" r="4.5"/><path d="M7 11V7.5a2.5 2.5 0 0 1 5 0a2.5 2.5 0 0 1 5 0V11"/></symbol>
+<symbol id="i-m-ciber" viewBox="0 0 24 24"><path d="M4.5 17V5.5a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1V17"/><path d="M2.5 19.5h19"/><rect x="9" y="10" width="6" height="4.5" rx=".8"/><path d="M10.3 10V9a1.7 1.7 0 0 1 3.4 0v1"/></symbol>
+<symbol id="i-m-otra" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/><path d="M10.2 12.2a2 2 0 1 1 2.6 2c-.6.2-.8.6-.8 1.1"/><path d="M12 18h.01"/></symbol>
+</th:block>
+</svg>
+</body></html>

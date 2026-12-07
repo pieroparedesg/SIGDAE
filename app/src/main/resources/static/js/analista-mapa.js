@@ -117,12 +117,19 @@
   }
 
   /* ---------- resumen ---------- */
+  // mismo icono y color que en el resto de la aplicación (plantilla #t-mod-ico)
+  function icoModalidad(codigo) {
+    const t = document.getElementById('t-mod-ico');
+    if (!t) return '';
+    const c = t.content.querySelector('[data-codigo="' + CSS.escape(codigo || '') + '"]') || t.content.querySelector('[data-codigo=""]');
+    return c.innerHTML + ' ';
+  }
   function barras(ul, filas, tope, campo, seleccionado) {
     ul.innerHTML = filas.map(f => {
       const w = tope ? Math.round(f.total * 100 / tope) : 0;
       const sel = String(seleccionado) === String(campo === 'id' ? f.id : f.codigo);
       return '<li><button type="button" class="barra' + (sel ? ' sel' : '') + '" data-v="' + esc(campo === 'id' ? f.id : f.codigo) + '" aria-pressed="' + sel + '">' +
-        '<span class="barra-txt">' + esc(f.texto) + '</span><span class="barra-n">' + fmt(f.total) + '</span>' +
+        '<span class="barra-txt">' + (ul.id === 'r-modalidad' ? icoModalidad(f.codigo) : '') + esc(f.texto) + '</span><span class="barra-n">' + fmt(f.total) + '</span>' +
         '<span class="barra-fondo"><i style="width:' + w + '%"></i></span></button></li>';
     }).join('');
   }

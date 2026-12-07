@@ -12,6 +12,10 @@
 <body th:attr="data-api=@{/analista/api}">
 <a class="saltar" href="#main">Saltar al contenido</a>
 <th:block th:replace="~{fragments/sprite :: sprite}"></th:block>
+<template id="t-mod-ico">
+  <th:block th:each="x : ${@etiquetas.modalidadesConocidas()}"><span th:attr="data-codigo=${x.key}"><th:block th:replace="~{fragments/modalidad :: ico(${x.value.icono()}, true)}"></th:block></span></th:block>
+  <span data-codigo=""><th:block th:replace="~{fragments/modalidad :: ico('m-otra', true)}"></th:block></span>
+</template>
 <div id="app">
 <th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'mapa')}"></th:block>
 <main id="main" tabindex="-1"><div class="mapa-pag">
@@ -70,6 +74,7 @@
     </aside>
   </div>
 </div></main>
+<th:block th:replace="~{fragments/pie :: pie}"></th:block>
 </div>
 <script th:src="@{/vendor/leaflet/leaflet.js}"></script>
 <script th:src="${assets.url('/js/analista-mapa.js')}"></script>

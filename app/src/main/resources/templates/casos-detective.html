@@ -24,9 +24,9 @@
   <div class="aviso mal" role="alert" th:if="${error != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${error}"></span></div>
 
   <th:block th:if="${error == null}">
-  <nav class="flujo" aria-label="Filtrar por estado">
-    <a class="etapa" th:each="e : ${etapas}" th:href="@{${base}(estado=${e.clave()})}" th:attr="aria-current=${e.activa()} ? 'page'">
-      <b th:text="${e.total()}">0</b><span th:text="${e.texto()}">Estado</span>
+  <nav class="inds filtro" aria-label="Filtrar por estado">
+    <a class="ind" th:each="e : ${etapas}" th:with="ind=${@etiquetas.indicador(e.clave())}" th:classappend="'t-' + ${ind.tono()}" th:href="@{${base}(estado=${e.clave()})}" th:attr="aria-current=${e.activa()} ? 'page'">
+      <th:block th:replace="~{fragments/indicador :: cuerpo(${ind}, ${e.texto()}, ${e.total()})}"></th:block>
     </a>
   </nav>
 
@@ -37,7 +37,7 @@
       <tbody>
         <tr th:each="c : ${pag.filas()}">
           <td><span class="exp"><small>Exp.</small><span th:text="${c.id()} + '-' + ${c.anio()}">1-2026</span></span></td>
-          <td th:with="mo=${@etiquetas.modalidad(c.modalidad())}"><span class="td-mod"><span class="mod-ico chico" style="--mc:#005643"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${mo.icono()}"/></svg></span><span th:text="${mo.texto()}">Modalidad</span></span></td>
+          <td th:with="mo=${@etiquetas.modalidad(c.modalidad())}"><span class="td-mod"><th:block th:replace="~{fragments/modalidad :: ico(${mo.icono()}, true)}"></th:block><span th:text="${mo.texto()}">Modalidad</span></span></td>
           <td>
             <span th:if="${c.denunciante() == 'PROTECTED'}" class="candado" title="Identidad reservada"><svg class="i s16" aria-hidden="true"><use href="#i-shield-check"/></svg> Identidad reservada</span>
             <span th:if="${c.denunciante() == 'ANONYMOUS'}" style="color:var(--tx3)">Anónimo</span>
@@ -71,6 +71,7 @@
   </section>
   </th:block>
 </div></main>
+<th:block th:replace="~{fragments/pie :: pie}"></th:block>
 </div>
 </body>
 </html>

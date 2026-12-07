@@ -45,7 +45,7 @@
       <thead><tr><th>Nombre</th><th th:if="${catalogo.conCodigo()}">Símbolo</th><th>En uso</th><th><span class="sr">Acciones</span></th></tr></thead>
       <tbody>
         <tr th:each="i : ${items}">
-          <td><b th:text="${i.etiqueta()}">Nombre</b><span class="s" th:if="${i.etiqueta() != i.nombre() and !catalogo.conCodigo()}" th:text="${i.nombre()}">CODIGO</span>
+          <td><th:block th:if="${catalogo.name() == 'MODALIDADES'}"><th:block th:with="mi=${@etiquetas.modalidad(i.nombre()).icono()}"><th:block th:replace="~{fragments/modalidad :: ico(${mi}, true)}"></th:block></th:block> </th:block><b th:text="${i.etiqueta()}">Nombre</b><span class="s" th:if="${i.etiqueta() != i.nombre() and !catalogo.conCodigo()}" th:text="${i.nombre()}">CODIGO</span>
             <span class="est" style="--c:#6B7280;margin-left:8px" th:if="${i.protegido()}"><svg class="i" aria-hidden="true"><use href="#i-lock-keyhole"/></svg><span th:text="${catalogo.editable()} ? 'Lo usan las reglas del sistema' : 'Solo lectura'">protegido</span></span></td>
           <td th:if="${catalogo.conCodigo()}" th:text="${i.simbolo()}">S/</td>
           <td class="num" th:text="${#numbers.formatInteger(i.enUso(), 1, 'POINT')} + ' ' + ${catalogo.usoEn()}">0</td>
@@ -62,6 +62,7 @@
     </table></div>
   </section>
 </div></main>
+<th:block th:replace="~{fragments/pie :: pie}"></th:block>
 </div>
 <script th:src="${assets.url('/js/admin.js')}"></script>
 </body>

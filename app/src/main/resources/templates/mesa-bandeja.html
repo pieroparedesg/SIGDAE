@@ -25,11 +25,11 @@
   <div class="aviso ok" role="status" th:if="${exito != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-check"/></svg><span th:text="${exito}"></span></div>
   <div class="aviso mal" role="alert" th:if="${error != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${error}"></span></div>
 
-  <div class="flujo" role="tablist" aria-label="Filtrar por etapa" th:if="${pestanas != null}">
-    <a class="etapa" role="tab" th:each="e : ${pestanas}" th:attr="aria-selected=${e.activa()}"
+  <div class="inds filtro" role="tablist" aria-label="Filtrar por etapa" th:if="${pestanas != null}">
+    <a class="ind" role="tab" th:each="e : ${pestanas}" th:with="ind=${@etiquetas.indicador(e.clave())}" th:classappend="'t-' + ${ind.tono()}" th:attr="aria-selected=${e.activa()}"
        th:href="@{/mesa(estado=${e.clave() == '' ? null : e.clave()}, q=${q == '' ? null : q}, modalidad=${modalidadSel})}">
-      <b th:text="${e.total()}">0</b><span th:text="${e.texto()}">Etapa</span>
-      <span class="tag" th:if="${e.accion()}"><svg class="i" style="width:12px;height:12px" aria-hidden="true"><use href="#i-clock-alert"/></svg>corregir</span>
+      <th:block th:replace="~{fragments/indicador :: cuerpo(${ind}, ${e.texto()}, ${e.total()})}"></th:block>
+      <span class="ind-c" th:if="${e.accion()}"><span class="tag"><svg class="i" style="width:12px;height:12px" aria-hidden="true"><use href="#i-clock-alert"/></svg>por corregir</span></span>
     </a>
   </div>
 
@@ -56,7 +56,7 @@
       <tbody>
         <tr th:each="d : ${pag.filas()}" th:with="mo=${@etiquetas.modalidad(d.modalidad())}, es=${@etiquetas.estado(d.estado())}">
           <td><button type="button" class="nro" th:attr="data-ver=${d.id()}, aria-label='Ver expediente ' + ${d.id()} + '-' + ${d.anio()}"><span class="exp"><small>Exp.</small><span th:text="${d.id()} + '-' + ${d.anio()}">1-2026</span></span></button></td>
-          <td><span class="td-mod"><span class="mod-ico chico" style="--mc:#005643"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${mo.icono()}"/></svg></span><span th:text="${mo.texto()}">Modalidad</span></span></td>
+          <td><span class="td-mod"><th:block th:replace="~{fragments/modalidad :: ico(${mo.icono()}, true)}"></th:block><span th:text="${mo.texto()}">Modalidad</span></span></td>
           <td class="c-res"><span class="candado" title="Identidad reservada" th:if="${d.denunciante() == 'PROTECTED'}"><svg class="i s16" aria-hidden="true"><use href="#i-shield-check"/></svg><span class="sr">Identidad reservada</span></span></td>
           <td><span th:text="${@textos.direccion(d.direccion())}">Dirección</span></td>
           <td class="num" th:text="${d.sector()}">Sector</td>
@@ -101,6 +101,7 @@
     </div>
   </section>
 </div></main>
+<th:block th:replace="~{fragments/pie :: pie}"></th:block>
 </div>
 <script th:src="@{/vendor/leaflet/leaflet.js}"></script>
 <script th:src="${assets.url('/js/capas.js')}"></script>

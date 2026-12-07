@@ -16,3 +16,14 @@
     }
   });
 })();
+
+/* pestañas de filtro: flechas para moverse entre ellas; Enter o Espacio abren */
+(function () {
+  'use strict';
+  const tabs = [...document.querySelectorAll('.inds [role=tab]')];
+  tabs.forEach((a, i) => a.addEventListener('keydown', e => {
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (d) { e.preventDefault(); tabs[(i + d + tabs.length) % tabs.length].focus(); }
+    else if (e.key === ' ') { e.preventDefault(); a.click(); }
+  }));
+})();

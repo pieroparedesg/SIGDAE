@@ -17,7 +17,7 @@
     <span hidden data-cajon th:attr="data-expediente=${d.id()} + '-' + ${d.anio()}, data-id=${d.id()}, data-corregible=${u.rol().name() == 'MESA' and f.observada()}, data-decision=${decision}"></span>
 
     <div class="cj-res">
-      <span class="mod-ico" style="--mc:#005643"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${mo.icono()}"/></svg></span>
+      <th:block th:replace="~{fragments/modalidad :: ico(${mo.icono()}, false)}"></th:block>
       <div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <span class="est" th:style="'--c:' + ${es.color()}"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${es.icono()}"/></svg><span th:text="${es.texto()}">Estado</span></span>

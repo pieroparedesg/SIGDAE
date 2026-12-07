@@ -12,7 +12,10 @@ import org.springframework.stereotype.Component;
 public class Etiquetas {
 
     public record Estado(String texto, String color, String icono) { }
-    public record Modalidad(String texto, String icono) { }
+    public record Modalidad(String texto, String icono, String color) { }
+
+    /** Icono y tono (rojo, ambar, azul, oro, verde, gris) de un indicador o filtro. */
+    public record Indicador(String icono, String tono) { }
 
     private static final Map<String, Estado> ESTADOS = Map.of(
             "REGISTERED", new Estado("Registrada", "#4B5563", "file-text"),
@@ -25,12 +28,26 @@ public class Etiquetas {
             // Estado derivado (no es del catalogo): REGISTERED con observacion del comisario.
             "OBSERVED", new Estado("Observada", "#B91C1C", "circle-alert"));
 
+    /*
+     * Único mapa de modalidades: nombre, icono (fragments/modalidad) y color de acento. Las cinco primeras son las del
+     * catálogo; amenaza, retención y ciberextorsión aún no existen y quedan listas por si el administrador las crea.
+     */
     private static final Map<String, Modalidad> MODALIDADES = Map.of(
-            "BUSINESS_PROTECTION_FEE", new Modalidad("Cobro de cupos a negocios", "store"),
-            "PHONE_EXTORTION", new Modalidad("Extorsión telefónica", "phone-incoming"),
-            "BUS_STOP_COLLECTION", new Modalidad("Cobro a transportistas", "bus"),
-            "LOAN_SHARK_COLLECTION", new Modalidad("Préstamo «gota a gota»", "hand-coins"),
-            "PROPERTY_DAMAGE_ATTACK", new Modalidad("Atentado contra la propiedad", "siren"));
+            "BUSINESS_PROTECTION_FEE", new Modalidad("Cobro de cupos a negocios", "m-cupos", "#8A5300"),
+            "PHONE_EXTORTION", new Modalidad("Extorsión telefónica", "m-telefono", "#1D4E89"),
+            "BUS_STOP_COLLECTION", new Modalidad("Cobro a transportistas", "m-transporte", "#5B3A9B"),
+            "LOAN_SHARK_COLLECTION", new Modalidad("Préstamo «gota a gota»", "m-gota", "#0B6E6E"),
+            "PROPERTY_DAMAGE_ATTACK", new Modalidad("Atentado contra la propiedad", "m-atentado", "#B4232A"),
+            "THREAT", new Modalidad("Amenaza", "m-amenaza", "#B04A0E"),
+            "KIDNAPPING", new Modalidad("Secuestro o extorsión con retención", "m-retencion", "#8B1E5B"),
+            "CYBER_EXTORTION", new Modalidad("Ciberextorsión", "m-ciber", "#4D6B12"));
+
+    /** Otras formas de escribir las tres que aún no están en el catálogo. */
+    private static final Map<String, String> ALIAS = Map.of("AMENAZA", "THREAT", "SECUESTRO", "KIDNAPPING",
+            "KIDNAPPING_EXTORTION", "KIDNAPPING", "CIBEREXTORSION", "CYBER_EXTORTION", "CYBEREXTORTION", "CYBER_EXTORTION");
+
+    private static final String ICONO_OTRA = "m-otra";
+    private static final String COLOR_OTRA = "#4B5563";
 
     public static final Map<String, String> CANALES = new java.util.LinkedHashMap<>();
     static {
@@ -170,7 +187,46 @@ public class Etiquetas {
     }
 
     public Modalidad modalidad(String codigo) {
-        return MODALIDADES.getOrDefault(codigo, new Modalidad(codigo, "file-text"));
+        Modalidad m = codigo == null ? null : MODALIDADES.get(codigo);
+        if (m == null && codigo != null) {
+            String clave = java.text.Normalizer.normalize(codigo, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "")
+                    .trim().toUpperCase(java.util.Locale.ROOT).replaceAll("[^A-Z0-9]+", "_");
+            m = MODALIDADES.get(ALIAS.getOrDefault(clave, clave));
+        }
+        return m != null ? m : new Modalidad(codigo, ICONO_OTRA, COLOR_OTRA);
+    }
+
+    public String colorModalidad(String icono) {
+        return MODALIDADES.values().stream().filter(m -> m.icono().equals(icono)).map(Modalidad::color)
+                .findFirst().orElse(COLOR_OTRA);
+    }
+
+    /** Las modalidades conocidas, por código (el mapa del analista genera con esto sus iconos). */
+    public Map<String, Modalidad> modalidadesConocidas() {
+        return new java.util.TreeMap<>(MODALIDADES);
+    }
+
+    /** Mismo icono y tono para el indicador del Inicio y para el filtro de la bandeja de la misma etapa. */
+    public Indicador indicador(String clave) {
+        return switch (clave == null ? "" : clave) {
+            case "OBSERVED" -> new Indicador("circle-alert", "rojo");
+            case "PENDING_ACTION" -> new Indicador("clipboard-list", "rojo");
+            case "WAITING_VALIDATION" -> new Indicador("clock", "azul");
+            case "REGISTERED" -> new Indicador("file-text", "azul");
+            case "VALIDATED_BY_STATION" -> new Indicador("user-plus", "ambar");
+            case "HAS_REQUEST" -> new Indicador("gavel", "ambar");
+            case "IN_PROGRESS", "UNDER_INVESTIGATION" -> new Indicador("user-round-search", "oro");
+            case "INTERVENTION_SCHEDULED" -> new Indicador("calendar-clock", "azul");
+            case "REFERRED_TO_PROSECUTOR" -> new Indicador("gavel", "azul");
+            case "RESOLVED" -> new Indicador("circle-check", "verde");
+            case "ARCHIVED" -> new Indicador("folder-open", "gris");
+            case "MODALIDAD" -> new Indicador("chart-column", "oro");
+            case "MAXIMO" -> new Indicador("chart-column", "rojo");
+            case "SECTORES" -> new Indicador("map-pinned", "azul");
+            case "OFICIALES" -> new Indicador("users", "azul");
+            case "COMISARIAS" -> new Indicador("shield-user", "oro");
+            default -> new Indicador("inbox", "verde");
+        };
     }
 
     public String monto(BigDecimal monto, String moneda) {

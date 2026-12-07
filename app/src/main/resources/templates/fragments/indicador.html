@@ -1,0 +1,8 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<!-- Cuerpo común de un indicador o filtro: icono y texto arriba, cifra grande debajo. El icono y el tono salen de Etiquetas. -->
+<th:block th:fragment="cuerpo(ind, texto, valor)">
+  <span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use th:href="'#i-' + ${ind.icono()}"/></svg></span><span class="ind-t" th:text="${texto}">Indicador</span></span>
+  <b class="ind-v" th:text="${valor}" th:classappend="${#strings.length('' + valor) > 8} ? 'texto'">0</b>
+</th:block>
+</body></html>

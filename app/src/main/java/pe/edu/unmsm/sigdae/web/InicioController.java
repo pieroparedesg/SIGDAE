@@ -56,6 +56,21 @@ public class InicioController {
         public Kpi(String titulo, String valor, String sufijo, String nota, String href) {
             this(titulo, valor, sufijo, nota, href, null);
         }
+
+        /** Clave para el icono y el tono: la etapa del enlace o, si no la tiene, lo que cuenta el indicador. */
+        public String clave() {
+            int i = href.indexOf("estado=");
+            if (i >= 0) return href.substring(i + 7);
+            if (titulo.startsWith("Solicitudes")) return "HAS_REQUEST";
+            return switch (titulo) {
+                case "Modalidad principal" -> "MODALIDAD";
+                case "Máximo por sector" -> "MAXIMO";
+                case "Sectores" -> "SECTORES";
+                case "Oficiales" -> "OFICIALES";
+                case "Comisarías" -> "COMISARIAS";
+                default -> "ALL";
+            };
+        }
     }
 
     /** Variacion con su flecha y su color: {@code clase} = bueno, malo o neutro; {@code sufijo} = «frente a ayer», «hoy»… */
@@ -224,12 +239,19 @@ public class InicioController {
         try {
             List<Integer> s = uiq.registradasPorSemana(u.rol(), u.oficialId(), 12);
             m.addAttribute("serieNota", "Últimas 12 semanas");
+            m.addAttribute("serieValores", valores(s));
             return s;
         } catch (SQLException e) {
             log.info("Serie semanal no disponible (ORA-{}); se usan los ultimos 7 dias", String.format("%05d", e.getErrorCode()));
             m.addAttribute("serieNota", "Últimos 7 días");
-            return uiq.registradasPorDia(u.rol(), u.oficialId(), 7);
+            List<Integer> d = uiq.registradasPorDia(u.rol(), u.oficialId(), 7);
+            m.addAttribute("serieValores", valores(d));
+            return d;
         }
+    }
+
+    private static String valores(List<Integer> serie) {
+        return serie.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(","));
     }
 
     /** Entradas del libro de ocurrencias listas para mostrar: hora si es de hoy, dia y mes si no. */
