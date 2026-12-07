@@ -626,3 +626,16 @@ Solo interfaz (plantillas, CSS, JS y presentación en Java). Sin cambios en la b
 Las «preparadas» no existen en el catálogo; se reconocen por código o por nombre si el administrador las crea.
 
 - Pie: `fragments/pie.html` (horizonte de Lima, `aria-hidden`, no flotante) en las 14 pantallas con cabecera y en las de error. El login no lo lleva: su fondo oscuro ya es un mapa.
+
+## M. Tercera tanda: saludo, botones, encabezado único y pie animado
+
+Solo interfaz. Sin cambios en la base ni scripts.
+
+- Saludo (mesa y comisario): solo lo pendiente, sin cifras en cero; si no hay nada, «No tiene pendientes por ahora.».
+- Botones: la bandeja de la mesa ya no repite «Registrar denuncia»; sin observadas, el segundo botón del Inicio es «Ver denuncias»; el comisario sin pendientes ve solo «Ver denuncias»; se quitó «Ver bandeja» sobre su mapa.
+- Encabezado: `fragments/encabezado.html` en las 13 pantallas con título (icono, título serif, subtítulo, línea dorada, acciones). Se quitaron las etiquetas de rol sobre el título.
+- Pie animado: `ilustraciones/horizonte_pie.svg` (sin auto) se desplaza una repetición (432 px) cada 60 s con `transform`; el patrullero es una capa de `fragments/pie.html` (rebote, ruedas, baliza). Estático con `prefers-reduced-motion`; en pausa con la pestaña oculta.
+
+### Diagnóstico de la 31803 (7-dic-2026, solo lectura como `u_desk01`)
+
+Dato dañado, no la aplicación: `status_history` id 190400 guarda `ef bf bd` (U+FFFD) 3 veces; la base es AL32UTF8 y la 32006 guarda `c3 ba`/`c3 b3`. 1 fila dañada de 126 846 en `remarks`; 0 de 31 714 en `incident_address`; 0 de 330 en `description` (solo la comisaría 1: ninguna vista expone esa columna). Pendiente de decisión del usuario.

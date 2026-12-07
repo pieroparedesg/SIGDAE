@@ -22,14 +22,12 @@
   <div class="aviso mal" role="alert" th:if="${bloqueo != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${bloqueo}"></span></div>
 
   <th:block th:if="${d != null}">
-  <div class="pag-h"><div>
-    <p class="miga"><svg class="i s16" aria-hidden="true"><use href="#i-folder-open"/></svg>Expediente</p>
-    <h1 th:text="'Denuncia ' + ${d.id()} + '-' + ${d.anio()}">Denuncia</h1>
-    <p>
+  <div th:replace="~{fragments/encabezado :: encabezado('folder-open', ${'Denuncia ' + d.id() + '-' + d.anio()}, null, ~{::.enc-extra}, ~{})}">
+    <p class="enc-extra">
       <span class="est" th:with="es=${@etiquetas.estado(d.estado())}" th:style="'--c:' + ${es.color()}"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${es.icono()}"/></svg><span th:text="${es.texto()}">Estado</span></span>
       <span class="est" th:if="${observada != null ? observada : d.observada()}" style="--c:#B91C1C;margin-left:10px"><svg class="i" aria-hidden="true"><use href="#i-circle-alert"/></svg><span>Observada</span></span>
     </p>
-  </div></div>
+  </div>
 
   <section class="caja aviso-obs" th:if="${observacion != null}" role="note">
     <div class="obs-cab"><svg class="i s20" aria-hidden="true"><use href="#i-circle-alert"/></svg><b>El comisario observó esta denuncia</b></div>

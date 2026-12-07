@@ -150,3 +150,11 @@
   tic();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tic(); });
 })();
+
+/* pie animado: se detiene mientras la pestaña no está visible */
+(function () {
+  'use strict';
+  const pausar = () => document.documentElement.classList.toggle('en-pausa', document.hidden);
+  document.addEventListener('visibilitychange', pausar);
+  pausar();
+})();

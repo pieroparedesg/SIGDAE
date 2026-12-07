@@ -34,7 +34,6 @@
       <th:block th:if="${rol == 'COMISARIO' and puntosJson != null}">
         <span class="mini-et"><svg class="i" style="width:14px;height:14px" aria-hidden="true"><use href="#i-map-pinned"/></svg>Denuncias por sector</span>
         <div class="mini" id="mini-mapa" th:attr="data-puntos=${puntosJson}, data-sectores=${sectoresJson}" role="region" aria-label="Mapa de la comisaría con las denuncias por sector"></div>
-        <a class="btn btn-s btn-ch mini-ir" th:href="@{/comisario}">Ver bandeja<svg class="i s16 flecha" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
       </th:block>
       <!-- Los demás roles: la cifra principal -->
       <a th:if="${rol != 'COMISARIO' and principal != null}" class="metrica" th:classappend="${rol == 'MESA'} ? 'hoy'" th:href="@{${principal.href()}}">

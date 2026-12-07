@@ -15,11 +15,7 @@
 <th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'geografia')}"></th:block>
 <main id="main" tabindex="-1"><div class="pag">
   <p><a class="btn btn-s btn-ch" th:href="@{/admin/geografia(vista='sectores')}"><svg class="i s16" aria-hidden="true"><use href="#i-chevron-left"/></svg>Volver a sectores</a></p>
-  <div class="pag-h"><div>
-    <p class="miga"><svg class="i s16" aria-hidden="true"><use href="#i-map-pinned"/></svg>Administrador de datos</p>
-    <h1>Editar sector</h1>
-    <p th:text="${actual.nombre()} + ' · ' + ${actual.comisaria()} + ' · ' + ${#numbers.formatInteger(actual.denuncias(), 1, 'POINT')} + ' denuncias'">datos</p>
-  </div></div>
+  <div th:replace="~{fragments/encabezado :: encabezado('map-pinned', 'Editar sector', ${actual.nombre() + ' · ' + actual.comisaria() + ' · ' + #numbers.formatInteger(actual.denuncias(), 1, 'POINT') + ' denuncias'}, ~{}, ~{})}"></div>
   <div class="aviso mal" role="alert" th:if="${aviso != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${aviso}"></span></div>
   <form class="caja form-den" th:action="@{'/admin/geografia/sectores/' + ${actual.id()}}" method="post" novalidate>
     <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">

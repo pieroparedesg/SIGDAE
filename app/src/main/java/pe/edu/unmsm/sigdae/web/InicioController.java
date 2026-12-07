@@ -163,6 +163,54 @@ public class InicioController {
         return "inicio";
     }
 
+    private static final String SIN_PENDIENTES = "No tiene pendientes por ahora.";
+
+    /** Saludo de la mesa: solo lo que requiere accion; las cifras en cero no se mencionan. */
+    static List<Trozo> pendientesMesa(int observadas, int porValidar) {
+        List<Trozo> r = new ArrayList<>();
+        if (observadas > 0) {
+            r.add(new Trozo(observadas + (observadas == 1 ? " observada" : " observadas"), true));
+            r.add(new Trozo(observadas == 1 ? " espera su corrección" : " esperan su corrección", false));
+        }
+        if (porValidar > 0) {
+            if (observadas > 0) {
+                r.add(new Trozo(" y ", false));
+                r.add(new Trozo(String.valueOf(porValidar), true));
+            } else {
+                r.add(new Trozo(porValidar + (porValidar == 1 ? " denuncia" : " denuncias"), true));
+            }
+            r.add(new Trozo(porValidar == 1 ? " espera la validación del comisario" : " esperan la validación del comisario", false));
+        }
+        r.add(new Trozo(r.isEmpty() ? SIN_PENDIENTES : ".", false));
+        return r;
+    }
+
+    static List<Trozo> pendientesComisario(int porValidar, String masAntigua, int sinDetective, int solicitudes) {
+        List<List<Trozo>> partes = new ArrayList<>();
+        if (porValidar > 0) {
+            List<Trozo> p = new ArrayList<>();
+            p.add(new Trozo(porValidar + (porValidar == 1 ? " denuncia por validar" : " denuncias por validar"), true));
+            if (masAntigua != null) p.add(new Trozo(" (la más antigua espera " + masAntigua + ")", false));
+            partes.add(p);
+        }
+        if (sinDetective > 0) {
+            String sustantivo = porValidar > 0 ? "" : (sinDetective == 1 ? " denuncia" : " denuncias");
+            partes.add(List.of(new Trozo(sinDetective + sustantivo + " sin detective", true)));
+        }
+        if (solicitudes > 0) {
+            partes.add(List.of(new Trozo(solicitudes + (solicitudes == 1 ? " solicitud" : " solicitudes"), true),
+                    new Trozo(" del detective", false)));
+        }
+        if (partes.isEmpty()) return List.of(new Trozo(SIN_PENDIENTES, false));
+        List<Trozo> r = new ArrayList<>(List.of(new Trozo("Tiene ", false)));
+        for (int i = 0; i < partes.size(); i++) {
+            if (i > 0) r.add(new Trozo(i == partes.size() - 1 ? " y " : ", ", false));
+            r.addAll(partes.get(i));
+        }
+        r.add(new Trozo(".", false));
+        return r;
+    }
+
     // ---- Mesa de denuncias -----------------------------------------------------------------------------------------
     private void mesa(SesionUsuario u, Model m, List<Trozo> resumen, List<Accion> acciones, List<Kpi> kpis) throws SQLException {
         Map<String, Integer> c = uiq.conteos(u.rol(), u.oficialId());
@@ -177,21 +225,10 @@ public class InicioController {
         m.addAttribute("principal", new Principal("Registradas hoy", String.valueOf(hoy), null, "/mesa", "file-plus"));
         m.addAttribute("principalDelta", delta(hoy - mv.registradasAyer(), false, true, "frente a ayer"));
         m.addAttribute("spark", spark(serie));
-        resumen.add(new Trozo("Hoy se registraron ", false));
-        resumen.add(new Trozo(hoy + (hoy == 1 ? " denuncia" : " denuncias"), true));
-        resumen.add(new Trozo(" en la comisaría. ", false));
-        if (obs > 0) {
-            resumen.add(new Trozo(obs + (obs == 1 ? " observada" : " observadas"), true));
-            resumen.add(new Trozo(obs == 1 ? " espera su corrección y " : " esperan su corrección y ", false));
-        } else {
-            resumen.add(new Trozo("No hay observaciones pendientes y ", false));
-        }
-        resumen.add(new Trozo(String.valueOf(espera), true));
-        resumen.add(new Trozo(" esperan la validación del comisario.", false));
+        resumen.addAll(pendientesMesa(obs, espera));
         acciones.add(new Accion("Registrar denuncia", "/mesa/registrar", "file-plus", true));
-        if (obs > 0) {
-            acciones.add(new Accion("Corregir observadas", "/mesa?estado=OBSERVED", "circle-alert", false));
-        }
+        acciones.add(obs > 0 ? new Accion("Corregir observadas", "/mesa?estado=OBSERVED", "circle-alert", false)
+                : new Accion("Ver denuncias", "/mesa", "inbox", false));
         kpis.add(new Kpi("Observadas por corregir", String.valueOf(obs), null, null, "/mesa?estado=OBSERVED",
                 delta(mv.observadasHoy() - mv.corregidasHoy(), true, false, "hoy")));
         kpis.add(new Kpi("Esperan validación", String.valueOf(espera), null, null, "/mesa?estado=WAITING_VALIDATION",
@@ -366,15 +403,13 @@ public class InicioController {
         }
         String masAntigua = viejas.isEmpty() ? null : relativo.hace(viejas.get(0).registrada()).replaceFirst("^hace ", "");
 
-        resumen.add(new Trozo("Tiene ", false));
-        resumen.add(new Trozo(porValidar + (porValidar == 1 ? " denuncia por validar" : " denuncias por validar"), true));
-        resumen.add(new Trozo(masAntigua != null ? " (la más antigua espera " + masAntigua + "), " : ", ", false));
-        resumen.add(new Trozo(sinDetective + " sin detective", true));
-        resumen.add(new Trozo(" y ", false));
-        resumen.add(new Trozo(pendientes.size() + (pendientes.size() == 1 ? " solicitud" : " solicitudes"), true));
-        resumen.add(new Trozo(" del detective.", false));
-        acciones.add(new Accion("Atender pendientes", "/comisario", "inbox", true));
-        acciones.add(new Accion("Ver todas", "/comisario?estado=ALL", "list", false));
+        resumen.addAll(pendientesComisario(porValidar, masAntigua, sinDetective, pendientes.size()));
+        if (porValidar + sinDetective + pendientes.size() > 0) {
+            acciones.add(new Accion("Atender pendientes", "/comisario", "inbox", true));
+            acciones.add(new Accion("Ver todas", "/comisario?estado=ALL", "list", false));
+        } else {
+            acciones.add(new Accion("Ver denuncias", "/comisario?estado=ALL", "inbox", true));
+        }
         m.addAttribute("principal", new Principal("Por validar", String.valueOf(porValidar),
                 masAntigua != null ? "La más antigua espera " + masAntigua : null, "/comisario?estado=WAITING_VALIDATION", "badge-check"));
         UiQueryRepository.Movimientos mv = uiq.movimientos(u.rol(), u.oficialId());

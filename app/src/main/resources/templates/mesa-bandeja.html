@@ -15,12 +15,7 @@
 <div id="app">
 <th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'denuncias')}"></th:block>
 <main id="main" tabindex="-1"><div class="pag">
-  <div class="pag-h"><div>
-    <p class="miga"><svg class="i s16" aria-hidden="true"><use href="#i-inbox"/></svg>Mesa de denuncias</p>
-    <h1>Denuncias de la comisaría</h1>
-    <p th:text="'Denuncias registradas en la ' + ${u.lugar()} + ' y su estado actual.'">Denuncias registradas.</p>
-  </div>
-  <div class="acc"><a class="btn btn-p" th:href="@{/mesa/registrar}"><svg class="i" aria-hidden="true"><use href="#i-file-plus"/></svg>Registrar denuncia</a></div></div>
+  <div th:replace="~{fragments/encabezado :: encabezado('inbox', 'Denuncias de la comisaría', ${'Denuncias registradas en la ' + u.lugar() + ' y su estado actual.'}, ~{}, ~{})}"></div>
 
   <div class="aviso ok" role="status" th:if="${exito != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-check"/></svg><span th:text="${exito}"></span></div>
   <div class="aviso mal" role="alert" th:if="${error != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${error}"></span></div>

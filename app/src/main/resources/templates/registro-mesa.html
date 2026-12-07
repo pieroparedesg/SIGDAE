@@ -15,11 +15,9 @@
 <div id="app">
 <th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'registrar')}"></th:block>
 <main id="main" tabindex="-1"><div class="pag">
-  <div class="pag-h"><div>
-    <p class="miga"><svg class="i s16" aria-hidden="true"><use href="#i-file-plus"/></svg>Mesa de denuncias</p>
-    <h1>Registrar denuncia</h1>
-    <p>La denuncia queda en estado <b>registrada</b> hasta que el comisario la valide.</p>
-  </div></div>
+  <div th:replace="~{fragments/encabezado :: encabezado('file-plus', 'Registrar denuncia', null, ~{::.enc-extra}, ~{})}">
+    <p class="enc-extra">La denuncia queda en estado <b>registrada</b> hasta que el comisario la valide.</p>
+  </div>
 
   <div class="aviso mal" role="alert" th:if="${aviso != null}">
     <svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${aviso}"></span>

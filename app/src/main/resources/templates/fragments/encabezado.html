@@ -1,0 +1,14 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<!-- Encabezado único de todas las pantallas. icono: del sprite; sub: subtítulo (o null);
+     extra: contenido bajo el título (o ~{}); acciones: botones propios de la pantalla (o ~{}). -->
+<header th:fragment="encabezado(icono, titulo, sub, extra, acciones)" class="enc">
+  <span class="enc-ico" aria-hidden="true"><svg class="i"><use th:href="'#i-' + ${icono}"/></svg></span>
+  <div class="enc-t">
+    <h1 th:text="${titulo}">Título</h1>
+    <p th:if="${sub != null}" th:text="${sub}">Subtítulo</p>
+    <th:block th:replace="${extra}"></th:block>
+  </div>
+  <div class="enc-acc"><th:block th:replace="${acciones}"></th:block></div>
+</header>
+</body></html>

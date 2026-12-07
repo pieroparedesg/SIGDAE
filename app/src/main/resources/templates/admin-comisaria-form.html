@@ -15,11 +15,7 @@
 <th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'geografia')}"></th:block>
 <main id="main" tabindex="-1"><div class="pag">
   <p><a class="btn btn-s btn-ch" th:href="@{/admin/geografia}"><svg class="i s16" aria-hidden="true"><use href="#i-chevron-left"/></svg>Volver a geografía</a></p>
-  <div class="pag-h"><div>
-    <p class="miga"><svg class="i s16" aria-hidden="true"><use href="#i-map-pinned"/></svg>Administrador de datos</p>
-    <h1 th:text="${actual == null} ? 'Nueva comisaría' : 'Editar comisaría'">Comisaría</h1>
-    <p th:if="${actual != null}" th:text="${actual.sectores()} + ' sectores · ' + ${actual.oficiales()} + ' oficiales'">datos</p>
-  </div></div>
+  <div th:replace="~{fragments/encabezado :: encabezado('map-pinned', ${actual == null ? 'Nueva comisaría' : 'Editar comisaría'}, ${actual == null ? null : actual.sectores() + ' sectores · ' + actual.oficiales() + ' oficiales'}, ~{}, ~{})}"></div>
   <div class="aviso mal" role="alert" th:if="${aviso != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${aviso}"></span></div>
   <form class="caja form-den" th:action="${actual == null} ? @{/admin/geografia/comisarias/nueva} : @{'/admin/geografia/comisarias/' + ${actual.id()}}" method="post" novalidate>
     <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">

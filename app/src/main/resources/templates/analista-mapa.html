@@ -19,11 +19,7 @@
 <div id="app">
 <th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'mapa')}"></th:block>
 <main id="main" tabindex="-1"><div class="mapa-pag">
-  <div class="pag-h"><div>
-    <p class="miga"><svg class="i s16" aria-hidden="true"><use href="#i-chart-no-axes-combined"/></svg>Analista</p>
-    <h1>Mapa del delito</h1>
-    <p>Denuncias de todas las comisarías, por sector. Solo datos agregados: no incluye denunciantes, descripciones ni direcciones.</p>
-  </div></div>
+  <div th:replace="~{fragments/encabezado :: encabezado('map', 'Mapa del delito', 'Denuncias de todas las comisarías, por sector. Solo datos agregados: no incluye denunciantes, descripciones ni direcciones.', ~{}, ~{})}"></div>
 
   <div class="aviso mal oculto" role="alert" id="mapa-error"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span></span></div>
 

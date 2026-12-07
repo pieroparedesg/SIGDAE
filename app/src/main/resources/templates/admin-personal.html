@@ -14,11 +14,9 @@
 <div id="app">
 <th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'personal')}"></th:block>
 <main id="main" tabindex="-1"><div class="pag">
-  <div class="pag-h"><div>
-    <p class="miga"><svg class="i s16" aria-hidden="true"><use href="#i-users"/></svg>Administrador de datos</p>
-    <h1>Personal</h1>
-    <p>Oficiales de todas las comisarías. Aquí se crean y se editan; no se muestran datos de denunciantes.</p>
-  </div><div class="acc"><a class="btn btn-p" th:href="@{/admin/personal/nuevo}"><svg class="i" aria-hidden="true"><use href="#i-user-plus"/></svg>Nuevo oficial</a></div></div>
+  <div th:replace="~{fragments/encabezado :: encabezado('users', 'Personal', 'Oficiales de todas las comisarías. Aquí se crean y se editan; no se muestran datos de denunciantes.', ~{}, ~{::.enc-btn})}">
+    <a class="btn btn-p enc-btn" th:href="@{/admin/personal/nuevo}"><svg class="i" aria-hidden="true"><use href="#i-user-plus"/></svg>Nuevo oficial</a>
+  </div>
   <div class="aviso ok" role="status" th:if="${exito != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-check"/></svg><span th:text="${exito}"></span></div>
   <div class="aviso mal" role="alert" th:if="${error != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${error}"></span></div>
 
