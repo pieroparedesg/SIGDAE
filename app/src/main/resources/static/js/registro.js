@@ -53,16 +53,27 @@
   const completa = sec => faltan(sec.clave).length === 0;
 
   function pintar() {
+    let antes = '';   // nombre de la primera sección anterior sin terminar
     secciones.forEach(sec => {
       const f = faltan(sec.clave), ok = f.length === 0, abierta = sec === activa;
       const motivo = sec.clave === 'lugar' ? form.dataset.motivoPunto : '';
       const mal = !!motivo || !!sec.el.querySelector('[data-servidor]');
-      sec.el.classList.toggle('lista', ok);
+      // una sección no se muestra hasta terminar las anteriores; si ya tenía datos, queda a la vista pero bloqueada
+      const bloqueada = antes !== '' && !abierta;
+      sec.el.classList.toggle('sin-mostrar', bloqueada && !sec.vista);
+      sec.el.classList.toggle('bloqueada', bloqueada);
+      sec.btn.disabled = bloqueada;
+      sec.el.classList.toggle('lista', ok && !bloqueada);
       sec.el.classList.toggle('alerta', mal);
       $('.sec-est', sec.el).textContent = ok ? 'Completa' : (mal || !abierta ? 'Pendiente' : 'En curso');
       const res = $('.sec-res', sec.el);
       res.textContent = motivo || (abierta ? res.dataset.ayuda : (ok ? RESUMENES[sec.clave]() : (mal ? 'Revise los campos marcados' : 'Falta: ' + f.join(', '))));
       $('.sec-ed', sec.el).textContent = ok ? 'Editar' : 'Abrir';
+      if (bloqueada) {
+        $('.sec-est', sec.el).textContent = 'En espera';
+        res.textContent = 'Complete antes «' + antes + '». Sus datos se conservan.';
+      }
+      if (!ok && !antes) antes = $('.sec-n', sec.el).textContent;
     });
 
     const f = faltan();
@@ -89,6 +100,7 @@
 
   function abrir(sec, enfocar) {
     activa = sec;
+    if (sec) sec.vista = true;
     secciones.forEach(s => {
       const si = s === sec;
       s.el.classList.toggle('abierta', si);
@@ -110,8 +122,8 @@
 
   /** Cierra la sección completa y abre la siguiente pendiente. El foco solo se mueve si no se llevó a otro control. */
   function avanzar(sec) {
-    const i = secciones.indexOf(sec), f = document.activeElement;
-    const sig = secciones.slice(i + 1).concat(secciones.slice(0, i)).find(s => !completa(s)) || null;
+    const f = document.activeElement;
+    const sig = secciones.find(s => !completa(s)) || null;
     const libre = enBlanco(f) || f.classList.contains('sec-b') || sec.el.contains(f);
     abrir(sig, !!sig && libre);
     if (!sig && libre) $('#b-reg').focus({ preventScroll: true });
@@ -182,7 +194,6 @@
   tipoDenunciante();
   const aviso = form.dataset.aviso || '';
   const porAviso = /punto|sector/i.test(aviso) ? 'lugar' : /medio/i.test(aviso) ? 'hecho' : /DNI|denunciante/i.test(aviso) ? 'persona' : '';
-  abrir(secciones.find(s => s.el.querySelector('[data-servidor]'))
-    || secciones.find(s => s.clave === porAviso)
-    || secciones.find(s => !completa(s)) || null, false);
+  if (aviso) secciones.forEach(s => { s.vista = true; });   // vuelve del servidor: las tres ya estaban llenas
+  abrir(secciones.find(s => !completa(s)) || secciones.find(s => s.clave === porAviso) || null, false);
 })();
