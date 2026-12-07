@@ -19,7 +19,10 @@
 
   <!-- Portada: saludo, resumen del día, accesos y cifra principal o mapa -->
   <section class="portada" th:classappend="${rol == 'ANALISTA'} ? 'ana'" aria-labelledby="sal">
-    <div class="caratula"><img th:src="@{/img/emblema.png}" alt="Emblema de la Policía Nacional del Perú" width="70" height="86"></div>
+    <div class="caratula" th:with="r=${@retratos.de(u)}" th:classappend="${r != null} ? 'retrato'">
+      <img th:if="${r != null}" th:src="${assets.url(r.ruta())}" th:alt="${r.alt()}">
+      <img th:if="${r == null}" th:src="@{/img/emblema.png}" alt="Emblema de la Policía Nacional del Perú" width="70" height="86">
+    </div>
     <div class="portada-t">
       <p class="fecha"><svg class="i s16" aria-hidden="true"><use href="#i-calendar-days"/></svg><span th:text="${fecha} + ' · ' + ${u.lugar()}">Fecha · Lugar</span></p>
       <h1 id="sal" th:text="${saludo} + ', ' + ${u.nombre()}">Buenos días</h1>

@@ -592,3 +592,12 @@ Solo plantilla, CSS y JS (`registro-mesa.html`, `registro.js`, `registro-mapa.js
 - Mapa encuadrado en los sectores de la comisaría (`zoomSnap` 0.25), aviso inmediato de punto fuera del sector, marcado con teclado (Enter marca el centro).
 - Cambiar de sector descarta el punto que queda fuera y la sección vuelve a «Pendiente» con el motivo.
 - El teléfono sigue siendo obligatorio para el denunciante identificado (`ValidadorDenuncia` y `complainant.phone NOT NULL`).
+
+## K. Cabecera, notificaciones, contador de sesión y retrato del saludo
+
+Solo interfaz (todos los roles). Sin cambios en la base ni scripts.
+
+- Saludo: el panel izquierdo muestra `img/retratos/poli_mujer.png` o `poli_hombre.png` (versionados con `?v=hash`). **Respaldo provisional:** la base no guarda el sexo del oficial, así que `web/Retratos.java` lo asigna por cuenta demo (mesa01 y analista01 mujer; comisario01, detective01 y admin01 hombre). Una cuenta sin asignación muestra el emblema.
+- Cabecera: rol y comisaría en dorado junto a la marca; junto al círculo de iniciales solo el nombre; sin la píldora de rol.
+- Notificaciones: panel de 360 px anclado a la campana, con flecha; foco al abrir y de vuelta al cerrar (Esc o clic fuera).
+- Sesión: contador con el plazo que informa el servidor (`getMaxInactiveInterval`). La actividad envía `POST /sesion/latido` (CSRF, sin consultas a la base, máximo uno cada 20 s); aviso en el último minuto; a 0:00 `POST /sesion/cerrar` y redirección a `/login?sesion=expirada`.

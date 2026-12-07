@@ -1,5 +1,5 @@
 /* SIGDAE · comportamiento de la cabecera compartida (solo presentación).
-   Menús de campana y usuario, toasts, aviso de sesión de 15 min. No contiene datos: los avisos,
+   Menús de campana y usuario, toasts y contador de sesión. No contiene datos: los avisos,
    contadores y textos los entrega el servidor en el HTML. */
 (function () {
   'use strict';
@@ -7,8 +7,9 @@
   const cab = $('.cab');
   if (!cab) return;
 
-  const SESION_S = parseInt(cab.dataset.sesion, 10) || 900;   // el servidor cierra la sesión a los 15 min sin peticiones
-  const AVISO_S = 120;                                       // aviso en los últimos 2 min
+  const SESION_S = parseInt(cab.dataset.sesion, 10) || 0;     // plazo de inactividad que informa el servidor
+  const AVISO_S = 60;                                        // aviso en el último minuto
+  const LATIDO_S = 20;                                       // como máximo un latido cada 20 s mientras hay actividad
   const URL_LOGIN = cab.dataset.login || '/login?sesion=expirada';
   const ICONO = { ok: 'circle-check', mal: 'triangle-alert', reloj: 'clock-alert', x: 'x' };
   const svg = (n, cls = '') => `<svg class="i ${cls}" aria-hidden="true" focusable="false"><use href="#i-${n}"/></svg>`;
@@ -18,20 +19,27 @@
   const menus = [['#b-notif', '#m-notif'], ['#b-yo', '#m-yo']].map(([b, m]) => ({ b: $(b), m: $(m) })).filter(x => x.b && x.m);
   function cerrarMenus(devolverFoco) {
     menus.forEach(x => {
-      if (!x.m.hidden && devolverFoco) x.b.focus();
+      if (x.m.hidden) return;
       x.m.hidden = true; x.b.setAttribute('aria-expanded', 'false');
+      if (devolverFoco) x.b.focus({ preventScroll: true });
     });
   }
-  menus.forEach(x => x.b.addEventListener('click', e => {
-    e.stopPropagation();
-    const abierto = !x.m.hidden;
-    cerrarMenus(false);
-    if (abierto) return;
-    x.m.hidden = false; x.b.setAttribute('aria-expanded', 'true');
-    const primero = x.m.querySelector('a,button');
-    if (primero) primero.focus();
-  }));
-  document.addEventListener('click', e => { if (!e.target.closest('.menu')) cerrarMenus(false); });
+  menus.forEach(x => {
+    x.b.addEventListener('click', e => {
+      e.stopPropagation();
+      if (!x.m.hidden) { cerrarMenus(true); return; }
+      cerrarMenus(false);
+      x.m.hidden = false; x.b.setAttribute('aria-expanded', 'true');
+      (x.m.querySelector('a,button') || x.m).focus({ preventScroll: true });
+    });
+    // salir del panel con Tab lo cierra, sin quitar el foco de donde quedó
+    x.m.addEventListener('focusout', e => { const f = e.relatedTarget; if (f && f !== x.b && !x.m.contains(f)) cerrarMenus(false); });
+  });
+  document.addEventListener('click', e => {
+    if (e.target.closest('.menu')) return;
+    const f = document.activeElement;   // un clic en blanco deja el foco en <body> o <main>: vuelve al botón
+    cerrarMenus(!f || f === document.body || f.id === 'main' || menus.some(x => x.m.contains(f)));
+  });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && menus.some(x => !x.m.hidden)) { e.preventDefault(); cerrarMenus(true); } });
 
   /* ---------- toasts ---------- */
@@ -76,43 +84,69 @@
     });
   }
 
-  /* ---------- sesión: 15 min sin peticiones, aviso en los últimos 2 min ---------- */
-  const avisos = $('#franja-ses');
-  let ultima = Date.now(), aviso = false, iv = null;
-  const restante = () => Math.max(0, SESION_S - Math.floor((Date.now() - ultima) / 1000));
-  const texto = s => s > 59 ? Math.ceil(s / 60) + ' min' : s + ' s';
-  function renovarLocal() { ultima = Date.now(); if (aviso) { aviso = false; avisos.innerHTML = ''; posToasts(); } }
+  /* ---------- sesión: contador igual al plazo del servidor ----------
+     El servidor reinicia el plazo con cada petición. «ultima» es el momento en que salió la última petición aceptada
+     (nunca posterior al del servidor); la actividad del usuario envía un latido, y al llegar a cero se cierra la sesión. */
+  if (!SESION_S) return;
+  const avisos = $('#franja-ses'), reloj = $('#reloj'), relojT = $('#reloj-t');
+  const CLAVE = 'sigdae_sesion';
+  let ultima = Date.now() - Math.round(performance.now()), aviso = false, actividad = false, enviando = false, iv = null;
+  const guardar = () => { try { localStorage.setItem(CLAVE, String(ultima)); } catch (e) { /* sin almacenamiento */ } };
+  const deOtraPestana = () => { try { return +localStorage.getItem(CLAVE) || 0; } catch (e) { return 0; } };
+  const restante = () => Math.max(0, Math.ceil(SESION_S - (Date.now() - ultima) / 1000));
+  const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 
-  // Una petición fetch al mismo origen que el servidor acepta también renueva la sesión del servidor.
-  const fetchOriginal = window.fetch ? window.fetch.bind(window) : null;
-  if (fetchOriginal) {
-    window.fetch = function (...a) {
-      return fetchOriginal(...a).then(r => { try { if (r.ok && new URL(r.url, location.href).origin === location.origin && !/\/login/.test(r.url)) renovarLocal(); } catch (e) { /* sin URL */ } return r; });
-    };
+  function renovarLocal(desde) {
+    if (desde > ultima) { ultima = desde; guardar(); }
+    pintar();
   }
+  const fetchOriginal = window.fetch.bind(window);
+  // Cualquier petición propia que el servidor acepte también reinicia su plazo.
+  window.fetch = function (...a) {
+    const t0 = Date.now();
+    return fetchOriginal(...a).then(r => { try { if (r.ok && new URL(r.url, location.href).origin === location.origin && !/\/login/.test(r.url)) renovarLocal(t0); } catch (e) { /* sin URL */ } return r; });
+  };
+  const enviar = url => fetchOriginal(url, { method: 'POST', credentials: 'same-origin', cache: 'no-store', body: new URLSearchParams({ _csrf: cab.dataset.csrf || '' }) });
 
-  function pintarAviso() {
-    if (!avisos) return;
-    avisos.innerHTML = `<div class="franja mal" role="alert"><div class="franja-in">${svg(ICONO.reloj)}<span>Su sesión se cerrará por inactividad en <b id="ses-min">${texto(restante())}</b>. Guarde los cambios pendientes.</span><span class="acc"><button type="button" id="seguir">Seguir conectado</button></span></div></div>`;
-    $('#seguir').addEventListener('click', seguir);
-    posToasts();
+  function latido() {
+    if (enviando) return;
+    enviando = true; actividad = false;
+    const t0 = Date.now();
+    enviar(cab.dataset.latido).then(r => { if (r.ok) renovarLocal(t0); else location.href = URL_LOGIN; })
+      .catch(() => { /* sin red: el contador sigue bajando, igual que en el servidor */ })
+      .finally(() => { enviando = false; });
   }
-  function seguir() {
-    // Una lectura (GET) de la página actual basta para renovar la sesión; si ya venció, redirige al login.
-    fetchOriginal(location.href, { credentials: 'same-origin', cache: 'no-store' }).then(r => {
-      if (r.ok && !/\/login/.test(r.url)) { renovarLocal(); toast('Sesión extendida', 'Tiene 15 minutos más.'); }
-      else location.href = URL_LOGIN;
-    }).catch(() => toast('No se pudo extender la sesión', 'Compruebe su conexión e intente de nuevo.', true));
+  function alUsar() {
+    actividad = true;
+    if (Date.now() - ultima >= LATIDO_S * 1000) latido();
+  }
+  ['pointerdown', 'keydown', 'wheel', 'touchstart', 'input'].forEach(ev => document.addEventListener(ev, alUsar, { passive: true, capture: true }));
+
+  function pintar() {
+    const s = restante(), urge = s <= AVISO_S;
+    if (relojT) { relojT.textContent = mmss(s); reloj.classList.toggle('urge', urge); }
+    if (urge && !aviso && avisos) {
+      aviso = true;
+      avisos.innerHTML = `<div class="franja mal" role="alert"><div class="franja-in">${svg(ICONO.reloj)}<span>Su sesión se cerrará por inactividad en <b id="ses-min">${s} s</b>.</span><span class="acc"><button type="button" id="seguir">Seguir conectado</button></span></div></div>`;
+      $('#seguir').addEventListener('click', latido);
+      posToasts();
+    } else if (!urge && aviso) {
+      aviso = false; avisos.innerHTML = ''; posToasts();
+    }
+    const b = $('#ses-min'); if (b) b.textContent = s + ' s';
   }
   function tic() {
-    const s = restante();
-    if (s <= 0) { clearInterval(iv); location.href = URL_LOGIN; return; }
-    if (s <= AVISO_S) {
-      if (!aviso) { aviso = true; pintarAviso(); }
-      const b = $('#ses-min'); if (b) b.textContent = texto(s);
+    const otra = deOtraPestana();
+    if (otra > ultima) ultima = otra;
+    if (actividad && Date.now() - ultima >= LATIDO_S * 1000) latido();
+    pintar();
+    if (restante() <= 0) {
+      clearInterval(iv);
+      enviar(cab.dataset.cerrar).catch(() => {}).finally(() => { location.href = URL_LOGIN; });
     }
   }
+  guardar();
   iv = setInterval(tic, 1000);
+  tic();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tic(); });
-  // Los formularios largos (registrar denuncia) se envían como petición: la sesión se renueva al enviarlos.
 })();

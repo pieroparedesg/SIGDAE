@@ -13,6 +13,13 @@ public class AssetsAdvice {
         this.assets = assets;
     }
 
+    /** Segundos de inactividad que concede el servidor a esta sesion (el contador de la cabecera usa este valor). */
+    @ModelAttribute("sesionSeg")
+    public int sesionSegundos(jakarta.servlet.http.HttpServletRequest req) {
+        jakarta.servlet.http.HttpSession s = req.getSession(false);
+        return s == null ? 0 : s.getMaxInactiveInterval();
+    }
+
     @ModelAttribute("assets")
     public Assets assets() {
         return assets;
