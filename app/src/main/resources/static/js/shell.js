@@ -17,6 +17,19 @@
 
   /* ---------- menús (campana y usuario) ---------- */
   const menus = [['#b-notif', '#m-notif'], ['#b-yo', '#m-yo']].map(([b, m]) => ({ b: $(b), m: $(m) })).filter(x => x.b && x.m);
+  /* Cada panel cuelga de su botón: bordes derechos alineados, 8 px bajo la cabecera y flecha al centro del botón.
+     Si no cabe, se corre dentro de la ventana y la flecha sigue apuntando al botón. */
+  function colocar(x) {
+    if (x.m.hidden) return;
+    const r = x.b.getBoundingClientRect(), w = x.m.offsetWidth, vw = document.documentElement.clientWidth;
+    const izq = Math.max(8, Math.min(r.right - w, vw - w - 8));
+    x.m.style.left = izq + 'px';
+    x.m.style.top = cab.getBoundingClientRect().bottom + 8 + 'px';
+    x.m.style.setProperty('--flecha', Math.max(16, Math.min(w - 16, r.left + r.width / 2 - izq)) + 'px');
+  }
+  const recolocar = () => menus.forEach(colocar);
+  window.addEventListener('resize', recolocar);
+  window.addEventListener('scroll', recolocar, { passive: true });
   function cerrarMenus(devolverFoco) {
     menus.forEach(x => {
       if (x.m.hidden) return;
@@ -30,6 +43,7 @@
       if (!x.m.hidden) { cerrarMenus(true); return; }
       cerrarMenus(false);
       x.m.hidden = false; x.b.setAttribute('aria-expanded', 'true');
+      colocar(x);
       (x.m.querySelector('a,button') || x.m).focus({ preventScroll: true });
     });
     // salir del panel con Tab lo cierra, sin quitar el foco de donde quedó

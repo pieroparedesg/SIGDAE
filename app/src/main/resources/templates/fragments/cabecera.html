@@ -30,24 +30,31 @@
       <button class="ib" type="button" id="b-notif" aria-haspopup="dialog" aria-expanded="false" aria-controls="m-notif"
               th:aria-label="${shell != null and !shell.avisos().isEmpty()} ? 'Notificaciones, ' + ${shell.avisos().size()} + ' sin atender' : 'Notificaciones'">
         <svg class="i s20" aria-hidden="true"><use href="#i-bell"/></svg><span class="pt" th:if="${shell != null and !shell.avisos().isEmpty()}" th:text="${shell.avisos().size()}">1</span></button>
-      <div class="menu menu-n" id="m-notif" role="dialog" aria-label="Notificaciones" tabindex="-1" hidden>
-        <div class="menu-h">Notificaciones<small th:if="${shell != null and !shell.avisos().isEmpty()}" th:text="${shell.avisos().size()} + ' sin atender'">0 sin atender</small></div>
+      <div class="menu pop pop-n" id="m-notif" role="dialog" aria-label="Notificaciones" tabindex="-1" hidden>
+        <div class="menu-h"><span>Notificaciones</span><small th:if="${shell != null and !shell.avisos().isEmpty()}" th:text="${shell.avisos().size()} + ' sin atender'">0 sin atender</small></div>
         <div class="menu-l">
           <th:block th:if="${shell != null and !shell.avisos().isEmpty()}">
-            <a class="notif nueva" th:each="a : ${shell.avisos()}" th:href="@{${a.href()}}"><span class="ico"><svg class="i s16" aria-hidden="true"><use th:href="'#i-' + ${a.icono()}"/></svg></span><span><span th:text="${a.titulo()}">Aviso</span><small th:if="${a.fecha() != null or a.detalle() != null}" th:text="${a.fecha() != null} ? ${@relativo.hace(a.fecha())} : ${a.detalle()}">Detalle</small></span></a>
+            <a class="notif" th:each="a : ${shell.avisos()}" th:href="@{${a.href()}}">
+              <span class="ico"><svg class="i s16" aria-hidden="true"><use th:href="'#i-' + ${a.icono()}"/></svg></span>
+              <span class="notif-c"><span class="notif-t" th:text="${a.titulo()}">Aviso</span><small th:if="${a.fecha() != null or a.detalle() != null}" th:text="${a.fecha() != null} ? ${@relativo.hace(a.fecha())} : ${a.detalle()}">Detalle</small></span>
+              <span class="notif-pt" aria-hidden="true"></span><span class="sr">Sin atender</span>
+            </a>
           </th:block>
-          <div class="vacio-m" th:if="${shell == null or shell.avisos().isEmpty()}">No tiene notificaciones.</div>
+          <div class="vacio-m" th:if="${shell == null or shell.avisos().isEmpty()}"><span class="ico"><svg class="i s20" aria-hidden="true"><use href="#i-bell"/></svg></span><p>No hay notificaciones nuevas</p></div>
         </div>
       </div>
     </div>
-    <button class="yo" type="button" id="b-yo" aria-haspopup="true" aria-expanded="false" aria-controls="m-yo" th:aria-label="'Menú de usuario: ' + ${u.nombre()}"><span class="av" th:text="${u.iniciales()}">XX</span><b th:text="${u.nombre()}">Nombre</b></button>
-
-    <div class="menu" id="m-yo" role="menu" aria-label="Cuenta" style="width:290px" hidden>
-      <div class="dato"><b th:text="${u.nombre()}">Nombre</b><span class="solo-chico" th:text="${u.rol().etiqueta()} + ' · ' + ${u.lugar()}">Rol · Lugar</span>Usuario: <span th:text="${u.usuario()}">usuario</span></div>
-      <div class="dato" th:if="${sesionSeg != null and sesionSeg > 0}" th:text="'La sesión se cierra tras ' + ${sesionSeg / 60} + ' minutos sin actividad.'">La sesión se cierra por inactividad.</div>
-      <form th:action="@{/logout}" method="post" style="margin:0">
+    <button class="yo" type="button" id="b-yo" aria-haspopup="dialog" aria-expanded="false" aria-controls="m-yo" th:aria-label="'Menú de usuario: ' + ${u.nombre()}"><span class="av" th:text="${u.iniciales()}">XX</span><b th:text="${u.nombre()}">Nombre</b></button>
+    <div class="menu pop pop-yo" id="m-yo" role="dialog" aria-label="Cuenta" tabindex="-1" hidden>
+      <div class="yo-dato">
+        <b th:text="${u.nombre()}">Nombre</b>
+        <!-- rol y comisaría solo cuando la cabecera no los muestra (pantallas angostas) -->
+        <span class="solo-chico" th:text="${u.rol().etiqueta()} + ' · ' + ${u.lugar()}">Rol · Lugar</span>
+        <span th:text="'Usuario: ' + ${u.usuario()}">Usuario</span>
+      </div>
+      <form th:action="@{/logout}" method="post">
         <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
-        <button class="it" type="submit" role="menuitem"><svg class="i s16" aria-hidden="true"><use href="#i-log-out"/></svg>Cerrar sesión</button>
+        <button class="yo-salir" type="submit"><svg class="i s16" aria-hidden="true"><use href="#i-log-out"/></svg>Cerrar sesión</button>
       </form>
     </div>
   </div>

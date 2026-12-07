@@ -649,3 +649,7 @@ Solo interfaz. Sin cambios en la base ni scripts.
 - Gráfica: valor al pasar el cursor, tocar o con teclado (Tab y flechas). El enlace de la tarjeta ya no envuelve la gráfica.
 - Indicadores y filtros: más margen, cifra de 40 px, etiqueta alineada por la base y alturas iguales.
 - Comisario: la franja amarilla solo aparece si hay solicitudes del detective por resolver (la campana no cambia).
+
+## O. Paneles de la cabecera (notificaciones y usuario)
+
+Solo interfaz. Una sola base (`.pop`, posición en `shell.js`): borde derecho alineado con su botón, 8 px bajo la cabecera, flecha al centro del botón y ajuste dentro de la ventana. Anchos 360 y 280 px. El menú de usuario ya no repite el aviso de los 15 minutos; rol y comisaría solo salen cuando la cabecera los oculta (hasta 900 px). Notificaciones: dos líneas como máximo, punto y fondo de «sin atender», estado vacío y desplazamiento interno.
