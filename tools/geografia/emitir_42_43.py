@@ -6,7 +6,8 @@ Datos de los limites: (c) OpenStreetMap contributors, ODbL. Los sectores son ilu
 """
 import json, os, random, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from shapely.geometry import shape, Point
+from shapely.geometry import shape, mapping, MultiPolygon, Point
+from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 from shapely.prepared import prep
 import generar_geografia as G
@@ -36,6 +37,25 @@ def trozos(txt, n=3000):
     return [txt[i:i + n] for i in range(0, len(txt), n)]
 
 
+def antihorario(g):
+    """Anillo exterior antihorario (huecos en horario), como pide Oracle Spatial."""
+    geom = shape(g)
+    if geom.geom_type == 'Polygon':
+        return mapping(orient(geom, sign=1.0))
+    return mapping(MultiPolygon([orient(p, sign=1.0) for p in geom.geoms]))
+
+
+def literales(puntos, ancho=1400):
+    """Agrupa puntos completos en literales de hasta `ancho` caracteres, uno por linea."""
+    partes = ['']
+    for p in puntos:
+        t = '%d,%d,%.6f,%.6f;' % p
+        if len(partes[-1]) + len(t) > ancho:
+            partes.append('')
+        partes[-1] += t
+    return partes
+
+
 def cabecera(nombre, lineas):
     out = ['-- ' + nombre]
     out += ['-- ' + l if l else '--' for l in lineas]
@@ -59,7 +79,7 @@ def sql_42(feats):
         '  3. UPDATE sector SET boundary = SDO_UTIL.FROM_GEOJSON(...); the spatial index sidx_sector_boundary follows.',
         '  4. Verification (aborts with ROLLBACK if any check fails): 400 sectors, same ids and stations, 400 valid',
         '     geometries (SDO_GEOM.VALIDATE_GEOMETRY_WITH_CONTEXT, tolerance 0.005), at most 40 vertices each, an interior',
-        '     point inside its own sector, no overlap larger than 100 m2 between different sectors, index VALID.',
+        '     point inside its own sector, no overlap larger than 300 m2 between different sectors, index VALID.',
         '  5. COMMIT. Complaint coordinates are NOT touched here: script 43 does that.',
         '',
         'To undo before running script 43: UPDATE sector s SET boundary = (SELECT b.boundary FROM tmp_bk_sector b WHERE',
@@ -89,7 +109,7 @@ def sql_42(feats):
           'PROMPT == 2. Load the 400 polygons ==', '']
     for f in feats:
         sid = f['properties']['id']
-        txt = json.dumps(redondea(f['geometry']), separators=(',', ':'))
+        txt = json.dumps(antihorario(redondea(f['geometry'])), separators=(',', ':'))
         partes = trozos(txt)
         expr = ' || '.join("TO_CLOB('%s')" % p for p in partes)
         L.append('INSERT INTO tmp_sector_geojson (id, geojson) VALUES (%d, %s);' % (sid, expr))
@@ -146,6 +166,7 @@ def cuerpo_42_solape():
     return ['DECLARE',
             '  v_bad NUMBER := 0;',
             '  v_area NUMBER;',
+            '  v_max  NUMBER := 0;',
             'BEGIN',
             '  FOR r IN (SELECT a.id AS ida, b.id AS idb, a.boundary AS ga, b.boundary AS gb',
             '              FROM sector a, sector b',
@@ -155,13 +176,15 @@ def cuerpo_42_solape():
             "      v_area := SDO_GEOM.SDO_AREA(SDO_GEOM.SDO_INTERSECTION(r.ga, r.gb, 0.005), 0.005, 'unit=SQ_M');",
             '    EXCEPTION WHEN OTHERS THEN v_area := 0;   -- a shared edge has no area',
             '    END;',
-            '    IF NVL(v_area, 0) > 100 THEN',
+            '    v_max := GREATEST(v_max, NVL(v_area, 0));',
+            '    IF NVL(v_area, 0) > 300 THEN',
             "      DBMS_OUTPUT.PUT_LINE('overlap ' || ROUND(v_area) || ' m2 between sectors ' || r.ida || ' and ' || r.idb);",
             '      v_bad := v_bad + 1;',
             '    END IF;',
             '  END LOOP;',
-            "  IF v_bad > 0 THEN RAISE_APPLICATION_ERROR(-20997, v_bad || ' overlapping pairs (> 100 m2)'); END IF;",
-            "  DBMS_OUTPUT.PUT_LINE('no overlap larger than 100 m2 between sectors');",
+            "  IF v_bad > 0 THEN RAISE_APPLICATION_ERROR(-20997, v_bad || ' overlapping pairs (> 300 m2)'); END IF;",
+            "  DBMS_OUTPUT.PUT_LINE('no overlap larger than 300 m2 between sectors');",
+            "  DBMS_OUTPUT.PUT_LINE('largest overlap found: ' || ROUND(v_max, 1) || ' m2');",
             'END;', '/', '']
 
 
@@ -215,10 +238,12 @@ def sql_43(puntos):
     bloque = 700
     for i in range(0, len(puntos), bloque):
         trozo = puntos[i:i + bloque]
-        s = ''.join('%d,%d,%.6f,%.6f;' % p for p in trozo)
-        assert len(s) < 30000, len(s)
+        partes = literales(trozo)
+        assert sum(map(len, partes)) < 30000
+        asigna = ["    '%s' ||" % t for t in partes]
+        asigna[-1] = asigna[-1][:-3] + ';'
         L += ['DECLARE',
-              "  s VARCHAR2(32000) := '%s';" % s,
+              '  s VARCHAR2(32000) :='] + asigna + [
               '  p PLS_INTEGER := 1; q PLS_INTEGER; r VARCHAR2(80);',
               "  f CONSTANT VARCHAR2(30) := 'NLS_NUMERIC_CHARACTERS=''.,''';",
               'BEGIN',

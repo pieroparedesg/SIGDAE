@@ -260,13 +260,12 @@ BEGIN
   -- One sector of station 1 and one of another station (the lowest ids of each).
   SELECT MIN(id) INTO v_sector_a FROM sector WHERE police_station_id = 1;
   SELECT MIN(id) INTO v_sector_b FROM sector WHERE police_station_id <> 1;
-  -- A point guaranteed to lie ON the surface of each sector: SDO_GEOM.SDO_POINTONSURFACE (tolerance 0.001 is
-  -- mandatory). The center of the bounding rectangle is not used: with the real, irregular sector polygons (script 42)
-  -- it can fall outside the sector or in the sea.
-  SELECT q.pt.SDO_POINT.X, q.pt.SDO_POINT.Y INTO v_lon_a, v_lat_a
-    FROM (SELECT SDO_GEOM.SDO_POINTONSURFACE(boundary, 0.001) AS pt FROM sector WHERE id = v_sector_a) q;
-  SELECT q.pt.SDO_POINT.X, q.pt.SDO_POINT.Y INTO v_lon_b, v_lat_b
-    FROM (SELECT SDO_GEOM.SDO_POINTONSURFACE(boundary, 0.001) AS pt FROM sector WHERE id = v_sector_b) q;
+  -- The point of each sector is the location of its first seeded complaint (MIN(id)). Script 43 generated it at least
+  -- 5.5 m from the border and checked that it lies inside its sector, so it is not shared with a neighbor.
+  SELECT latitude, longitude INTO v_lat_a, v_lon_a
+    FROM complaint WHERE id = (SELECT MIN(id) FROM complaint WHERE sector_id = v_sector_a);
+  SELECT latitude, longitude INTO v_lat_b, v_lon_b
+    FROM complaint WHERE id = (SELECT MIN(id) FROM complaint WHERE sector_id = v_sector_b);
   DBMS_OUTPUT.PUT_LINE('sector A ' || v_sector_a || ' (' || v_lat_a || ', ' || v_lon_a || '), sector B ' || v_sector_b
                        || ' (' || v_lat_b || ', ' || v_lon_b || ')');
 
