@@ -477,5 +477,47 @@ Capturas lado a lado contra el prototipo en `capturas_app/mesa/lado/` (inicio, b
 - **Evidencias** (zona de arrastrar y soltar, lista de archivos y bloque «Evidencias» del cajón): necesitan el script 40 (`BLOB`), que está aprobado pero **no escrito**; te lo muestro antes de ejecutarlo.
 - **Esqueletos de carga** del cajón sí; los de la tabla no (la bandeja se recarga completa): [O].
 - **Mapa del registro:** el prototipo dibuja un croquis; aquí es un mapa real (OpenStreetMap, necesita Internet; sin él se ven los polígonos). Los 4 sectores de la comisaría están muy separados (cuadrículas sintéticas), por eso el mapa abre a nivel de ciudad: se elige el sector y el mapa acerca.
-- **Datos sembrados:** las coordenadas de muchas denuncias antiguas no caen dentro de su sector (la carga las generó aparte); las nuevas, sí (la base lo exige).
+- **Datos sembrados:** *(corregido el 7-dic)* las coordenadas sí caen dentro de su sector (medido: 0 fuera); lo que falla es el territorio: los sectores son cuadrículas sintéticas y muchas caen en el mar (ver sección H). Mi nota anterior atribuía el desfase del mapa del cajón a los datos; era un error de CSS que ya se corrigió.
 - **Observada en la página del comisario:** `/comisario/denuncia/{id}` todavía usa la definición antigua (una denuncia corregida sigue figurando observada allí); se corrige en la fase del comisario.
+
+
+---
+
+## H. Plan: geografía real (sectores que siguen el territorio) — propuesta, nada ejecutado (7-dic-2026)
+
+### 1. Medición (solo lectura)
+Herramientas en `herramientas/geografia/` (`Geo.java` lee, con el usuario del analista, los polígonos de `sector_polygons` y las denuncias de `area_complaints`; `an.py` las compara con una máscara de tierra de OpenStreetMap: provincias de Lima y Callao).
+
+| Dato | Resultado |
+|---|---|
+| Sectores y comisarías | **400 sectores, 109 comisarías** (73 con 4 sectores y 36 con 3). Rejilla de 20 × 20 celdas de 0,015° × 0,0175° (≈ 1,6 × 1,9 km) entre lon −77,20 y −76,90 y lat −12,20 y −11,85. |
+| Sectores frente a la tierra | **248 en tierra**, **55 parciales** (cruzan la costa) y **97 totalmente en el mar**. |
+| Denuncias fuera de su sector | **0**: la carga (script 09) las generó dentro de la celda de su sector. |
+| Denuncias fuera de tierra firme | **31,2 %** de la muestra (6 248 de 20 011) = **≈ 9 900 de las 31 705**; **92 de las 109 comisarías** tienen denuncias en el agua (solo 17 tienen todos sus sectores en tierra). Un sector medio tiene ≈ 79 denuncias, de ahí los grupos de 79–88 frente al Callao. |
+| Comisarías del demo | Alfonso Ugarte (1): 2 de 4 sectores no totalmente en tierra, **29 %** de sus denuncias en el agua; Monserrate (2): 1 de 4, **25 %**; Breña (3): 2 de 4, **50 %**; Condevilla (4): 2 de 4, **50 %**. |
+
+Límites de la medición: `area_complaints` devuelve como máximo 50 filas por llamada, así que la muestra es de unas 50 denuncias por sector (20 011 de 31 705, repartidas por igual); y la máscara de tierra son los polígonos de provincia de OSM, simplificados, con un margen de pocos puntos porcentuales en la costa. Para cifras exactas se puede correr, como SIGDAE, una consulta de solo lectura equivalente con `SDO_ANYINTERACT` (la incluiré con el script de verificación).
+
+### 2. Cómo obtener y cargar polígonos reales
+1. **Fuente (una sola vez, sin dependencia en producción):** límites administrativos de OpenStreetMap (Overpass, `admin_level=8`: los 43 distritos de Lima y 7 del Callao, más la provincia como máscara de tierra) con `polygon_geojson`; se guardan en `datos/osm/` con su aviso de licencia **ODbL** y la atribución «© OpenStreetMap contributors» (ya la muestran los mapas; se añade al README). Se respeta la política de uso (User-Agent propio, ≤ 1 petición por segundo). Alternativa sin red: `static/mapas/lima_callao_distritos.geojson` (IGN, licencia no declarada).
+2. **Asignación comisaría → distrito:** las 4 del demo, con su distrito real (Alfonso Ugarte y Monserrate: Cercado de Lima; Breña: Breña; Condevilla: San Martín de Porres); las otras 105, repartidas entre los 50 distritos con una regla documentada (por superficie), y renombradas «Comisaría <Distrito> N».
+3. **División en sectores orgánicos:** en un distrito con *k* comisarías, partición de Voronoi del polígono entre las *k* semillas; cada región se parte otra vez en 3 o 4 sectores (semillas relajadas con Lloyd y generador de números aleatorios con semilla fija, para repetir el resultado). Cada sector conserva su **id y su comisaría** actuales (solo cambia su geometría): ninguna clave ni relación se toca.
+4. **Recorte a tierra:** intersección con la máscara de tierra (provincias de OSM); se revisa visualmente sobre las teselas de OSM y con la medición del punto 1 (objetivo: 0 sectores y 0 denuncias en el agua).
+5. **Simplificación:** Douglas-Peucker con topología compartida (las fronteras comunes se simplifican una sola vez para que no queden huecos ni solapes), a **≤ 40 vértices por sector**.
+6. **Carga en `SDO_GEOMETRY`:** tabla de trabajo `tmp_sector_geojson(id, geojson CLOB)` con 400 filas y un `UPDATE sector SET boundary = SDO_UTIL.FROM_GEOJSON(geojson, NULL, 4326)`; después `SDO_UTIL.RECTIFY_GEOMETRY` si hace falta (orientación) y `SDO_GEOM.VALIDATE_GEOMETRY_WITH_CONTEXT = 'TRUE'` para los 400. Todo en un script nuevo (`42_real_sectors.sql`, ≈ 350 KB), idempotente, con verificación y sin borrar nada.
+
+### 3. Denuncias sembradas, disparadores, índices y restricciones
+- **Coordenadas:** las 31 705 (más las de prueba) se reubican **dentro de su sector nuevo y sobre tierra**: puntos uniformes con semilla fija, a ≥ 5 m del borde (evita la ambigüedad de `get_sector_for_point` en fronteras). Se calculan fuera de la base y se cargan en `tmp_complaint_point(id, lat, lon)` (≈ 1 MB) con un `UPDATE complaint` por correlación (`43_relocate_complaints.sql`). Los conteos por sector, por estado y por comisaría **no cambian** (solo cambia dónde está cada punto).
+- **Disparador `trg_complaint_location`** (antes de insertar o actualizar `latitude`/`longitude`): se dispara por fila y mantiene `location`; es el comportamiento correcto y cuesta unos minutos con 31 705 filas.
+- **Índices espaciales:** el de `sector.boundary` y el de `complaint.location` se mantienen solos; se verifica `SDO_INDEX_STATUS = 'VALID'` al final (si no, `ALTER INDEX … REBUILD`). Los metadatos (`USER_SDO_GEOM_METADATA`, tolerancia) no cambian.
+- **No se afectan:** `trg_complaint_audit` (solo registra cambios de estado u oficial), `trg_complaint_state_flow` (solo se dispara al cambiar de estado), las restricciones `ck_complaint_latitude/longitude` (rangos), las claves foráneas (no cambian ids), `v_crime_map_sector` (agrega por id de sector), `register_complaint_at` y `get_sector_for_point` (usan los polígonos nuevos).
+- **Aplicación:** los mapas (registro, cajón, inicio, analista) leen los polígonos de la base, así que se ven bien sin cambios de código; el analista pasa de celdas cuadradas a una malla real porque `map_cells` agrupa por las nuevas coordenadas.
+- **Verificación posterior (solo lectura):** cada denuncia dentro de su sector (`SDO_ANYINTERACT`), 400 geometrías válidas, ningún solape entre sectores de comisarías distintas, ninguna denuncia fuera de la máscara de tierra y los conteos iguales a los de antes.
+
+### 4. Alcance recomendado
+**Las 109 comisarías.** Razones: el analista ve los 400 sectores y 92 comisarías tienen denuncias en el agua, así que arreglar solo las 4 del demo dejaría el problema visible en el analista y el administrador; el administrador lista todas las comisarías y sectores; y el costo es casi el mismo (el generador trata todos los distritos con el mismo código). Para limitar el riesgo, la generación se **revisa primero sobre las comisarías 1 a 4** (capturas sobre OpenStreetMap) y solo entonces se emiten los scripts para el resto. Riesgos: (a) simplificar sin topología compartida deja huecos; (b) polígonos geodésicos con orientación o vértices repetidos (ORA-13367/13356) se resuelven con `RECTIFY_GEOMETRY`; (c) el borde costero de OSM no es exacto: se valida con las teselas; (d) licencia ODbL: la base derivada de los sectores debe atribuirse a OSM.
+
+### 5. Hecho mientras tanto (no toca datos)
+- **Versionado de CSS y JS** con el hash del contenido (`/css/sigdae.css?v=125fc7532b`): componente `Assets` y `${assets.url('/css/…')}` en las 32 referencias de las plantillas; el hash cambia solo cuando cambia el archivo.
+- **`fitBounds` al área de la comisaría:** el mini-mapa del inicio dibuja los polígonos de los sectores y se ajusta a ellos; el mapa de registro y el del cajón ya se ajustaban a sus polígonos.
+- **Gráfica de «Registradas hoy» a 12 semanas:** script **`39_ui_trends.sql`** (paquete `pkg_ui_trends.registered_by_week`, solo lectura, `EXECUTE` para mesa, comisario y detective; semanas ISO de Lima con ceros incluidos) y código de la aplicación listo. **Sin ejecutarlo**, la aplicación sigue mostrando los últimos 7 días (verificado: usa ese respaldo y registra un aviso de nivel info).

@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light">
 <title>SIGDAE · Iniciar sesión</title>
 <link rel="icon" type="image/png" th:href="@{/img/emblema.png}">
-<link rel="stylesheet" th:href="@{/css/sigdae.css}">
+<link rel="stylesheet" th:href="${assets.url('/css/sigdae.css')}">
 </head>
 <body>
 <a class="saltar" href="#main">Saltar al contenido</a>
@@ -62,9 +62,9 @@
   </div>
 </div>
 
-<script th:src="@{/js/geo-lima.js}"></script>
-<script th:src="@{/js/mapa.js}"></script>
-<script th:src="@{/js/login-mapa.js}"></script>
-<script th:src="@{/js/login.js}"></script>
+<script th:src="${assets.url('/js/geo-lima.js')}"></script>
+<script th:src="${assets.url('/js/mapa.js')}"></script>
+<script th:src="${assets.url('/js/login-mapa.js')}"></script>
+<script th:src="${assets.url('/js/login.js')}"></script>
 </body>
 </html>

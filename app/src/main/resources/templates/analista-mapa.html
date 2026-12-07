@@ -7,7 +7,7 @@
   <title>SIGDAE · Mapa del delito</title>
   <link rel="icon" type="image/png" th:href="@{/img/emblema.png}">
   <link rel="stylesheet" th:href="@{/vendor/leaflet/leaflet.css}">
-  <link rel="stylesheet" th:href="@{/css/sigdae.css}">
+  <link rel="stylesheet" th:href="${assets.url('/css/sigdae.css')}">
 </head>
 <body th:attr="data-api=@{/analista/api}">
 <a class="saltar" href="#main">Saltar al contenido</a>
@@ -72,6 +72,6 @@
 </div></main>
 </div>
 <script th:src="@{/vendor/leaflet/leaflet.js}"></script>
-<script th:src="@{/js/analista-mapa.js}"></script>
+<script th:src="${assets.url('/js/analista-mapa.js')}"></script>
 </body>
 </html>

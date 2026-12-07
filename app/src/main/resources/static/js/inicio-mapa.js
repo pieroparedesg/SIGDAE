@@ -13,7 +13,16 @@
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
   }).addTo(mapa);
-  if (!pts.length) { mapa.setView([-12.0464, -77.0428], 12); return; }
+  // Area de la comisaria: los poligonos de sus sectores (data-sectores); el mapa se ajusta a ella al abrirse.
+  let area = null;
+  try {
+    const grupo = L.featureGroup().addTo(mapa);
+    JSON.parse(el.dataset.sectores || '[]').forEach(s => {
+      try { L.geoJSON(JSON.parse(s.geojson), { style: { color: '#005643', weight: 1.5, fillColor: '#005643', fillOpacity: .05 }, interactive: false }).addTo(grupo); } catch (e) { /* sector sin poligono */ }
+    });
+    if (grupo.getLayers().length) area = grupo.getBounds();
+  } catch (e) { area = null; }
+  if (!pts.length) { if (area) mapa.fitBounds(area, { padding: [24, 24] }); else mapa.setView([-12.0464, -77.0428], 12); return; }
   const num = n => Number(n).toLocaleString('en-US');
   const esc = t => String(t).replace(/[<>&"]/g, '');
 
@@ -26,7 +35,8 @@
         icon: L.divIcon({ className: '', html: '<span class="mini-g">' + num(p.total) + '</span>', iconSize: [42, 42] }) })
         .addTo(mapa).bindTooltip('<b>' + esc(p.nombre) + '</b><br>' + num(p.total) + ' denuncias', { direction: 'top', offset: [0, -18] });
     });
-    if (limites.length === 1) mapa.setView(limites[0], 14); else mapa.fitBounds(limites, { padding: [36, 36], maxZoom: 15 });
+    if (area) mapa.fitBounds(area, { padding: [24, 24] });
+    else if (limites.length === 1) mapa.setView(limites[0], 14); else mapa.fitBounds(limites, { padding: [36, 36], maxZoom: 15 });
     return;
   }
 
@@ -59,6 +69,6 @@
     });
   }
   mapa.on('zoomend', pintar);
-  mapa.fitBounds(pts.map(p => [p.lat, p.lon]), { padding: [30, 30], maxZoom: 15 });
+  mapa.fitBounds(area || pts.map(p => [p.lat, p.lon]), { padding: [24, 24], maxZoom: 15 });
   pintar();
 })();

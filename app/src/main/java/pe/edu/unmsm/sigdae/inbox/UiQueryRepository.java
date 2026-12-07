@@ -118,6 +118,24 @@ public class UiQueryRepository {
         }
     }
 
+    /** Denuncias registradas por semana de Lima (lunes a domingo), la mas antigua primero (script 39, pkg_ui_trends). */
+    public List<Integer> registradasPorSemana(Rol rol, long oficialId, int semanas) throws SQLException {
+        try (Connection cn = pools.de(rol).getConnection();
+             CallableStatement cs = cn.prepareCall("{ ? = call sigdae.pkg_ui_trends.registered_by_week(?, ?) }")) {
+            cs.registerOutParameter(1, Types.REF_CURSOR);
+            cs.setLong(2, oficialId);
+            cs.setInt(3, semanas);
+            cs.execute();
+            List<Integer> r = new ArrayList<>();
+            try (ResultSet rs = (ResultSet) cs.getObject(1)) {
+                while (rs.next()) {
+                    r.add(rs.getInt("TOTAL"));
+                }
+            }
+            return r;
+        }
+    }
+
     public Movimientos movimientos(Rol rol, long oficialId) throws SQLException {
         try (Connection cn = pools.de(rol).getConnection();
              CallableStatement cs = cn.prepareCall("{ ? = call sigdae.pkg_ui_query.day_movements(?) }")) {

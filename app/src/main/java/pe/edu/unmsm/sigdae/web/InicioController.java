@@ -156,7 +156,17 @@ public class InicioController {
         int tramite = c.getOrDefault("IN_PROGRESS", 0);
         int total = c.entrySet().stream().filter(e -> !esVirtual(e.getKey())).mapToInt(Map.Entry::getValue).sum();
         UiQueryRepository.Movimientos mv = uiq.movimientos(u.rol(), u.oficialId());
-        List<Integer> serie = uiq.registradasPorDia(u.rol(), u.oficialId(), 7);
+        // Serie de 12 semanas (script 39); si el script aun no esta ejecutado, se usan los 7 ultimos dias.
+        List<Integer> serie;
+        String serieNota = "Últimas 12 semanas";
+        try {
+            serie = uiq.registradasPorSemana(u.rol(), u.oficialId(), 12);
+        } catch (SQLException e) {
+            log.info("Serie semanal no disponible (ORA-{}); se usan los ultimos 7 dias", String.format("%05d", e.getErrorCode()));
+            serie = uiq.registradasPorDia(u.rol(), u.oficialId(), 7);
+            serieNota = "Últimos 7 días";
+        }
+        m.addAttribute("serieNota", serieNota);
         int hoy = mv.registradasHoy();
 
         m.addAttribute("principal", new Principal("Registradas hoy", String.valueOf(hoy), null, "/mesa", "file-plus"));
@@ -224,6 +234,20 @@ public class InicioController {
             m.addAttribute("puntosJson", "[]");
         }
         m.addAttribute("puntosTotal", pts.size());
+        m.addAttribute("sectoresJson", sectoresJson(u));
+    }
+
+    /** Poligonos de los sectores de la comisaria: el mini-mapa se ajusta a esa area. */
+    private String sectoresJson(SesionUsuario u) throws SQLException {
+        List<Map<String, Object>> geo = new ArrayList<>();
+        for (UiQueryRepository.SectorGeo g : uiq.sectoresGeoJson(u.rol(), u.oficialId())) {
+            geo.add(Map.of("id", g.id(), "nombre", g.nombre(), "geojson", g.geojson() == null ? "" : g.geojson()));
+        }
+        try {
+            return json.writeValueAsString(geo);
+        } catch (JsonProcessingException e) {
+            return "[]";
+        }
     }
 
     private static boolean esVirtual(String k) {

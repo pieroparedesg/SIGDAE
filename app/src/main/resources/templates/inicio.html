@@ -7,7 +7,7 @@
   <title>Inicio · SIGDAE</title>
   <link rel="icon" type="image/png" th:href="@{/img/emblema.png}">
   <link rel="stylesheet" th:href="@{/vendor/leaflet/leaflet.css}" th:if="${puntosJson != null}">
-  <link rel="stylesheet" th:href="@{/css/sigdae.css}">
+  <link rel="stylesheet" th:href="${assets.url('/css/sigdae.css')}">
 </head>
 <body th:attr="data-csrf=${session['sigdae.csrf']}, data-base=@{/mesa}, data-emblema=@{/img/emblema.png}">
 <a class="saltar" href="#main">Saltar al contenido</a>
@@ -30,7 +30,7 @@
       <!-- Comisario: mapa de la comisaría -->
       <th:block th:if="${rol == 'COMISARIO' and puntosJson != null}">
         <span class="mini-et"><svg class="i" style="width:14px;height:14px" aria-hidden="true"><use href="#i-map-pinned"/></svg>Denuncias por sector</span>
-        <div class="mini" id="mini-mapa" th:attr="data-puntos=${puntosJson}" role="region" aria-label="Mapa de la comisaría con las denuncias por sector"></div>
+        <div class="mini" id="mini-mapa" th:attr="data-puntos=${puntosJson}, data-sectores=${sectoresJson}" role="region" aria-label="Mapa de la comisaría con las denuncias por sector"></div>
         <a class="btn btn-s btn-ch mini-ir" th:href="@{/comisario}">Ver bandeja<svg class="i s16 flecha" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
       </th:block>
       <!-- Los demás roles: la cifra principal -->
@@ -40,6 +40,7 @@
         <span class="kpi-d" th:if="${principal.nota() != null}" th:text="${principal.nota()}">nota</span>
         <span class="kpi-d" th:if="${rol == 'MESA' and principalDelta != null}"><span class="delta" th:classappend="${principalDelta.clase()}"><svg class="i" style="width:13px;height:13px" aria-hidden="true"><use th:href="'#i-' + ${principalDelta.icono()}"/></svg><span th:text="${principalDelta.texto()}">+1</span></span><span th:text="${principalDelta.sufijo()}">frente a ayer</span></span>
         <svg class="spark" th:if="${rol == 'MESA' and spark != null}" viewBox="0 0 96 34" preserveAspectRatio="none" aria-hidden="true" focusable="false"><polygon th:attr="points=${spark.area()}" fill="#005643" opacity=".14"/><polyline th:attr="points=${spark.linea()}" fill="none" stroke="#005643" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle th:attr="cx=${spark.ux()}, cy=${spark.uy()}" r="3.5" fill="#005643" stroke="#fff" stroke-width="1.5"/></svg>
+        <span class="m-nota" th:if="${rol == 'MESA' and spark != null}" th:text="${serieNota}">Últimas 12 semanas</span>
         <div class="medidor grande" th:if="${rol == 'DETECTIVE' and carga != null}" th:classappend="${carga.activos() >= carga.limite()} ? 'lleno' : (${carga.activos() >= carga.limite() - 2} ? 'casi' : '')" aria-hidden="true"><i th:each="i : ${#numbers.sequence(0, carga.limite() - 1)}" th:classappend="${i < carga.activos()} ? 'on'"></i></div>
         <img th:if="${rol == 'MESA'}" class="lado-hz" th:src="@{/ilustraciones/horizonte_lima_claro.svg}" alt="" aria-hidden="true">
       </a>
@@ -103,7 +104,7 @@
       </section>
       <section class="caja" th:if="${puntosJson != null}">
         <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-map-pinned"/></svg>Denuncias de la comisaría</h2></div><small th:text="${puntosTotal} + ' más recientes'">más recientes</small></div>
-        <div class="mini" id="mini-mapa" style="position:relative;height:260px;border-radius:0 0 var(--r) var(--r)" th:attr="data-puntos=${puntosJson}" role="region" aria-label="Mapa de la comisaría con las denuncias por sector"></div>
+        <div class="mini" id="mini-mapa" style="position:relative;height:260px;border-radius:0 0 var(--r) var(--r)" th:attr="data-puntos=${puntosJson}, data-sectores=${sectoresJson}" role="region" aria-label="Mapa de la comisaría con las denuncias por sector"></div>
       </section>
     </div>
   </div>
@@ -144,7 +145,7 @@
 </div></main>
 </div>
 <script th:src="@{/vendor/leaflet/leaflet.js}" th:if="${puntosJson != null}"></script>
-<script th:src="@{/js/capas.js}" th:if="${rol == 'MESA'}"></script>
-<script th:src="@{/js/inicio-mapa.js}" th:if="${puntosJson != null}"></script>
+<script th:src="${assets.url('/js/capas.js')}" th:if="${rol == 'MESA'}"></script>
+<script th:src="${assets.url('/js/inicio-mapa.js')}" th:if="${puntosJson != null}"></script>
 </body>
 </html>

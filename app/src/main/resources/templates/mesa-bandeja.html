@@ -7,7 +7,7 @@
   <title>Denuncias · SIGDAE</title>
   <link rel="icon" type="image/png" th:href="@{/img/emblema.png}">
   <link rel="stylesheet" th:href="@{/vendor/leaflet/leaflet.css}">
-  <link rel="stylesheet" th:href="@{/css/sigdae.css}">
+  <link rel="stylesheet" th:href="${assets.url('/css/sigdae.css')}">
 </head>
 <body th:attr="data-ver=${ver}, data-csrf=${session['sigdae.csrf']}, data-base=@{/mesa}, data-emblema=@{/img/emblema.png}">
 <a class="saltar" href="#main">Saltar al contenido</a>
@@ -103,7 +103,7 @@
 </div></main>
 </div>
 <script th:src="@{/vendor/leaflet/leaflet.js}"></script>
-<script th:src="@{/js/capas.js}"></script>
-<script th:src="@{/js/mesa-bandeja.js}"></script>
+<script th:src="${assets.url('/js/capas.js')}"></script>
+<script th:src="${assets.url('/js/mesa-bandeja.js')}"></script>
 </body>
 </html>

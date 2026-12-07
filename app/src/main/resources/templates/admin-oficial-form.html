@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <title>SIGDAE · Oficial</title>
   <link rel="icon" type="image/png" th:href="@{/img/emblema.png}">
-  <link rel="stylesheet" th:href="@{/css/sigdae.css}">
+  <link rel="stylesheet" th:href="${assets.url('/css/sigdae.css')}">
 </head>
 <body th:attr="data-api=@{/admin/api}">
 <a class="saltar" href="#main">Saltar al contenido</a>
@@ -80,6 +80,6 @@
   </form>
 </div></main>
 </div>
-<script th:src="@{/js/admin.js}"></script>
+<script th:src="${assets.url('/js/admin.js')}"></script>
 </body>
 </html>
