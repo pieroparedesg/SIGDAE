@@ -26,6 +26,7 @@ import pe.edu.unmsm.sigdae.inbox.Etiquetas;
 import pe.edu.unmsm.sigdae.inbox.Evento;
 import pe.edu.unmsm.sigdae.inbox.SeguimientoRepository;
 import pe.edu.unmsm.sigdae.inbox.Solicitud;
+import pe.edu.unmsm.sigdae.inbox.UiQueryRepository;
 
 /**
  * Detalle de una denuncia (mesa y comisario) y acciones del comisario: validar, observar y asignar detective.
@@ -43,9 +44,11 @@ public class DenunciaController {
     private final AccionesRepository acciones;
     private final SeguimientoRepository seguimiento;
     private final Etiquetas etiquetas;
+    private final UiQueryRepository uiq;
 
     public DenunciaController(DetalleRepository detalles, AccionesRepository acciones,
-                              SeguimientoRepository seguimiento, Etiquetas etiquetas) {
+                              SeguimientoRepository seguimiento, Etiquetas etiquetas, UiQueryRepository uiq) {
+        this.uiq = uiq;
         this.detalles = detalles;
         this.acciones = acciones;
         this.seguimiento = seguimiento;
@@ -62,9 +65,48 @@ public class DenunciaController {
         }
     }
 
+    /** Modal de decision de la bandeja: validar u observar, asignar detective o resolver la solicitud pendiente. */
+    @GetMapping("/comisario/denuncia/{id}/decidir")
+    public String decidir(@PathVariable long id, HttpSession s, Model m, HttpServletResponse res) {
+        SesionUsuario u = sesion(s);
+        m.addAttribute("id", id);
+        try {
+            Optional<Detalle> d = detalles.alcance(u.rol(), u.oficialId(), id) == Alcance.PROPIA
+                    ? detalles.detalle(u.rol(), u.oficialId(), id) : Optional.empty();
+            if (d.isEmpty()) {
+                res.setStatus(HttpServletResponse.SC_NOT_FOUND);
+                m.addAttribute("noDisponible", true);
+                return "fragments/modal-comisario :: modal";
+            }
+            m.addAttribute("d", d.get());
+            Optional<Solicitud> pendiente = seguimiento.solicitudes(u.rol(), u.oficialId(), id).stream()
+                    .filter(Solicitud::pendiente).findFirst();
+            if (pendiente.isPresent()) {
+                m.addAttribute("modo", "SOLICITUD");
+                m.addAttribute("pendiente", pendiente.get());
+                if ("REFERRAL".equals(pendiente.get().tipo())) {
+                    m.addAttribute("fiscalias", seguimiento.fiscalias(u.rol()));
+                }
+            } else if ("REGISTERED".equals(d.get().estado())) {
+                m.addAttribute("modo", "REVISAR");
+            } else if ("VALIDATED_BY_STATION".equals(d.get().estado())) {
+                m.addAttribute("modo", "ASIGNAR");
+                m.addAttribute("detectives", detalles.detectives(u.rol(), u.oficialId()));
+            } else {
+                m.addAttribute("modo", "NADA");
+            }
+        } catch (SQLException e) {
+            log.warn("No se pudo abrir la decision de la denuncia {} (ORA-{})", id, String.format("%05d", e.getErrorCode()));
+            res.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            m.addAttribute("noDisponible", true);
+        }
+        return "fragments/modal-comisario :: modal";
+    }
+
     @PostMapping("/comisario/denuncia/{id}/validar")
-    public String validar(@PathVariable long id, HttpSession s, Model m, HttpServletResponse res, RedirectAttributes ra) {
-        return accion(id, s, m, res, ra, (u, d) -> {
+    public String validar(@PathVariable long id, @RequestParam(required = false) String volver, HttpSession s, Model m,
+                          HttpServletResponse res, RedirectAttributes ra) {
+        return accion(id, volver, s, m, res, ra, (u, d) -> {
             if (!"REGISTERED".equals(d.estado())) {
                 throw new AccionException("Solo se puede validar una denuncia en estado «Registrada».");
             }
@@ -74,11 +116,12 @@ public class DenunciaController {
     }
 
     @PostMapping("/comisario/denuncia/{id}/observar")
-    public String observar(@PathVariable long id, @RequestParam(defaultValue = "") String motivo, HttpSession s, Model m,
+    public String observar(@PathVariable long id, @RequestParam(defaultValue = "") String motivo,
+                           @RequestParam(required = false) String volver, HttpSession s, Model m,
                            HttpServletResponse res, RedirectAttributes ra) {
         String texto = motivo.trim();
         ra.addFlashAttribute("motivoPrevio", motivo);
-        return accion(id, s, m, res, ra, (u, d) -> {
+        return accion(id, volver, s, m, res, ra, (u, d) -> {
             if (!"REGISTERED".equals(d.estado())) {
                 throw new AccionException("Solo se puede observar una denuncia en estado «Registrada».");
             }
@@ -95,9 +138,10 @@ public class DenunciaController {
     }
 
     @PostMapping("/comisario/denuncia/{id}/asignar")
-    public String asignar(@PathVariable long id, @RequestParam(defaultValue = "0") long detectiveId, HttpSession s,
+    public String asignar(@PathVariable long id, @RequestParam(defaultValue = "0") long detectiveId,
+                          @RequestParam(required = false) String volver, HttpSession s,
                           Model m, HttpServletResponse res, RedirectAttributes ra) {
-        return accion(id, s, m, res, ra, (u, d) -> {
+        return accion(id, volver, s, m, res, ra, (u, d) -> {
             if (!"VALIDATED_BY_STATION".equals(d.estado())) {
                 throw new AccionException("Solo se puede asignar detective a una denuncia validada.");
             }
@@ -118,7 +162,7 @@ public class DenunciaController {
         String ejecutar(SesionUsuario u, Detalle d) throws SQLException, AccionException;
     }
 
-    private String accion(long id, HttpSession s, Model m, HttpServletResponse res, RedirectAttributes ra, Accion a) {
+    private String accion(long id, String volver, HttpSession s, Model m, HttpServletResponse res, RedirectAttributes ra, Accion a) {
         SesionUsuario u = sesion(s);
         try {
             Alcance alcance = detalles.alcance(u.rol(), u.oficialId(), id);
@@ -138,7 +182,7 @@ public class DenunciaController {
             log.warn("Fallo de base de datos en una accion sobre la denuncia (ORA-{})", String.format("%05d", e.getErrorCode()));
             ra.addFlashAttribute("error", MSG_BD);
         }
-        return "redirect:" + u.rol().ruta() + "/denuncia/" + id;
+        return "redirect:" + u.rol().ruta() + ("bandeja".equals(volver) ? "" : "/denuncia/" + id);
     }
 
     private String mostrar(SesionUsuario u, long id, Model m, HttpServletResponse res) throws SQLException {
@@ -154,6 +198,10 @@ public class DenunciaController {
         m.addAttribute("u", u);
         m.addAttribute("base", u.rol().ruta());
         m.addAttribute("d", d.get());
+        // Una denuncia corregida por la mesa deja de contar como observada (definicion del script 37).
+        boolean observada = d.get().observada() && uiq.buscar(u.rol(), u.oficialId(), null, String.valueOf(id), null, 1, 10)
+                .filas().stream().anyMatch(f -> f.id() == id && f.observada());
+        m.addAttribute("observada", observada);
         m.addAttribute("lineaTiempo", etiquetas.lineaTiempo(cronologia));
         // Las solicitudes del detective son del comisario: la mesa no tiene permiso sobre pkg_case_followup ni las necesita.
         if (u.rol() == Rol.COMISARIO) {
@@ -167,7 +215,7 @@ public class DenunciaController {
                 }
             }
         }
-        if (d.get().observada() && !cronologia.isEmpty()) {
+        if (observada && !cronologia.isEmpty()) {
             m.addAttribute("observacion", cronologia.get(cronologia.size() - 1));
         }
         if (u.rol() == Rol.COMISARIO && "VALIDATED_BY_STATION".equals(d.get().estado())) {

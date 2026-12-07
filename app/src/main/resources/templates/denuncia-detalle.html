@@ -27,7 +27,7 @@
     <h1 th:text="'Denuncia ' + ${d.id()} + '-' + ${d.anio()}">Denuncia</h1>
     <p>
       <span class="est" th:with="es=${@etiquetas.estado(d.estado())}" th:style="'--c:' + ${es.color()}"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${es.icono()}"/></svg><span th:text="${es.texto()}">Estado</span></span>
-      <span class="est" th:if="${d.observada()}" style="--c:#B91C1C;margin-left:10px"><svg class="i" aria-hidden="true"><use href="#i-circle-alert"/></svg><span>Observada</span></span>
+      <span class="est" th:if="${observada != null ? observada : d.observada()}" style="--c:#B91C1C;margin-left:10px"><svg class="i" aria-hidden="true"><use href="#i-circle-alert"/></svg><span>Observada</span></span>
     </p>
   </div></div>
 

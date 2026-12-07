@@ -1,5 +1,5 @@
 /* SIGDAE · cajón lateral y modales (solo presentación). El contenido llega ya armado del servidor (fragmentos
-   /mesa/denuncia/{id}/cajon y /corregir); este archivo no contiene datos. Los formularios envían por POST con CSRF. */
+   {mesa|comisario}/denuncia/{id}/cajon, /corregir (mesa) y /decidir (comisario)); este archivo no contiene datos. Los formularios envían por POST con CSRF. */
 (function () {
   'use strict';
   const $ = (s, r = document) => r.querySelector(s);
@@ -24,20 +24,21 @@
     body.insertAdjacentHTML('beforeend', `<div class="modal-f"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt">${html.replace('<h2', '<h2 id="mt"')}</div></div>`);
     const m = $('.modal-f');
     m.addEventListener('click', e => { if (e.target.classList.contains('modal-f') || e.target.closest('[data-cerrar]')) cerrarCapa(); });
-    const f = $('.modal form', m);
-    if (f) f.addEventListener('submit', e => {
-      const campo = $('#c-ca', f), t = $('textarea', f);
+    $$('.modal form', m).forEach(f => f.addEventListener('submit', e => {
+      const t = $('textarea', f), campo = t && t.closest('.campo');
       if (t && t.value.trim().length < 5) { e.preventDefault(); campo.classList.remove('mal'); void campo.offsetWidth; campo.classList.add('mal'); t.focus(); return; }
       const b = $('button[type=submit]', f); b.disabled = true; b.textContent = 'Enviando…';
-    });
+    }));
     setTimeout(() => { const x = $('.modal input:not([type=hidden]):not(.sr),textarea,select', m) || $('.modal [data-cerrar]', m); x && x.focus(); }, 30);
   }
-  async function abrirCorregir(id, el) {
+  async function abrirFormulario(id, cual, el) {
     try {
-      const r = await fetch(`${base}/denuncia/${id}/corregir`, { credentials: 'same-origin', headers: { Accept: 'text/html' } });
+      const r = await fetch(`${base}/denuncia/${id}/${cual}`, { credentials: 'same-origin', headers: { Accept: 'text/html' } });
       modal(await r.text(), el);
     } catch (e) { window.SIGDAE && window.SIGDAE.toast('No se pudo abrir el formulario', 'Compruebe su conexión e intente de nuevo.', true); }
   }
+  const abrirCorregir = (id, el) => abrirFormulario(id, 'corregir', el);
+  const abrirDecidir = (id, el) => abrirFormulario(id, 'decidir', el);
 
   /* ---------- cajón de detalle ---------- */
   async function abrirCajon(id, el) {
@@ -61,6 +62,11 @@
         if (meta.dataset.corregible === 'true') {
           $('.cajon').insertAdjacentHTML('beforeend', `<div class="cj-f"><button type="button" class="btn btn-p" id="cj-a">Corregir</button></div>`);
           $('#cj-a').addEventListener('click', e => abrirCorregir(id, e.currentTarget));
+        }
+        if (meta.dataset.decision) {
+          $('.cajon').insertAdjacentHTML('beforeend', `<div class="cj-f"><button type="button" class="btn btn-p" id="cj-d"></button></div>`);
+          $('#cj-d').textContent = meta.dataset.decision;
+          $('#cj-d').addEventListener('click', e => abrirDecidir(id, e.currentTarget));
         }
         iniciarMapa();
       }
@@ -94,7 +100,8 @@
   /* ---------- eventos ---------- */
   document.addEventListener('click', e => {
     const v = e.target.closest('[data-ver]'); if (v && v.dataset.ver && !v.closest('body > .cajon')) { e.preventDefault(); abrirCajon(+v.dataset.ver, v); return; }
-    const c = e.target.closest('[data-corregir]'); if (c) { e.preventDefault(); abrirCorregir(+c.dataset.corregir, c); }
+    const c = e.target.closest('[data-corregir]'); if (c) { e.preventDefault(); abrirCorregir(+c.dataset.corregir, c); return; }
+    const d = e.target.closest('[data-decidir]'); if (d) { e.preventDefault(); abrirDecidir(+d.dataset.decidir, d); }
   });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !$('.menu:not([hidden])') && ($('.modal-f') || $('.cajon'))) { e.preventDefault(); cerrarCapa(); return; }
@@ -108,5 +115,5 @@
   });
   const ver = parseInt(body.dataset.ver, 10);
   if (ver) abrirCajon(ver, null);
-  window.SIGDAE = Object.assign(window.SIGDAE || {}, { abrirCajon, abrirCorregir });
+  window.SIGDAE = Object.assign(window.SIGDAE || {}, { abrirCajon, abrirCorregir, abrirDecidir });
 })();

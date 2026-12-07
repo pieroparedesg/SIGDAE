@@ -123,7 +123,7 @@ public class MesaController {
         return "redirect:/mesa?ver=" + id;
     }
 
-    @GetMapping("/mesa/denuncia/{id}/cajon")
+    @GetMapping({"/mesa/denuncia/{id}/cajon", "/comisario/denuncia/{id}/cajon"})
     public String cajon(@PathVariable long id, HttpSession s, Model m, HttpServletResponse res) {
         SesionUsuario u = sesion(s);
         try {
@@ -147,6 +147,9 @@ public class MesaController {
             m.addAttribute("d", d.get());
             m.addAttribute("f", f.get());
             m.addAttribute("pasos", pasos(f.get(), d.get(), eventos, u));
+            if (u.rol() == pe.edu.unmsm.sigdae.auth.Rol.COMISARIO) {
+                m.addAttribute("decision", BandejaController.decision(f.get()));
+            }
             mapaDelCaso(u, f.get(), id, m);
         } catch (SQLException e) {
             log.warn("No se pudo cargar el cajon de la denuncia {} (ORA-{})", id, String.format("%05d", e.getErrorCode()));

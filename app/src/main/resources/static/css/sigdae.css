@@ -926,6 +926,7 @@ a.etapa{display:block;color:inherit;text-decoration:none}
 
 /* ---------- mesa: cajón, modal y bandeja ---------- */
 .form-modal{display:contents}
+.modal-b form>.btn{margin-top:10px}
 body.capa-abierta{overflow:hidden}
 a.etapa{text-decoration:none;color:inherit;display:block;position:relative}
 .cj-mapa .leaflet-container{width:100%;height:100%;background:#EEF3F1}

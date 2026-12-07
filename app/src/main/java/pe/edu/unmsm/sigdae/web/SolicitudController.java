@@ -38,9 +38,10 @@ public class SolicitudController {
 
     @PostMapping("/comisario/solicitud/{id}/aprobar")
     public String aprobar(@PathVariable long id, @RequestParam(defaultValue = "0") long denunciaId,
-                          @RequestParam(required = false) Long fiscaliaId, HttpSession s, Model m,
+                          @RequestParam(required = false) Long fiscaliaId,
+                          @RequestParam(required = false) String volver, HttpSession s, Model m,
                           HttpServletResponse res, RedirectAttributes ra) {
-        return decidir(id, denunciaId, s, m, res, ra, u -> {
+        return decidir(id, "bandeja".equals(volver) ? 0 : denunciaId, s, m, res, ra, u -> {
             acciones.aprobar(u.rol(), u.oficialId(), id, fiscaliaId);
             return fiscaliaId == null
                     ? "La solicitud N.° " + id + " fue aprobada: la denuncia quedó archivada."
@@ -50,11 +51,12 @@ public class SolicitudController {
 
     @PostMapping("/comisario/solicitud/{id}/rechazar")
     public String rechazar(@PathVariable long id, @RequestParam(defaultValue = "0") long denunciaId,
-                           @RequestParam(defaultValue = "") String motivo, HttpSession s, Model m,
+                           @RequestParam(defaultValue = "") String motivo,
+                           @RequestParam(required = false) String volver, HttpSession s, Model m,
                            HttpServletResponse res, RedirectAttributes ra) {
         String texto = motivo.trim();
         ra.addFlashAttribute("motivoRechazoPrevio", motivo);
-        return decidir(id, denunciaId, s, m, res, ra, u -> {
+        return decidir(id, "bandeja".equals(volver) ? 0 : denunciaId, s, m, res, ra, u -> {
             if (texto.length() < MOTIVO_MIN) {
                 throw new AccionException("Escriba el motivo del rechazo (mínimo " + MOTIVO_MIN + " caracteres).");
             }

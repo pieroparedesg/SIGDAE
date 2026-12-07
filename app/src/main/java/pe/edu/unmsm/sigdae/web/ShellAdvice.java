@@ -51,7 +51,7 @@ public class ShellAdvice {
     @ModelAttribute("shell")
     public Shell shell(HttpSession s, HttpServletRequest req) {
         String uri = req.getRequestURI();
-        if (uri.endsWith("/cajon") || uri.endsWith("/corregir")) {
+        if (uri.endsWith("/cajon") || uri.endsWith("/corregir") || uri.endsWith("/decidir")) {
             return Shell.VACIO;   // fragmentos pedidos por fetch: no llevan cabecera
         }
         if (!"GET".equals(req.getMethod())) {
@@ -87,7 +87,7 @@ public class ShellAdvice {
                     int solicitudes = seguimiento.pendientes(u.rol(), u.oficialId()).size();
                     if (porValidar > 0) {
                         avisos.add(new Aviso("inbox", plural(porValidar, "denuncia por validar", "denuncias por validar"),
-                                "Esperan su decisión", "/comisario?estado=REGISTERED", null));
+                                "Esperan su decisión", "/comisario?estado=WAITING_VALIDATION", null));
                     }
                     if (sinDetective > 0) {
                         avisos.add(new Aviso("user-round-search", plural(sinDetective, "denuncia sin detective", "denuncias sin detective"),
@@ -95,13 +95,13 @@ public class ShellAdvice {
                     }
                     if (solicitudes > 0) {
                         avisos.add(new Aviso("gavel", plural(solicitudes, "solicitud del detective", "solicitudes del detective"),
-                                "Esperan su decisión", "/comisario", null));
+                                "Esperan su decisión", "/comisario?estado=HAS_REQUEST", null));
                     }
                     contador = porValidar + sinDetective + solicitudes;
                     if (contador > 0) {
                         franja = new Franja("Requiere su atención: " + porValidar + " por validar, " + sinDetective
                                 + " sin detective y " + solicitudes + (solicitudes == 1 ? " solicitud" : " solicitudes")
-                                + " del detective por resolver.", "Ver pendientes", "/comisario/inicio");
+                                + " del detective por resolver.", "Ver pendientes", "/comisario");
                     }
                 }
                 default -> { }

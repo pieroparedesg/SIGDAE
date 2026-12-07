@@ -61,7 +61,7 @@ public class InicioController {
     /** Variacion con su flecha y su color: {@code clase} = bueno, malo o neutro; {@code sufijo} = «frente a ayer», «hoy»… */
     public record Delta(String texto, String clase, String icono, String sufijo) { }
 
-    /** Linea de la serie de 7 dias para la cifra principal (viewBox 96 x 34). */
+    /** Linea de la serie (12 semanas o 7 dias) para la cifra principal (viewBox 96 x 34). */
     public record Spark(String linea, String area, String ux, String uy) { }
 
     /** Una entrada del libro de ocurrencias de la comisaria. */
@@ -156,17 +156,7 @@ public class InicioController {
         int tramite = c.getOrDefault("IN_PROGRESS", 0);
         int total = c.entrySet().stream().filter(e -> !esVirtual(e.getKey())).mapToInt(Map.Entry::getValue).sum();
         UiQueryRepository.Movimientos mv = uiq.movimientos(u.rol(), u.oficialId());
-        // Serie de 12 semanas (script 39); si el script aun no esta ejecutado, se usan los 7 ultimos dias.
-        List<Integer> serie;
-        String serieNota = "Últimas 12 semanas";
-        try {
-            serie = uiq.registradasPorSemana(u.rol(), u.oficialId(), 12);
-        } catch (SQLException e) {
-            log.info("Serie semanal no disponible (ORA-{}); se usan los ultimos 7 dias", String.format("%05d", e.getErrorCode()));
-            serie = uiq.registradasPorDia(u.rol(), u.oficialId(), 7);
-            serieNota = "Últimos 7 días";
-        }
-        m.addAttribute("serieNota", serieNota);
+        List<Integer> serie = serie(u, m);
         int hoy = mv.registradasHoy();
 
         m.addAttribute("principal", new Principal("Registradas hoy", String.valueOf(hoy), null, "/mesa", "file-plus"));
@@ -213,15 +203,7 @@ public class InicioController {
         m.addAttribute("atencionNota", "Observadas primero");
 
         // Libro de ocurrencias (status_history de la comisaria; el folio es el id del registro).
-        List<Libro> libro = new ArrayList<>();
-        for (UiQueryRepository.EntradaLibro e : uiq.libro(u.rol(), u.oficialId(), 5)) {
-            libro.add(new Libro(String.format("%04d", e.folio() % 10000), accion(e.accion(), e.denunciaId()),
-                    corto(e.rango(), e.nombre(), e.apellido()),
-                    e.fecha().toLocalDate().equals(LocalDateTime.now(Relativo.LIMA).toLocalDate())
-                            ? e.fecha().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
-                            : e.fecha().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM"))));
-        }
-        m.addAttribute("libro", libro);
+        m.addAttribute("libro", libro(uiq.libro(u.rol(), u.oficialId(), 5)));
 
         // Mini-mapa: las denuncias de la comisaria (sin datos personales), agrupadas en el cliente.
         List<Map<String, Object>> pts = new ArrayList<>();
@@ -235,6 +217,32 @@ public class InicioController {
         }
         m.addAttribute("puntosTotal", pts.size());
         m.addAttribute("sectoresJson", sectoresJson(u));
+    }
+
+    /** Serie de 12 semanas (script 39); si el script aun no esta instalado, se usan los 7 ultimos dias. */
+    private List<Integer> serie(SesionUsuario u, Model m) throws SQLException {
+        try {
+            List<Integer> s = uiq.registradasPorSemana(u.rol(), u.oficialId(), 12);
+            m.addAttribute("serieNota", "Últimas 12 semanas");
+            return s;
+        } catch (SQLException e) {
+            log.info("Serie semanal no disponible (ORA-{}); se usan los ultimos 7 dias", String.format("%05d", e.getErrorCode()));
+            m.addAttribute("serieNota", "Últimos 7 días");
+            return uiq.registradasPorDia(u.rol(), u.oficialId(), 7);
+        }
+    }
+
+    /** Entradas del libro de ocurrencias listas para mostrar: hora si es de hoy, dia y mes si no. */
+    static List<Libro> libro(List<UiQueryRepository.EntradaLibro> entradas) {
+        List<Libro> r = new ArrayList<>();
+        for (UiQueryRepository.EntradaLibro e : entradas) {
+            r.add(new Libro(String.format("%04d", e.folio() % 10000), accion(e.accion(), e.denunciaId()),
+                    corto(e.rango(), e.nombre(), e.apellido()),
+                    e.fecha().toLocalDate().equals(LocalDateTime.now(Relativo.LIMA).toLocalDate())
+                            ? e.fecha().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+                            : e.fecha().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM"))));
+        }
+        return r;
     }
 
     /** Poligonos de los sectores de la comisaria: el mini-mapa se ajusta a esa area. */
@@ -320,28 +328,22 @@ public class InicioController {
 
     // ---- Comisario -------------------------------------------------------------------------------------------------
     private void comisario(SesionUsuario u, Model m, List<Trozo> resumen, List<Accion> acciones, List<Kpi> kpis) throws SQLException {
-        Map<String, Integer> c = bandeja.conteos(u.rol(), u.oficialId());
-        int obs = c.getOrDefault("OBSERVED", 0);
-        int porValidar = Math.max(0, c.getOrDefault("REGISTERED", 0) - obs);
+        // WAITING_VALIDATION = registradas sin las observadas (una corregida por la mesa vuelve a contar).
+        Map<String, Integer> c = uiq.conteos(u.rol(), u.oficialId());
+        int porValidar = c.getOrDefault("WAITING_VALIDATION", 0);
         int sinDetective = c.getOrDefault("VALIDATED_BY_STATION", 0);
         int activas = c.getOrDefault("UNDER_INVESTIGATION", 0) + c.getOrDefault("INTERVENTION_SCHEDULED", 0);
         List<SolicitudPendiente> pendientes = seguimiento.pendientes(u.rol(), u.oficialId());
 
-        // La más antigua por validar: última página de «Registrada» (más reciente primero), sin las observadas.
-        List<Fila> porValidarFilas = new ArrayList<>();
-        String masAntigua = null;
+        // Las mas antiguas por validar: ultima pagina de search_inbox (ordena de la mas reciente a la mas antigua).
+        List<UiQueryRepository.Fila> viejas = new ArrayList<>();
         if (porValidar > 0) {
-            var primera = bandeja.pagina(u.rol(), u.oficialId(), "REGISTERED", 1, TAMANO);
-            var ultima = primera.paginas() > 1 ? bandeja.pagina(u.rol(), u.oficialId(), "REGISTERED", primera.paginas(), TAMANO) : primera;
-            List<Denuncia> viejas = new ArrayList<>(ultima.filas().stream().filter(d -> !d.observada()).toList());
-            viejas.sort(Comparator.comparing(Denuncia::registrada));
-            if (!viejas.isEmpty()) {
-                masAntigua = relativo.hace(viejas.get(0).registrada()).replaceFirst("^hace ", "");
-                for (Denuncia d : viejas.subList(0, Math.min(3, viejas.size()))) {
-                    porValidarFilas.add(fila(d, "/comisario", "Revisar y validar", true));
-                }
-            }
+            int ultima = (porValidar + ATENCION - 1) / ATENCION;
+            viejas.addAll(uiq.buscar(u.rol(), u.oficialId(), "WAITING_VALIDATION", null, null, ultima, ATENCION).filas());
+            java.util.Collections.reverse(viejas);
         }
+        String masAntigua = viejas.isEmpty() ? null : relativo.hace(viejas.get(0).registrada()).replaceFirst("^hace ", "");
+
         resumen.add(new Trozo("Tiene ", false));
         resumen.add(new Trozo(porValidar + (porValidar == 1 ? " denuncia por validar" : " denuncias por validar"), true));
         resumen.add(new Trozo(masAntigua != null ? " (la más antigua espera " + masAntigua + "), " : ", ", false));
@@ -349,12 +351,16 @@ public class InicioController {
         resumen.add(new Trozo(" y ", false));
         resumen.add(new Trozo(pendientes.size() + (pendientes.size() == 1 ? " solicitud" : " solicitudes"), true));
         resumen.add(new Trozo(" del detective.", false));
-        acciones.add(new Accion("Atender pendientes", "/comisario?estado=REGISTERED", "inbox", true));
-        acciones.add(new Accion("Ver bandeja", "/comisario", "list", false));
+        acciones.add(new Accion("Atender pendientes", "/comisario", "inbox", true));
+        acciones.add(new Accion("Ver todas", "/comisario?estado=ALL", "list", false));
         m.addAttribute("principal", new Principal("Por validar", String.valueOf(porValidar),
-                masAntigua != null ? "La más antigua espera " + masAntigua : null, "/comisario?estado=REGISTERED", "badge-check"));
+                masAntigua != null ? "La más antigua espera " + masAntigua : null, "/comisario?estado=WAITING_VALIDATION", "badge-check"));
+        UiQueryRepository.Movimientos mv = uiq.movimientos(u.rol(), u.oficialId());
+        m.addAttribute("principalDelta", delta(mv.registradasHoy() + mv.corregidasHoy() - mv.observadasHoy() - mv.validadasHoy(),
+                true, false, "hoy"));
+        m.addAttribute("spark", spark(serie(u, m)));
         kpis.add(new Kpi("Sin detective", String.valueOf(sinDetective), null, null, "/comisario?estado=VALIDATED_BY_STATION"));
-        kpis.add(new Kpi("Solicitudes del detective", String.valueOf(pendientes.size()), null, null, "/comisario"));
+        kpis.add(new Kpi("Solicitudes del detective", String.valueOf(pendientes.size()), null, null, "/comisario?estado=HAS_REQUEST"));
         kpis.add(new Kpi("Activas en la comisaría", String.valueOf(activas), null, null, "/comisario?estado=UNDER_INVESTIGATION"));
 
         // Requieren su atención: solicitudes del detective, sin detective y por validar (las que más esperan).
@@ -366,19 +372,19 @@ public class InicioController {
             atencion.add(new Fila(p.denunciaId(), "", mo.texto(), mo.icono(), p.sector(), relativo.hace(p.solicitada()),
                     es.texto(), es.color(), es.icono(), false,
                     ("ARCHIVE".equals(p.tipo()) ? "Solicitud de archivo" : "Solicitud de derivación") + " · " + p.solicitante(),
-                    "Resolver solicitud", "/comisario/denuncia/" + p.denunciaId(), true));
+                    "Resolver solicitud", "/comisario?ver=" + p.denunciaId(), true));
         }
         if (atencion.size() < ATENCION && sinDetective > 0) {
-            for (Denuncia d : bandeja.pagina(u.rol(), u.oficialId(), "VALIDATED_BY_STATION", 1, ATENCION).filas()) {
-                if (atencion.size() < ATENCION) atencion.add(fila(d, "/comisario", "Asignar detective", true));
+            for (UiQueryRepository.Fila d : uiq.buscar(u.rol(), u.oficialId(), "VALIDATED_BY_STATION", null, null, 1, ATENCION).filas()) {
+                if (atencion.size() < ATENCION) atencion.add(filaComisario(d, "Asignar detective"));
             }
         }
-        for (Fila f : porValidarFilas) {
-            if (atencion.size() < ATENCION) atencion.add(f);
+        for (UiQueryRepository.Fila d : viejas) {
+            if (atencion.size() < ATENCION) atencion.add(filaComisario(d, "Revisar y validar"));
         }
         m.addAttribute("atencion", atencion);
         m.addAttribute("atencionTitulo", "Requieren su atención");
-        m.addAttribute("atencionNota", "Solicitudes primero, luego las que más esperan");
+        m.addAttribute("atencionNota", "Solicitudes primero, luego sin detective y por validar");
 
         // Derivadas a fiscalía (las 3 más recientes) y cuadro de detectives.
         List<Fila> fiscalia = new ArrayList<>();
@@ -393,6 +399,15 @@ public class InicioController {
         m.addAttribute("detectivesTotal", todos.size());
         m.addAttribute("detectives", todos.subList(0, Math.min(8, todos.size())));
         mapaComisaria(u, m);
+        m.addAttribute("sectoresJson", sectoresJson(u));
+    }
+
+    private Fila filaComisario(UiQueryRepository.Fila d, String boton) {
+        var mo = etiquetas.modalidad(d.modalidad());
+        var es = etiquetas.estado(d.estado());
+        return new Fila(d.id(), String.valueOf(d.anio()), mo.texto(), mo.icono(), textos.direccion(d.direccion()),
+                relativo.hace(d.registrada()), es.texto(), es.color(), es.icono(), false, null, boton,
+                "/comisario?ver=" + d.id(), true, d.prioridad());
     }
 
     // ---- Detective -------------------------------------------------------------------------------------------------
@@ -507,7 +522,7 @@ public class InicioController {
         var mo = etiquetas.modalidad(d.modalidad());
         var es = etiquetas.estado(d.estado());
         return new Fila(d.id(), String.valueOf(d.anio()), mo.texto(), mo.icono(), d.direccion(), relativo.hace(d.registrada()),
-                es.texto(), es.color(), es.icono(), d.observada(), null, boton, base + "/denuncia/" + d.id(), primario);
+                es.texto(), es.color(), es.icono(), d.observada(), null, boton, base + "?ver=" + d.id(), primario);
     }
 
     /** Un punto por sector de la comisaría, en su punto de referencia, con el total de denuncias del sector. */

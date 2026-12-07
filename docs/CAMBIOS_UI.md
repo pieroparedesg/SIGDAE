@@ -566,3 +566,17 @@ Cambio pedido por el usuario; sustituye la fidelidad 1:1 con el prototipo solo e
 - Retirados del código: `login-mapa.js`, `geo-lima.js`, `mapa.js` (solo los usaba el login).
 - **Pantalla de carga** (`carga.js` + CSS al final de `sigdae.css`, incluida en el login y en todas las páginas internas por `fragments/cabecera.html`): barra fina dorada/verde arriba y una píldora con el escudo y «Cargando…». Aparece al seguir un enlace del mismo sitio o al enviar un formulario **solo si la respuesta tarda más de ~160 ms** y, una vez visible, no se oculta antes de ~300 ms; se oculta sola en el regreso con «atrás» (bfcache), a los 12 s y ante descargas (`.csv`, `.pdf`, `/export…`, `download`, `data-sin-carga`). Nunca cancela ni retrasa el evento y no toca los campos, así que CSRF, sesión y POST no cambian; si el JS falla no aparece nada. Con movimiento reducido: barra fija, sin animación. Como cada página es un documento nuevo, el «mínimo de 300 ms» se cumple mientras el documento antiguo sigue vivo; no puede persistir entre documentos (decisión mía, anotada).
 - **Pruebas (Playwright, `herramientas/pruebas/login_test.mjs`):** sin panel/leyenda/horizonte; 5 botones; tarjeta centrada (x = 720 de 1440); a 390 px la tarjeta cabe y no hay desplazamiento horizontal; clic rellena sin enviar; movimiento reducido: luces fijas; credenciales malas: aviso; las 5 cuentas entran a su inicio y cada una recibe **403** en la ruta de otro rol; indicador visible durante un POST lento (a los ~500 ms, respuesta a los ~2400 ms) y el inicio de sesión sigue bien; sin indicador residual; sin errores de JS. Capturas: `capturas_login/antes_escritorio.jpg` y `despues_*.png`.
+
+---
+
+## I. Rol comisario — primera entrega (7-dic-2026)
+
+**Hecho (sin SQL nuevo: usa `pkg_ui_query` del script 37):**
+- **Por atender** (`/comisario`): pestañas Todo lo pendiente, Por validar, Sin detective, Solicitudes del detective, En investigación y Todas; buscador, modalidad, prioridad, detective, espera; botón de decisión por fila; cajón de detalle; cajas «Carga de detectives» y «Últimos movimientos».
+- **Modales** Revisar (validar u observar), Asignar y Resolver solicitud: mismos POST con CSRF que la página de detalle (`volver=bandeja` regresa a la bandeja).
+- **Inicio:** «Por validar» con variación del día y registradas por semana (script 39; sin él, 7 días), prioridad en la lista, polígonos de los sectores en el mapa.
+- **Observada:** inicio y detalle usan la definición del script 37 (una corregida deja de contar).
+
+**Probado sin base de datos:** renderizado con repositorios simulados (páginas, modales, redirecciones, 403 por rol y sin CSRF) y capturas. **Falta probar contra Oracle.**
+
+**Pendiente:** página «Detectives» con sus expedientes (necesita una función nueva) y «Actualizar» sin recargar.

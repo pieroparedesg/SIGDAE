@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Modal de decisión del comisario (capas.js lo inserta). Usa los mismos POST con CSRF que la página de detalle. -->
+<th:block th:fragment="modal">
+  <th:block th:if="${noDisponible == true or modo == 'NADA'}">
+    <div class="modal-h"><h2>Sin decisión pendiente</h2></div>
+    <div class="modal-b"><div class="aviso mal" role="alert"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="'La denuncia N.° ' + ${id} + ' no está disponible o no requiere una decisión suya.'">No disponible</span></div></div>
+    <div class="modal-p"><button type="button" class="btn btn-s" data-cerrar>Cerrar</button></div>
+  </th:block>
+
+  <th:block th:if="${modo == 'REVISAR'}">
+    <div class="modal-h">
+      <h2 th:text="'Revisar denuncia ' + ${d.id()} + '-' + ${d.anio()}">Revisar denuncia</h2>
+      <p th:text="${@etiquetas.modalidad(d.modalidad()).texto()} + ' · ' + ${@textos.direccion(d.direccion())} + ' · ' + ${d.sector()}">Resumen</p>
+    </div>
+    <div class="modal-b">
+      <p style="margin:0;color:var(--tx2)" th:text="${@textos.descripcion(d.descripcion())}">Descripción</p>
+      <dl class="dl">
+        <dt>Monto exigido</dt><dd class="num" th:text="${@etiquetas.monto(d.monto(), d.moneda())}">—</dd>
+        <dt>Registrada por</dt><dd th:text="${d.registradaPor()}">Oficial</dd>
+      </dl>
+      <form method="post" th:action="@{/comisario/denuncia/{id}/observar(id=${d.id()})}" id="f-observar" novalidate>
+        <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
+        <input type="hidden" name="volver" value="bandeja">
+        <div class="campo"><label for="md-motivo">Motivo (solo para observar)</label>
+          <textarea class="ctrl" id="md-motivo" name="motivo" maxlength="300" placeholder="Qué falta corregir o completar para que la denuncia proceda."></textarea>
+          <span class="er"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg>Escriba el motivo (mínimo 5 caracteres).</span></div>
+        <button type="submit" class="btn btn-s">Observar</button>
+      </form>
+    </div>
+    <form class="modal-p" method="post" th:action="@{/comisario/denuncia/{id}/validar(id=${d.id()})}">
+      <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
+      <input type="hidden" name="volver" value="bandeja">
+      <button type="button" class="btn btn-s" data-cerrar>Cancelar</button>
+      <button type="submit" class="btn btn-p">Validar denuncia</button>
+    </form>
+  </th:block>
+
+  <form th:if="${modo == 'ASIGNAR'}" method="post" th:action="@{/comisario/denuncia/{id}/asignar(id=${d.id()})}" class="form-modal">
+    <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
+    <input type="hidden" name="volver" value="bandeja">
+    <div class="modal-h">
+      <h2 th:text="'Asignar detective a la ' + ${d.id()} + '-' + ${d.anio()}">Asignar detective</h2>
+      <p>Cada detective puede llevar como máximo 10 casos activos.</p>
+    </div>
+    <div class="modal-b">
+      <div class="det-lista" role="radiogroup" aria-label="Detective">
+        <label class="opc" th:each="c : ${detectives}" th:classappend="${c.sinCupo()} ? 'sin-cupo'">
+          <input type="radio" name="detectiveId" th:value="${c.id()}" th:disabled="${c.sinCupo()}" required>
+          <span class="x2"><b th:text="${c.nombre()}">Nombre</b>
+            <small th:text="${@etiquetas.rango(c.rango())} + ' · ' + (${c.sinCupo()} ? 'Sin cupo' : ${c.libres()} + (${c.libres() == 1} ? ' cupo libre' : ' cupos libres'))">Rango</small></span>
+          <span class="medidor" th:classappend="${c.sinCupo()} ? 'lleno' : (${c.activos() >= c.limite() - 2} ? 'casi')" aria-hidden="true"><i th:each="j : ${#numbers.sequence(1, c.limite())}" th:classappend="${j <= c.activos()} ? 'on'"></i></span>
+          <span class="carga" th:text="${c.activos()} + '/' + ${c.limite()}">0/10</span>
+        </label>
+      </div>
+    </div>
+    <div class="modal-p"><button type="button" class="btn btn-s" data-cerrar>Cancelar</button><button type="submit" class="btn btn-p">Asignar detective</button></div>
+  </form>
+
+  <th:block th:if="${modo == 'SOLICITUD'}">
+    <div class="modal-h">
+      <h2 th:text="${@etiquetas.tipoSolicitud(pendiente.tipo())} + ' · ' + ${d.id()} + '-' + ${d.anio()}">Resolver solicitud</h2>
+      <p th:text="'Pedida por ' + ${pendiente.solicitante()} + ' · ' + ${#temporals.format(pendiente.solicitada(), 'dd/MM/yyyy HH:mm')}">Quién</p>
+    </div>
+    <div class="modal-b">
+      <p style="margin:0" th:text="${pendiente.motivo()}">Motivo del detective</p>
+      <form method="post" th:action="@{'/comisario/solicitud/' + ${pendiente.id()} + '/rechazar'}" novalidate>
+        <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
+        <input type="hidden" name="denunciaId" th:value="${d.id()}">
+        <input type="hidden" name="volver" value="bandeja">
+        <div class="campo"><label for="md-rechazo">Comentario (solo para devolver)</label>
+          <textarea class="ctrl" id="md-rechazo" name="motivo" maxlength="250" placeholder="Por qué no procede; el detective lo verá en el historial."></textarea>
+          <span class="er"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg>Escriba el motivo (mínimo 5 caracteres).</span></div>
+        <button type="submit" class="btn btn-s">Devolver al detective</button>
+      </form>
+    </div>
+    <form method="post" th:action="@{'/comisario/solicitud/' + ${pendiente.id()} + '/aprobar'}">
+      <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
+      <input type="hidden" name="denunciaId" th:value="${d.id()}">
+      <input type="hidden" name="volver" value="bandeja">
+      <div class="modal-b" th:if="${pendiente.tipo() == 'REFERRAL'}">
+        <div class="campo"><label for="md-fiscalia">Fiscalía de destino</label>
+          <select class="ctrl" id="md-fiscalia" name="fiscaliaId" required>
+            <option value="">Elija la fiscalía</option>
+            <option th:each="f : ${fiscalias}" th:value="${f.id()}" th:text="${f.texto()}"></option>
+          </select></div>
+      </div>
+      <div class="modal-p"><button type="button" class="btn btn-s" data-cerrar>Cancelar</button><button type="submit" class="btn btn-p" th:text="${pendiente.tipo() == 'ARCHIVE'} ? 'Aprobar archivo' : 'Aprobar derivación'">Aprobar</button></div>
+    </form>
+  </th:block>
+</th:block>
+
+</body>
+</html>

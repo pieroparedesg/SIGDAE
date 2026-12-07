@@ -14,7 +14,7 @@
   </div>
 
   <th:block th:if="${d != null}" th:with="mo=${@etiquetas.modalidad(f.modalidad())}, es=${@etiquetas.estado(f.estado())}">
-    <span hidden data-cajon th:attr="data-expediente=${d.id()} + '-' + ${d.anio()}, data-id=${d.id()}, data-corregible=${f.observada()}"></span>
+    <span hidden data-cajon th:attr="data-expediente=${d.id()} + '-' + ${d.anio()}, data-id=${d.id()}, data-corregible=${u.rol().name() == 'MESA' and f.observada()}, data-decision=${decision}"></span>
 
     <div class="cj-res">
       <span class="mod-ico" style="--mc:#005643"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${mo.icono()}"/></svg></span>
