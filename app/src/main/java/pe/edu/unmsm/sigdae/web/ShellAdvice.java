@@ -41,8 +41,11 @@ public class ShellAdvice {
     private final BandejaRepository bandeja;
     private final SeguimientoRepository seguimiento;
     private final UiQueryRepository uiq;
+    private final ColaComisario colaComisario;
 
-    public ShellAdvice(BandejaRepository bandeja, SeguimientoRepository seguimiento, UiQueryRepository uiq) {
+    public ShellAdvice(BandejaRepository bandeja, SeguimientoRepository seguimiento, UiQueryRepository uiq,
+                       ColaComisario colaComisario) {
+        this.colaComisario = colaComisario;
         this.bandeja = bandeja;
         this.seguimiento = seguimiento;
         this.uiq = uiq;
@@ -80,30 +83,19 @@ public class ShellAdvice {
                     }
                 }
                 case COMISARIO -> {
-                    Map<String, Integer> c = uiq.conteos(u.rol(), u.oficialId());
-                    // WAITING_VALIDATION = REGISTERED sin observar (las observadas esperan a la mesa).
-                    int porValidar = c.getOrDefault("WAITING_VALIDATION", 0);
-                    int sinDetective = c.getOrDefault("VALIDATED_BY_STATION", 0);
+                    // Sin franja: los pendientes viven en la campana. Con cero no se agrega nada.
+                    List<UiQueryRepository.Fila> cola = colaComisario.todas(u, "PENDING_ACTION");
                     int solicitudes = seguimiento.pendientes(u.rol(), u.oficialId()).size();
-                    if (porValidar > 0) {
-                        avisos.add(new Aviso("inbox", plural(porValidar, "denuncia por validar", "denuncias por validar"),
-                                "Esperan su decisión", "/comisario?estado=WAITING_VALIDATION", null));
-                    }
-                    if (sinDetective > 0) {
-                        avisos.add(new Aviso("user-round-search", plural(sinDetective, "denuncia sin detective", "denuncias sin detective"),
-                                "Validadas, falta asignar", "/comisario?estado=VALIDATED_BY_STATION", null));
-                    }
                     if (solicitudes > 0) {
-                        avisos.add(new Aviso("gavel", plural(solicitudes, "solicitud del detective", "solicitudes del detective"),
-                                "Esperan su decisión", "/comisario?estado=HAS_REQUEST", null));
+                        avisos.add(new Aviso("gavel", plural(solicitudes, "solicitud del detective por resolver",
+                                "solicitudes del detective por resolver"), "Esperan su decisión", "/comisario?estado=HAS_REQUEST", null));
                     }
-                    contador = porValidar + sinDetective + solicitudes;
-                    // La franja solo aparece cuando un detective espera respuesta; lo demás ya está en la campana.
-                    if (solicitudes > 0) {
-                        franja = new Franja("Requiere su atención: " + porValidar + " por validar, " + sinDetective
-                                + " sin detective y " + solicitudes + (solicitudes == 1 ? " solicitud" : " solicitudes")
-                                + " del detective por resolver.", "Ver pendientes", "/comisario");
-                    }
+                    porDenuncia(avisos, ColaComisario.sinDetective(cola), 3, "user-round-search", " sigue sin detective",
+                            "denuncia más sigue sin detective", "denuncias más siguen sin detective", "/comisario?estado=VALIDATED_BY_STATION");
+                    porDenuncia(avisos, ColaComisario.porValidar(cola).stream().filter(ColaComisario::masDe24h).toList(), 5,
+                            "clock-alert", " lleva más de 24 h sin validar", "denuncia más lleva más de 24 h sin validar",
+                            "denuncias más llevan más de 24 h sin validar", "/comisario?estado=WAITING_VALIDATION");
+                    contador = cola.size();
                 }
                 default -> { }
             }
@@ -112,6 +104,17 @@ public class ShellAdvice {
             // Solo el codigo ORA y el rol; la cabecera sigue funcionando sin avisos.
             log.warn("No se pudieron calcular los avisos de la cabecera del rol {} (ORA-{})", u.rol(), String.format("%05d", e.getErrorCode()));
             return Shell.VACIO;
+        }
+    }
+
+    /** Un aviso por denuncia (las que más esperan) y, si hay más, uno que resume el resto y abre la vista filtrada. */
+    private static void porDenuncia(List<Aviso> avisos, List<UiQueryRepository.Fila> filas, int maximo, String icono,
+                                    String frase, String restoUno, String restoVarios, String vista) {
+        for (UiQueryRepository.Fila f : filas.subList(0, Math.min(maximo, filas.size()))) {
+            avisos.add(new Aviso(icono, "La denuncia " + f.id() + frase, null, "/comisario/denuncia/" + f.id(), f.enEstadoDesde()));
+        }
+        if (filas.size() > maximo) {
+            avisos.add(new Aviso(icono, plural(filas.size() - maximo, restoUno, restoVarios), "Ver la lista", vista, null));
         }
     }
 

@@ -44,6 +44,7 @@ public class InicioController {
     private static final Logger log = LoggerFactory.getLogger(InicioController.class);
     static final String MSG_BD = "No se pudieron cargar algunos datos en este momento. Intente nuevamente o comuníquese con la Mesa de ayuda de TI (anexo 4120).";
     private static final int ATENCION = 5;
+    private static final int DERIVACIONES = 3;
     private static final int TAMANO = 25;
 
     /** Un trozo del resumen del día: el texto en negrita es el dato. */
@@ -82,6 +83,11 @@ public class InicioController {
     /** Una entrada del libro de ocurrencias de la comisaria. */
     public record Libro(String folio, String texto, String quien, String hora) { }
 
+    /** Un movimiento de la línea de tiempo: el número de la denuncia va como enlace entre «antes» y «despues». */
+    public record Movimiento(String hora, String antes, long denunciaId, String despues, String quien) { }
+
+    public record Dia(String titulo, List<Movimiento> movimientos) { }
+
     /** Cifra principal de la portada con su comparación, solo cuando los datos permiten calcularla. */
     public record Principal(String titulo, String valor, String nota, String href, String icono) { }
 
@@ -114,10 +120,13 @@ public class InicioController {
     private final UiQueryRepository uiq;
     private final Textos textos;
 
+    private final ColaComisario cola;
+
     public InicioController(BandejaRepository bandeja, SeguimientoRepository seguimiento, DetalleRepository detalles,
                             RegistroRepository registro, InicioRepository inicio, MapaRepository mapa,
                             AdminRepository admin, Etiquetas etiquetas, Relativo relativo, ObjectMapper json,
-                            UiQueryRepository uiq, Textos textos) {
+                            UiQueryRepository uiq, Textos textos, ColaComisario cola) {
+        this.cola = cola;
         this.uiq = uiq;
         this.textos = textos;
         this.bandeja = bandeja;
@@ -304,6 +313,29 @@ public class InicioController {
         return r;
     }
 
+    /**
+     * Línea de tiempo de «Por atender»: hoy y ayer; si no hubo movimientos en esos dos días, el último con actividad.
+     * Las entradas llegan de la más reciente a la más antigua.
+     */
+    static List<Dia> dias(List<UiQueryRepository.EntradaLibro> entradas, LocalDate hoy) {
+        Map<LocalDate, List<Movimiento>> porDia = new java.util.LinkedHashMap<>();
+        for (UiQueryRepository.EntradaLibro e : entradas) {
+            LocalDate dia = e.fecha().toLocalDate();
+            boolean reciente = !dia.isBefore(hoy.minusDays(1));
+            if (!reciente && !porDia.isEmpty() && !porDia.containsKey(dia)) break;
+            String texto = accion(e.accion(), e.denunciaId());
+            String id = String.valueOf(e.denunciaId());
+            int i = texto.lastIndexOf(id);
+            porDia.computeIfAbsent(dia, k -> new ArrayList<>()).add(new Movimiento(
+                    e.fecha().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")), texto.substring(0, i),
+                    e.denunciaId(), texto.substring(i + id.length()), corto(e.rango(), e.nombre(), e.apellido())));
+        }
+        var largo = java.time.format.DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", java.util.Locale.of("es", "PE"));
+        return porDia.entrySet().stream().map(x -> new Dia(
+                x.getKey().equals(hoy) ? "Hoy" : x.getKey().equals(hoy.minusDays(1)) ? "Ayer" : x.getKey().format(largo),
+                x.getValue())).toList();
+    }
+
     /** Poligonos de los sectores de la comisaria: el mini-mapa se ajusta a esa area. */
     private String sectoresJson(SesionUsuario u) throws SQLException {
         List<Map<String, Object>> geo = new ArrayList<>();
@@ -394,14 +426,10 @@ public class InicioController {
         int activas = c.getOrDefault("UNDER_INVESTIGATION", 0) + c.getOrDefault("INTERVENTION_SCHEDULED", 0);
         List<SolicitudPendiente> pendientes = seguimiento.pendientes(u.rol(), u.oficialId());
 
-        // Las mas antiguas por validar: ultima pagina de search_inbox (ordena de la mas reciente a la mas antigua).
-        List<UiQueryRepository.Fila> viejas = new ArrayList<>();
-        if (porValidar > 0) {
-            int ultima = (porValidar + ATENCION - 1) / ATENCION;
-            viejas.addAll(uiq.buscar(u.rol(), u.oficialId(), "WAITING_VALIDATION", null, null, ultima, ATENCION).filas());
-            java.util.Collections.reverse(viejas);
-        }
-        String masAntigua = viejas.isEmpty() ? null : relativo.hace(viejas.get(0).registrada()).replaceFirst("^hace ", "");
+        List<UiQueryRepository.Fila> pendiente = cola.todas(u, "PENDING_ACTION");
+        List<UiQueryRepository.Fila> esperando = ColaComisario.porValidar(pendiente);
+        long fueraDePlazo = esperando.stream().filter(ColaComisario::masDe24h).count();
+        String masAntigua = esperando.isEmpty() ? null : relativo.hace(esperando.get(0).enEstadoDesde()).replaceFirst("^hace ", "");
 
         resumen.addAll(pendientesComisario(porValidar, masAntigua, sinDetective, pendientes.size()));
         if (porValidar + sinDetective + pendientes.size() > 0) {
@@ -410,47 +438,51 @@ public class InicioController {
         } else {
             acciones.add(new Accion("Ver denuncias", "/comisario?estado=ALL", "inbox", true));
         }
-        m.addAttribute("principal", new Principal("Por validar", String.valueOf(porValidar),
-                masAntigua != null ? "La más antigua espera " + masAntigua : null, "/comisario?estado=WAITING_VALIDATION", "badge-check"));
+        String plazo = masAntigua == null ? null : "La más antigua espera " + masAntigua + " · "
+                + (fueraDePlazo == 0 ? "todas dentro del plazo de 24 h"
+                        : fueraDePlazo == 1 ? "1 pasó las 24 h" : fueraDePlazo + " pasaron las 24 h");
+        m.addAttribute("principal", new Principal("Por validar", String.valueOf(porValidar), plazo,
+                "/comisario?estado=WAITING_VALIDATION", "badge-check"));
         UiQueryRepository.Movimientos mv = uiq.movimientos(u.rol(), u.oficialId());
         m.addAttribute("principalDelta", delta(mv.registradasHoy() + mv.corregidasHoy() - mv.observadasHoy() - mv.validadasHoy(),
-                true, false, "hoy"));
+                true, false, "frente a ayer"));
         m.addAttribute("spark", spark(serie(u, m)));
         kpis.add(new Kpi("Sin detective", String.valueOf(sinDetective), null, null, "/comisario?estado=VALIDATED_BY_STATION"));
         kpis.add(new Kpi("Solicitudes del detective", String.valueOf(pendientes.size()), null, null, "/comisario?estado=HAS_REQUEST"));
         kpis.add(new Kpi("Activas en la comisaría", String.valueOf(activas), null, null, "/comisario?estado=UNDER_INVESTIGATION"));
 
-        // Requieren su atención: solicitudes del detective, sin detective y por validar (las que más esperan).
+        // Prioridad del día: lo pendiente por prioridad y, a igual prioridad, lo que más espera.
+        Map<Long, SolicitudPendiente> porCaso = new java.util.HashMap<>();
+        pendientes.forEach(p -> porCaso.putIfAbsent(p.denunciaId(), p));
         List<Fila> atencion = new ArrayList<>();
+        pendiente.stream()
+                .sorted(Comparator.<UiQueryRepository.Fila>comparingInt(d -> pesoPrioridad(d.prioridad()))
+                        .thenComparing(UiQueryRepository.Fila::enEstadoDesde))
+                .limit(ATENCION)
+                .forEach(d -> atencion.add(filaComisario(d, porCaso.get(d.id()))));
+        m.addAttribute("atencion", atencion);
+        m.addAttribute("atencionTitulo", "Prioridad del día");
+        m.addAttribute("atencionNota", "Por prioridad y tiempo de espera");
+
+        // Derivación a Fiscalía: primero las solicitudes que esperan su decisión; después las últimas derivadas.
+        List<Fila> fiscalia = new ArrayList<>();
         for (SolicitudPendiente p : pendientes) {
-            if (atencion.size() >= ATENCION) break;
+            if (!"REFERRAL".equals(p.tipo()) || fiscalia.size() >= DERIVACIONES) continue;
             var mo = etiquetas.modalidad(p.modalidad());
             var es = etiquetas.estado(p.estadoCaso());
-            atencion.add(new Fila(p.denunciaId(), "", mo.texto(), mo.icono(), p.sector(), relativo.hace(p.solicitada()),
-                    es.texto(), es.color(), es.icono(), false,
-                    ("ARCHIVE".equals(p.tipo()) ? "Solicitud de archivo" : "Solicitud de derivación") + " · " + p.solicitante(),
-                    "Resolver solicitud", "/comisario?ver=" + p.denunciaId(), true));
+            fiscalia.add(new Fila(p.denunciaId(), "", mo.texto(), mo.icono(), p.sector(), relativo.hace(p.solicitada()),
+                    es.texto(), es.color(), es.icono(), false, "Pide " + p.solicitante(), "Resolver",
+                    "/comisario?ver=" + p.denunciaId(), true));
         }
-        if (atencion.size() < ATENCION && sinDetective > 0) {
-            for (UiQueryRepository.Fila d : uiq.buscar(u.rol(), u.oficialId(), "VALIDATED_BY_STATION", null, null, 1, ATENCION).filas()) {
-                if (atencion.size() < ATENCION) atencion.add(filaComisario(d, "Asignar detective"));
+        m.addAttribute("porDerivar", fiscalia.size());
+        if (fiscalia.size() < DERIVACIONES) {
+            for (Denuncia d : bandeja.pagina(u.rol(), u.oficialId(), "REFERRED_TO_PROSECUTOR", 1, DERIVACIONES - fiscalia.size()).filas()) {
+                fiscalia.add(fila(d, "/comisario", "Ver", false));
             }
-        }
-        for (UiQueryRepository.Fila d : viejas) {
-            if (atencion.size() < ATENCION) atencion.add(filaComisario(d, "Revisar y validar"));
-        }
-        m.addAttribute("atencion", atencion);
-        m.addAttribute("atencionTitulo", "Requieren su atención");
-        m.addAttribute("atencionNota", "Solicitudes primero, luego sin detective y por validar");
-
-        // Derivadas a fiscalía (las 3 más recientes) y cuadro de detectives.
-        List<Fila> fiscalia = new ArrayList<>();
-        for (Denuncia d : bandeja.pagina(u.rol(), u.oficialId(), "REFERRED_TO_PROSECUTOR", 1, 3).filas()) {
-            fiscalia.add(fila(d, "/comisario", "Ver detalle", false));
         }
         m.addAttribute("fiscalia", fiscalia);
         m.addAttribute("fiscaliaTotal", c.getOrDefault("REFERRED_TO_PROSECUTOR", 0));
-        // Los más cargados primero; con muchos detectives se muestran 8 y se indica el total.
+        // Los más cargados primero; la lista completa está en la página Detectives.
         var todos = new ArrayList<>(detalles.detectives(u.rol(), u.oficialId()));
         todos.sort(Comparator.comparingInt(pe.edu.unmsm.sigdae.inbox.DetectiveCarga::activos).reversed());
         m.addAttribute("detectivesTotal", todos.size());
@@ -459,12 +491,23 @@ public class InicioController {
         m.addAttribute("sectoresJson", sectoresJson(u));
     }
 
-    private Fila filaComisario(UiQueryRepository.Fila d, String boton) {
+    private Fila filaComisario(UiQueryRepository.Fila d, SolicitudPendiente p) {
         var mo = etiquetas.modalidad(d.modalidad());
         var es = etiquetas.estado(d.estado());
+        String nota = p == null ? null
+                : ("ARCHIVE".equals(p.tipo()) ? "Solicitud de archivo" : "Solicitud de derivación") + " · " + p.solicitante();
         return new Fila(d.id(), String.valueOf(d.anio()), mo.texto(), mo.icono(), textos.direccion(d.direccion()),
-                relativo.hace(d.registrada()), es.texto(), es.color(), es.icono(), false, null, boton,
-                "/comisario?ver=" + d.id(), true, d.prioridad());
+                "espera " + relativo.hace(d.enEstadoDesde()).replaceFirst("^hace ", ""), es.texto(), es.color(), es.icono(),
+                false, nota, BandejaController.decision(d), "/comisario?ver=" + d.id(), true, d.prioridad());
+    }
+
+    private static int pesoPrioridad(String p) {
+        return switch (p == null ? "" : p) {
+            case "HIGH" -> 0;
+            case "MEDIUM" -> 1;
+            case "LOW" -> 2;
+            default -> 3;
+        };
     }
 
     // ---- Detective -------------------------------------------------------------------------------------------------

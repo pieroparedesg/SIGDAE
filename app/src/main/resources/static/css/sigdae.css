@@ -1166,3 +1166,69 @@ td>.mod-ico{display:inline-grid;vertical-align:middle;margin-right:8px}
 .yo-salir{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;margin:0;padding:12px 16px;border:0;border-radius:0 0 var(--r) var(--r);background:transparent;color:inherit;font:inherit;font-size:13.5px;text-align:left;cursor:pointer;transition:background-color var(--t-rapido)}
 .yo-salir:hover{background:var(--v50);color:var(--v800)}
 @media (max-width:900px){.yo-dato .solo-chico{display:block}}
+
+/* ---------- comisario: dos columnas parejas en el Inicio ---------- */
+.comp-com{align-items:stretch}
+.comp-com>.pila>.derivacion{flex:1 0 auto}
+.prio-dia{display:flex;flex-direction:column}
+.prio-dia>.lista-p{flex:1;display:flex;flex-direction:column}
+.prio-dia>.lista-p>li{flex:1}
+.prio-dia>.vacio{margin:auto}
+.ilu-der.mini-ilu{height:auto;aspect-ratio:auto;display:flex;justify-content:center}
+.mini-ilu img{width:auto;height:132px;aspect-ratio:1200/475;object-fit:cover;object-position:50% 100%}
+.der-nota{display:flex;align-items:center;gap:8px;margin:0;padding:12px 20px;border-bottom:1px solid var(--ln2);font-size:13px;color:var(--tx2)}
+.der-nota svg{color:var(--v);flex:0 0 auto}
+.derivacion>.der-nota:last-child{border-bottom:0}
+
+/* ---------- detectives: persona, barra de carga y cupo ---------- */
+.quien{display:flex;align-items:center;gap:12px;min-width:0}
+.quien>span:last-child{display:flex;flex-direction:column;min-width:0}
+.quien b{font-weight:600;line-height:1.3}
+.quien small{font-size:12px;color:var(--tx3)}
+.d-carga{display:flex;align-items:center;gap:10px}
+.d-barra{flex:1;min-width:90px;height:8px;border-radius:999px;background:#E2E8E5;overflow:hidden}
+.d-barra i{display:block;height:100%;border-radius:999px;background:var(--v)}
+.d-barra.casi i{background:var(--amb)}
+.d-barra.lleno i{background:var(--rojo)}
+.cupo{font-size:12.5px;font-weight:600;color:var(--v700);white-space:nowrap}
+.cupo.casi{color:var(--amb-tx)}
+.cupo.lleno{color:var(--rojo)}
+.det-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.det-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:16px 20px}
+.det{display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:14px;border:1px solid var(--ln);border-radius:var(--r-sm);background:var(--sup)}
+.det .d-barra{min-width:0}
+.det .quien{min-height:56px;align-items:flex-start}
+.t-det td{vertical-align:middle}
+.t-det .d-carga{max-width:230px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:220px}
+.chip-c{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--v800);text-decoration:none;border:1px solid var(--v300);border-radius:999px;padding:2px 9px;background:var(--v50);white-space:nowrap}
+.chip-c:hover{background:var(--v100)}
+.inds>div.ind{cursor:default}
+
+/* ---------- por atender: espera y línea de tiempo ---------- */
+.t-com th,.t-com td{padding-left:10px;padding-right:10px}
+.t-com .td-mod{min-width:150px}
+.t-com td.c-res,.t-com th.c-res{padding-left:2px;padding-right:2px}
+.espera{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.espera svg{width:14px;height:14px}
+.espera.tarde{color:var(--rojo);font-weight:600}
+.lt-dia{margin:0;padding:10px 20px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--tx2);background:var(--sup2);border-bottom:1px solid var(--ln2)}
+.lt{list-style:none;margin:0;padding:0}
+.lt li{display:grid;grid-template-columns:48px 12px minmax(0,1fr) auto;gap:14px;align-items:center;min-height:44px;padding:0 20px;font-size:13.5px;border-bottom:1px solid var(--ln2)}
+.lt li:hover{background:var(--sup2)}
+.lt time{font-size:12.5px;color:var(--tx3);font-variant-numeric:tabular-nums}
+.lt-p{position:relative;align-self:stretch}
+.lt-p::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--v100)}
+.lt-p::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--sup);border:2px solid var(--v);box-sizing:border-box}
+.lt li:first-child .lt-p::before{top:50%}
+.lt li:last-child .lt-p::before{bottom:50%}
+.lt li:only-child .lt-p::before{display:none}
+.lt a{font-weight:700;color:var(--v800)}
+.lt-q{font-size:12.5px;color:var(--tx2);white-space:nowrap}
+.caja>.lt:last-child li:last-child{border-bottom:0}
+@media (max-width:1100px){.det-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.det-g{grid-template-columns:minmax(0,1fr);padding:12px}.lt li{grid-template-columns:44px 12px minmax(0,1fr);padding:6px 14px}.lt-q{grid-column:3}}
+/* seis filtros en una fila: el título puede ocupar dos líneas en vez de cortarse */
+.inds.filtro:has(>:nth-child(6)) .ind-t{white-space:normal;line-height:1.25}
+/* diez filas por página: se ven todas sin desplazamiento propio */
+.tw:has(>.t-det){max-height:none}

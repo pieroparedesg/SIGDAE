@@ -657,3 +657,13 @@ Solo interfaz. Una sola base (`.pop`, posición en `shell.js`): borde derecho al
 ## P. La observación de la 31803 se repara solo al mostrar
 
 Decisión del usuario: la base no se toca (RN14). `inbox/TextoReparador` actúa solo si el texto trae U+FFFD y solo corrige una palabra con una única coincidencia en un diccionario cerrado. Los repositorios de `inbox` lo aplican al leer observaciones, motivos y notas de solicitudes, detalle de avisos, descripción y dirección. Prueba: `TextoReparadorTest`. Con esto la 31803 puede salir en capturas.
+
+## Q. Rediseño del comisario (Inicio, Por atender, Detectives)
+
+Solo interfaz: sin scripts, sin consultas nuevas.
+
+- Sin franja amarilla para el comisario. La campana avisa por denuncia (sin detective; más de 24 h sin validar), resume el resto y cuenta las solicitudes pendientes. `web/ColaComisario` lee `search_inbox` (máximo 100 filas por llamada) y es la fuente común de la campana, el Inicio y «Por atender».
+- Navegación: Inicio, Por atender y Detectives (`/comisario/detectives`).
+- Detectives usa `list_detectives` (entrega los 27): búsqueda, orden y páginas en la aplicación. No existe el dato «unidad» (`officer` no lo tiene): se distinguen por CIP. Los chips confirman el id con `get_detail`, porque la bandeja solo trae el nombre.
+- Hallazgo en los datos demo: la mayoría de casos en investigación de la comisaría 1 los tienen oficiales que no figuran en su lista de detectives, con nombres iguales a otros que sí figuran.
+- Inicio: «Prioridad del día», «Derivación a Fiscalía» compacta y cuadro de detectives. Por atender: columnas de la mesa, espera en rojo desde 24 h y línea de tiempo «Movimientos» (hasta 15).

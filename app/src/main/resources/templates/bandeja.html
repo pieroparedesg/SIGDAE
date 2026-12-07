@@ -26,6 +26,7 @@
     <a class="ind" role="tab" th:each="e : ${pestanas}" th:with="ind=${@etiquetas.indicador(e.clave())}" th:classappend="'t-' + ${ind.tono()}" th:attr="aria-selected=${e.activa()}"
        th:href="@{/comisario(estado=${e.clave() == 'PENDING_ACTION' ? null : e.clave()}, q=${q == '' ? null : q}, modalidad=${modalidadSel})}">
       <th:block th:replace="~{fragments/indicador :: cuerpo(${ind}, ${e.texto()}, ${e.total()})}"></th:block>
+      <span class="ind-c" th:if="${e.clave() == 'WAITING_VALIDATION' and retrasadas != null and retrasadas > 0}" th:title="${retrasadas + ' esperan hace más de 24 h'}"><span class="tag"><svg class="i" style="width:12px;height:12px" aria-hidden="true"><use href="#i-clock-alert"/></svg>+24 h</span></span>
     </a>
   </div>
 
@@ -47,13 +48,15 @@
       <span class="cnt" id="cnt" th:text="${#numbers.formatInteger(pag.total(), 1, 'COMMA')} + (${pag.total() == 1} ? ' denuncia' : ' denuncias')">0 denuncias</span>
     </form>
 
-    <div class="tw" th:if="${!pag.filas().isEmpty()}"><table>
-      <thead><tr><th>N.°</th><th>Modalidad</th><th>Lugar</th><th>Prioridad</th><th>Estado</th><th>Detective</th><th>Espera</th><th class="c-acc"><span class="sr">Acción</span></th></tr></thead>
+    <div class="tw" th:if="${!pag.filas().isEmpty()}"><table class="t-com">
+      <thead><tr><th>N.°</th><th>Modalidad</th><th class="c-res"><span title="Reserva de identidad"><svg class="i s16" aria-hidden="true"><use href="#i-shield-check"/></svg></span><span class="sr">Reserva de identidad</span></th><th>Lugar</th><th>Sector</th><th>Prioridad</th><th>Estado</th><th>Detective</th><th>Espera</th><th class="c-acc"><span class="sr">Acción</span></th></tr></thead>
       <tbody>
         <tr th:each="d : ${pag.filas()}" th:with="mo=${@etiquetas.modalidad(d.modalidad())}, es=${@etiquetas.estado(d.estado())}, dec=${T(pe.edu.unmsm.sigdae.web.BandejaController).decision(d)}">
           <td><button type="button" class="nro" th:attr="data-ver=${d.id()}, aria-label='Ver expediente ' + ${d.id()} + '-' + ${d.anio()}"><span class="exp"><small>Exp.</small><span th:text="${d.id()} + '-' + ${d.anio()}">1-2026</span></span></button></td>
           <td><span class="td-mod"><th:block th:replace="~{fragments/modalidad :: ico(${mo.icono()}, true)}"></th:block><span th:text="${mo.texto()}">Modalidad</span></span></td>
-          <td><span th:text="${@textos.direccion(d.direccion())}">Dirección</span><span class="s" style="display:block" th:text="${d.sector()}">Sector</span></td>
+          <td class="c-res"><span class="candado" title="Identidad reservada" th:if="${d.denunciante() == 'PROTECTED'}"><svg class="i s16" aria-hidden="true"><use href="#i-shield-check"/></svg><span class="sr">Identidad reservada</span></span></td>
+          <td th:text="${@textos.direccion(d.direccion())}">Dirección</td>
+          <td class="num" th:text="${d.sector()}">Sector</td>
           <td>
             <span class="prio alta" th:if="${d.prioridad() == 'HIGH'}"><svg class="i" aria-hidden="true"><use href="#i-octagon-alert"/></svg>Alta</span>
             <span class="prio media" th:if="${d.prioridad() == 'MEDIUM'}"><svg class="i" aria-hidden="true"><use href="#i-triangle-alert"/></svg>Media</span>
@@ -63,10 +66,12 @@
           <td>
             <span class="est" th:style="'--c:' + ${es.color()}"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${es.icono()}"/></svg><span th:text="${es.texto()}">Estado</span></span>
             <span class="est" th:if="${d.observada()}" style="--c:#B91C1C;margin-left:8px"><svg class="i" aria-hidden="true"><use href="#i-circle-alert"/></svg><span>Observada</span></span>
-            <span class="s" th:if="${d.solicitudPendiente() != null}" style="display:block;margin-top:4px" th:text="${@etiquetas.tipoSolicitud(d.solicitudPendiente())}">Solicitud</span>
+            <span class="s" th:if="${d.solicitudPendiente() != null}" style="display:block;margin-top:4px" th:text="'Solicitud: ' + (${d.solicitudPendiente() == 'ARCHIVE'} ? 'archivar' : 'derivar')">Solicitud: archivar</span>
           </td>
           <td th:text="${d.detective() != null} ? ${d.detective()} : 'Sin asignar'">Sin asignar</td>
-          <td class="num" th:text="${@relativo.hace(d.enEstadoDesde()).replaceFirst('^hace ', '')}" th:title="${'En este estado desde el ' + #temporals.format(d.enEstadoDesde(), 'dd/MM/yyyy HH:mm')}">2 h</td>
+          <td class="num" th:with="tarde=${dec != null and T(pe.edu.unmsm.sigdae.web.ColaComisario).masDe24h(d)}" th:title="${'En este estado desde el ' + #temporals.format(d.enEstadoDesde(), 'dd/MM/yyyy HH:mm')}">
+            <span class="espera" th:classappend="${tarde} ? 'tarde'"><svg class="i" th:if="${tarde}" aria-hidden="true"><use href="#i-clock-alert"/></svg><span th:text="${@relativo.hace(d.enEstadoDesde()).replaceFirst('^hace ', '')}">2 h</span><span class="sr" th:if="${tarde}">, más de 24 horas</span></span>
+          </td>
           <td class="c-acc">
             <button type="button" class="btn btn-p btn-ch" th:if="${dec != null}" th:attr="data-decidir=${d.id()}" th:text="${dec}">Revisar</button>
             <button type="button" class="btn btn-s btn-ch" th:if="${dec == null}" th:attr="data-ver=${d.id()}">Ver detalle</button>
@@ -93,26 +98,20 @@
     </div>
   </section>
 
-  <div class="comp comp-com" th:if="${libro != null}">
-    <section class="caja">
-      <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>Carga de detectives</h2></div><small th:text="${detectivesTotal > detectives.size()} ? 'Los ' + ${detectives.size()} + ' más cargados de ' + ${detectivesTotal} : 'Casos activos'">Casos activos</small></div>
-      <ul class="lista-p" th:if="${!detectives.isEmpty()}">
-        <li th:each="c : ${detectives}">
-          <span class="mod-ico" style="--mc:#005643"><svg class="i" aria-hidden="true"><use href="#i-user-round-search"/></svg></span>
-          <div class="t"><b th:text="${c.nombre()}">Nombre</b><small th:text="${c.sinCupo()} ? 'Sin cupo' : ${c.libres()} + (${c.libres() == 1} ? ' cupo libre' : ' cupos libres')">cupos</small></div>
-          <span class="num" th:text="${c.activos()} + '/' + ${c.limite()}">0/10</span>
+  <section class="caja" th:if="${dias != null}">
+    <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-notebook-pen"/></svg>Movimientos</h2></div><small th:text="${sinMovimientosHoy and !dias.isEmpty()} ? 'Hoy no hay movimientos · último día con actividad' : 'Libro de ocurrencias de la comisaría'">Libro de ocurrencias</small></div>
+    <th:block th:each="dia : ${dias}">
+      <h3 class="lt-dia" th:text="${dia.titulo()}">Hoy</h3>
+      <ol class="lt">
+        <li th:each="v : ${dia.movimientos()}">
+          <time th:text="${v.hora()}">21:40</time><span class="lt-p" aria-hidden="true"></span>
+          <span class="lt-t"><th:block th:text="${v.antes()}">Validó la denuncia </th:block><a th:href="@{/comisario/denuncia/{id}(id=${v.denunciaId()})}" th:text="${v.denunciaId()}">1</a><th:block th:text="${v.despues()}"></th:block></span>
+          <span class="lt-q" th:text="${v.quien()}">Cmdte. R. Herrera</span>
         </li>
-      </ul>
-      <div class="vacio" th:if="${detectives.isEmpty()}"><b>Sin detectives</b><p>No hay detectives registrados en esta comisaría.</p></div>
-    </section>
-    <section class="caja">
-      <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-notebook-pen"/></svg>Últimos movimientos</h2></div><small>Libro de ocurrencias de la comisaría</small></div>
-      <ul class="libro" th:if="${!libro.isEmpty()}">
-        <li th:each="l : ${libro}"><span class="folio" th:text="'Folio ' + ${l.folio()}">Folio 0001</span><div><span th:text="${l.texto()}">Movimiento</span><small th:text="${l.quien()}">Quién</small></div><time th:text="${l.hora()}">21:40</time></li>
-      </ul>
-      <div class="vacio" th:if="${libro.isEmpty()}"><b>Sin movimientos</b><p>Todavía no hay ocurrencias registradas.</p></div>
-    </section>
-  </div>
+      </ol>
+    </th:block>
+    <div class="vacio" th:if="${dias.isEmpty()}"><b>Sin movimientos</b><p>Todavía no hay ocurrencias registradas.</p></div>
+  </section>
 </div></main>
 <th:block th:replace="~{fragments/pie :: pie}"></th:block>
 </div>

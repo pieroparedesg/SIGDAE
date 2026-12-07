@@ -70,7 +70,7 @@
       <a class="m-enlace" th:href="@{${principal.href()}}">
         <span class="m-t"><svg class="i s16" aria-hidden="true"><use th:href="'#i-' + ${principal.icono()}"/></svg><span th:text="${principal.titulo()}">Título</span></span>
         <span class="m-fila"><b class="m-v" th:text="${principal.valor()}">0</b>
-          <span class="dif" th:if="${principalDelta != null}" th:classappend="${principalDelta.icono() == 'arrow-up-right'} ? 'sube' : (${principalDelta.icono() == 'arrow-down-right'} ? 'baja' : 'igual')"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${principalDelta.icono()}"/></svg><span th:text="${principalDelta.texto() == '0'} ? 'Sin cambios hoy' : ${principalDelta.texto() + ' ' + principalDelta.sufijo()}">+1 frente a ayer</span></span></span>
+          <span class="dif" th:if="${principalDelta != null}" th:classappend="${principalDelta.icono() == 'arrow-up-right'} ? 'sube' : (${principalDelta.icono() == 'arrow-down-right'} ? 'baja' : 'igual')"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${principalDelta.icono()}"/></svg><span th:text="${principalDelta.texto() == '0'} ? 'Igual que ayer' : ${principalDelta.texto() + ' ' + principalDelta.sufijo()}">+1 frente a ayer</span></span></span>
         <span class="kpi-d" th:if="${principal.nota() != null}" th:text="${principal.nota()}">nota</span>
       </a>
         <span class="gs" th:if="${spark != null}">
@@ -79,18 +79,19 @@
           <span class="gs-eje"><span></span><span></span><span></span></span>
         </span>
       </div>
-      <section class="caja">
-        <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-gavel"/></svg>Derivadas a Fiscalía</h2></div><small th:text="${fiscaliaTotal} + (${fiscaliaTotal == 1} ? ' derivada' : ' derivadas')">0</small></div>
-        <figure class="ilu-der"><img th:src="@{/img/ilustracion-derecho.png}" alt="Ilustración de efectivos de la Policía Nacional del Perú"></figure>
+      <section class="caja derivacion">
+        <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-gavel"/></svg>Derivación a Fiscalía</h2></div><small th:text="${porDerivar > 0} ? ${porDerivar} + ' por resolver' : ${fiscaliaTotal} + (${fiscaliaTotal == 1} ? ' derivada' : ' derivadas')">0</small></div>
+        <figure class="ilu-der mini-ilu"><img th:src="@{/img/ilustracion-derecho.png}" alt="Ilustración de efectivos de la Policía Nacional del Perú"></figure>
+        <p class="der-nota" th:if="${porDerivar == 0}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-check"/></svg>No hay solicitudes de derivación por resolver.</p>
         <ul class="lista-p" th:if="${!fiscalia.isEmpty()}">
           <li th:each="f : ${fiscalia}"><th:block th:replace="~{fragments/modalidad :: ico(${f.modIcono()}, false)}"></th:block>
-            <div class="t"><b><a class="nro" th:href="@{${f.href()}}"><span class="exp"><small>Exp.</small><span th:text="${f.id()} + '-' + ${f.anio()}">1-2026</span></span></a></b><small th:text="'Derivada · ' + ${f.hace()}">hace</small></div><span></span></li>
+            <div class="t"><b><a class="nro" th:href="@{${f.href()}}"><span class="exp"><small>Exp.</small><span th:text="${f.anio().isEmpty()} ? ${f.id()} : ${f.id()} + '-' + ${f.anio()}">1-2026</span></span></a></b><small th:text="${f.primario()} ? ${f.nota() + ' · ' + f.hace()} : 'Derivada · ' + ${f.hace()}">hace</small></div>
+            <a class="btn btn-ch" th:classappend="${f.primario()} ? 'btn-p' : 'btn-s'" th:href="@{${f.href()}}" th:text="${f.boton()}">Ver</a></li>
         </ul>
-        <div class="vacio" th:if="${fiscalia.isEmpty()}"><img th:src="@{/ilustraciones/estado_sin_resultados.svg}" alt="" width="120" height="100"><b>Sin derivaciones</b><p>Cuando una denuncia se derive a la Fiscalía aparecerá aquí.</p></div>
       </section>
     </div>
 
-    <section class="caja">
+    <section class="caja" th:classappend="${rol == 'COMISARIO'} ? 'prio-dia'">
       <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use th:href="${rol == 'DETECTIVE'} ? '#i-folder-open' : '#i-clipboard-list'"/></svg><span th:text="${atencionTitulo}">Requieren su atención</span></h2></div><small th:text="${atencionNota}">nota</small></div>
       <ul class="lista-p" th:if="${!atencion.isEmpty()}">
         <li th:each="f : ${atencion}">
@@ -132,15 +133,15 @@
     </div>
   </div>
 
-  <!-- Comisario: cuadro de detectives -->
+  <!-- Comisario: cuadro de detectives (los más cargados; la lista completa está en Detectives) -->
   <section class="caja" th:if="${rol == 'COMISARIO' and detectives != null}">
-    <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>Cuadro de detectives</h2></div><small th:text="${detectivesTotal > detectives.size()} ? 'Los ' + ${detectives.size()} + ' más cargados de ' + ${detectivesTotal} : 'Casos activos de cada detective'">Casos activos de cada detective</small></div>
-    <div class="cuadro-det" th:if="${!detectives.isEmpty()}">
-      <div th:each="d : ${detectives}">
-        <span style="font-weight:600" th:text="${d.nombre()}">Nombre</span>
-        <span class="k"><span th:text="${d.activos()}">0</span><small th:text="'/' + ${d.limite()}">/10</small></span>
-        <div class="medidor" th:classappend="${d.sinCupo()} ? 'lleno' : (${d.activos() >= d.limite() - 2} ? 'casi' : '')" aria-hidden="true"><i th:each="i : ${#numbers.sequence(0, d.limite() - 1)}" th:classappend="${i < d.activos()} ? 'on'"></i></div>
-        <small th:style="${d.sinCupo()} ? 'color:var(--rojo);font-weight:600' : 'color:var(--tx3)'" th:text="${d.sinCupo()} ? 'Sin cupo' : ${d.libres()} + (${d.libres() == 1} ? ' cupo libre' : ' cupos libres')">cupos</small>
+    <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>Cuadro de detectives</h2></div>
+      <span class="det-h"><small th:text="${detectivesTotal > detectives.size()} ? 'Los ' + ${detectives.size()} + ' más cargados de ' + ${detectivesTotal} : 'Casos activos'">Casos activos</small><a class="btn btn-s btn-ch" th:href="@{/comisario/detectives}">Ver todos</a></span></div>
+    <div class="det-g" th:if="${!detectives.isEmpty()}">
+      <div class="det" th:each="d : ${detectives}">
+        <span class="quien"><span class="av" aria-hidden="true" th:text="${d.iniciales()}">XX</span><span><b th:text="${d.nombre()}">Nombre</b><small th:text="${@etiquetas.rango(d.rango())} + ' · CIP ' + ${d.cip()}">Grado</small></span></span>
+        <span class="d-carga"><span class="d-barra" th:classappend="${d.nivel()}" aria-hidden="true"><i th:style="'width:' + ${d.porciento()} + '%'"></i></span><span class="num" th:text="${d.activos()} + '/' + ${d.limite()}">0/10</span></span>
+        <span class="cupo" th:classappend="${d.nivel()}" th:text="${d.sinCupo()} ? 'Sin cupo' : ${d.libres()} + (${d.libres() == 1} ? ' cupo libre' : ' cupos libres')">cupos</span>
       </div>
     </div>
     <div class="vacio" th:if="${detectives.isEmpty()}"><img th:src="@{/ilustraciones/estado_sin_resultados.svg}" alt="" width="120" height="100"><b>Sin detectives</b><p>No hay detectives registrados en esta comisaría.</p></div>
