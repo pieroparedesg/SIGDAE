@@ -48,7 +48,7 @@ public class SeguimientoRepository {
                             Horas.aLima(rs.getObject("REGISTERED_AT", LocalDateTime.class)), rs.getString("STATUS"),
                             rs.getString("MODALITY"), rs.getString("SECTOR_NAME"), rs.getString("COMPLAINANT_NAME"),
                             rs.getBigDecimal("DEMANDED_AMOUNT"), rs.getString("CURRENCY_CODE"),
-                            rs.getString("INCIDENT_ADDRESS"), Horas.aLima(rs.getObject("ASSIGNED_AT", LocalDateTime.class)),
+                            TextoReparador.reparar(rs.getString("INCIDENT_ADDRESS")), Horas.aLima(rs.getObject("ASSIGNED_AT", LocalDateTime.class)),
                             rs.getString("PENDING_REQUEST")));
                 }
             }
@@ -97,10 +97,10 @@ public class SeguimientoRepository {
             List<Solicitud> r = new ArrayList<>();
             try (ResultSet rs = (ResultSet) cs.getObject(1)) {
                 while (rs.next()) {
-                    r.add(new Solicitud(rs.getLong("ID"), rs.getString("REQUEST_TYPE"), rs.getString("REASON"),
+                    r.add(new Solicitud(rs.getLong("ID"), rs.getString("REQUEST_TYPE"), TextoReparador.reparar(rs.getString("REASON")),
                             Horas.aLima(rs.getObject("REQUESTED_AT", LocalDateTime.class)),
                             rs.getString("REQUESTED_BY_NAME"), rs.getString("STATUS"), rs.getString("DECIDED_BY_NAME"),
-                            Horas.aLima(rs.getObject("DECIDED_AT", LocalDateTime.class)), rs.getString("DECISION_NOTES")));
+                            Horas.aLima(rs.getObject("DECIDED_AT", LocalDateTime.class)), TextoReparador.reparar(rs.getString("DECISION_NOTES"))));
                 }
             }
             return r;
@@ -118,7 +118,7 @@ public class SeguimientoRepository {
             try (ResultSet rs = (ResultSet) cs.getObject(1)) {
                 while (rs.next()) {
                     r.add(new SolicitudPendiente(rs.getLong("REQUEST_ID"), rs.getLong("COMPLAINT_ID"),
-                            rs.getString("REQUEST_TYPE"), rs.getString("REASON"),
+                            rs.getString("REQUEST_TYPE"), TextoReparador.reparar(rs.getString("REASON")),
                             Horas.aLima(rs.getObject("REQUESTED_AT", LocalDateTime.class)),
                             rs.getString("REQUESTED_BY_NAME"), rs.getString("CASE_STATUS"), rs.getString("MODALITY"),
                             rs.getString("SECTOR_NAME")));

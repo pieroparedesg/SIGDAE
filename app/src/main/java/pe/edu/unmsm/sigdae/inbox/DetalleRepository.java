@@ -79,8 +79,8 @@ public class DetalleRepository {
                         rs.getString("STATUS"), "Y".equals(rs.getString("OBSERVED")), rs.getString("MODALITY"),
                         rs.getString("SECTOR_NAME"), rs.getString("COMPLAINANT_NAME"),
                         rs.getBigDecimal("DEMANDED_AMOUNT"), rs.getString("CURRENCY_CODE"),
-                        rs.getString("PAYMENT_FREQUENCY"), rs.getString("INCIDENT_ADDRESS"),
-                        rs.getString("DESCRIPTION"), rs.getString("REGISTERED_BY"), principalId,
+                        rs.getString("PAYMENT_FREQUENCY"), TextoReparador.reparar(rs.getString("INCIDENT_ADDRESS")),
+                        TextoReparador.reparar(rs.getString("DESCRIPTION")), rs.getString("REGISTERED_BY"), principalId,
                         rs.getString("PRINCIPAL_NAME")));
             }
         }
@@ -105,7 +105,7 @@ public class DetalleRepository {
             try (ResultSet rs = (ResultSet) cs.getObject(1)) {
                 while (rs.next()) {
                     r.add(new Evento(rs.getString("STATUS"), rs.getString("OFFICER_NAME"),
-                            Horas.aLima(rs.getObject("CHANGED_AT", LocalDateTime.class)), rs.getString("REMARKS")));
+                            Horas.aLima(rs.getObject("CHANGED_AT", LocalDateTime.class)), TextoReparador.reparar(rs.getString("REMARKS"))));
                 }
             }
             return r;

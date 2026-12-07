@@ -55,7 +55,7 @@ public class BandejaRepository {
                             Horas.aLima(rs.getObject("REGISTERED_AT", LocalDateTime.class)),
                             rs.getString("STATUS"), "Y".equals(rs.getString("OBSERVED")), rs.getString("MODALITY"), rs.getString("SECTOR_NAME"),
                             rs.getString("COMPLAINANT_NAME"), monto, rs.getString("CURRENCY_CODE"),
-                            rs.getString("INCIDENT_ADDRESS")));
+                            TextoReparador.reparar(rs.getString("INCIDENT_ADDRESS"))));
                 }
             }
             return new PaginaDenuncias(filas, total, pagina, tamano);

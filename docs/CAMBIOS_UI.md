@@ -653,3 +653,7 @@ Solo interfaz. Sin cambios en la base ni scripts.
 ## O. Paneles de la cabecera (notificaciones y usuario)
 
 Solo interfaz. Una sola base (`.pop`, posición en `shell.js`): borde derecho alineado con su botón, 8 px bajo la cabecera, flecha al centro del botón y ajuste dentro de la ventana. Anchos 360 y 280 px. El menú de usuario ya no repite el aviso de los 15 minutos; rol y comisaría solo salen cuando la cabecera los oculta (hasta 900 px). Notificaciones: dos líneas como máximo, punto y fondo de «sin atender», estado vacío y desplazamiento interno.
+
+## P. La observación de la 31803 se repara solo al mostrar
+
+Decisión del usuario: la base no se toca (RN14). `inbox/TextoReparador` actúa solo si el texto trae U+FFFD y solo corrige una palabra con una única coincidencia en un diccionario cerrado. Los repositorios de `inbox` lo aplican al leer observaciones, motivos y notas de solicitudes, detalle de avisos, descripción y dirección. Prueba: `TextoReparadorTest`. Con esto la 31803 puede salir en capturas.

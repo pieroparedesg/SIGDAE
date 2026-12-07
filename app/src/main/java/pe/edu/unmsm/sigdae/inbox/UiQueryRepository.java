@@ -73,9 +73,9 @@ public class UiQueryRepository {
                 while (rs.next()) {
                     total = rs.getInt("TOTAL_ROWS");
                     filas.add(new Fila(rs.getLong("COMPLAINT_ID"), lima(rs, "REGISTERED_AT"), rs.getString("STATUS"),
-                            "Y".equals(rs.getString("OBSERVED")), rs.getString("OBSERVATION"), rs.getString("MODALITY"),
+                            "Y".equals(rs.getString("OBSERVED")), TextoReparador.reparar(rs.getString("OBSERVATION")), rs.getString("MODALITY"),
                             rs.getString("SECTOR_NAME"), rs.getString("COMPLAINANT_NAME"), rs.getBigDecimal("DEMANDED_AMOUNT"),
-                            rs.getString("CURRENCY_CODE"), rs.getString("INCIDENT_ADDRESS"), rs.getString("PRIORITY"),
+                            rs.getString("CURRENCY_CODE"), TextoReparador.reparar(rs.getString("INCIDENT_ADDRESS")), rs.getString("PRIORITY"),
                             lima(rs, "STATE_SINCE"), rs.getString("DETECTIVE_NAME"), rs.getString("PENDING_REQUEST")));
                 }
             }
@@ -197,7 +197,7 @@ public class UiQueryRepository {
                 while (rs.next()) {
                     r.add(new EntradaLibro(rs.getLong("HISTORY_ID"), lima(rs, "CHANGED_AT"), rs.getLong("COMPLAINT_ID"),
                             rs.getString("ACTION"), rs.getString("FIRST_NAME"), rs.getString("LAST_NAME"),
-                            rs.getString("RANK_NAME"), rs.getString("REMARKS")));
+                            rs.getString("RANK_NAME"), TextoReparador.reparar(rs.getString("REMARKS"))));
                 }
             }
             return r;
@@ -213,7 +213,7 @@ public class UiQueryRepository {
             List<AvisoBd> r = new ArrayList<>();
             try (ResultSet rs = (ResultSet) cs.getObject(1)) {
                 while (rs.next()) {
-                    r.add(new AvisoBd(rs.getString("KIND"), rs.getLong("COMPLAINT_ID"), lima(rs, "EVENT_AT"), rs.getString("DETAIL")));
+                    r.add(new AvisoBd(rs.getString("KIND"), rs.getLong("COMPLAINT_ID"), lima(rs, "EVENT_AT"), TextoReparador.reparar(rs.getString("DETAIL"))));
                 }
             }
             return r;
