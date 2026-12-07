@@ -984,6 +984,10 @@ a.etapa{text-decoration:none;color:inherit;display:block;position:relative}
 .reg.js .sec.abierta>.sec-c{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .3s var(--ease)}
 .sec-in{min-height:0;overflow:hidden}
 .sec-in>.caja-b{border-top:1px solid var(--ln)}
+.sec-pie{display:flex;align-items:center;justify-content:flex-end;gap:14px;padding:12px 20px;border-top:1px solid var(--ln)}
+.sec-pie-t{margin-right:auto;font-size:13px;color:var(--amb-tx)}
+.sec-sig{min-width:160px}
+.sec-sig[aria-disabled=true]{background:#C9D2CE;border-color:#C9D2CE;color:#3F4A45;cursor:not-allowed;box-shadow:none}
 .pila-f{display:flex;flex-direction:column;gap:16px}
 .pila-f.oculto{display:none}
 .mapa-caja{position:relative;isolation:isolate}

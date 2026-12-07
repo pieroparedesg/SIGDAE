@@ -58,9 +58,9 @@
       const f = faltan(sec.clave), ok = f.length === 0, abierta = sec === activa;
       const motivo = sec.clave === 'lugar' ? form.dataset.motivoPunto : '';
       const mal = !!motivo || !!sec.el.querySelector('[data-servidor]');
-      // una sección no se muestra hasta terminar las anteriores; si ya tenía datos, queda a la vista pero bloqueada
+      // una sección no se muestra hasta llegar a ella; si ya tenía datos y falla una anterior, queda visible y bloqueada
       const bloqueada = antes !== '' && !abierta;
-      sec.el.classList.toggle('sin-mostrar', bloqueada && !sec.vista);
+      sec.el.classList.toggle('sin-mostrar', !sec.vista && !abierta);
       sec.el.classList.toggle('bloqueada', bloqueada);
       sec.btn.disabled = bloqueada;
       sec.el.classList.toggle('lista', ok && !bloqueada);
@@ -72,6 +72,11 @@
       if (bloqueada) {
         $('.sec-est', sec.el).textContent = 'En espera';
         res.textContent = 'Complete antes «' + antes + '». Sus datos se conservan.';
+      }
+      const sigue = $('.sec-sig', sec.el);
+      if (sigue) {
+        sigue.setAttribute('aria-disabled', String(!ok));
+        $('.sec-pie-t', sec.el).textContent = ok ? '' : 'Falta: ' + f.join(', ');
       }
       if (!ok && !antes) antes = $('.sec-n', sec.el).textContent;
     });
@@ -117,42 +122,21 @@
     }
   }
 
-  // el foco «en ningún sitio»: un clic en blanco lo deja en <body> o en <main>, que envuelve el formulario
-  const enBlanco = f => !f || f.contains(form);
-
-  /** Cierra la sección completa y abre la siguiente pendiente. El foco solo se mueve si no se llevó a otro control. */
-  function avanzar(sec) {
-    const f = document.activeElement;
-    const sig = secciones.find(s => !completa(s)) || null;
-    const libre = enBlanco(f) || f.classList.contains('sec-b') || sec.el.contains(f);
-    abrir(sig, !!sig && libre);
-    if (!sig && libre) $('#b-reg').focus({ preventScroll: true });
-  }
-
-  /* La sección avanza cuando está completa y se sale de ella (Tab, Enter o clic fuera): nunca mientras se escribe. */
-  let puntero = null;
-  function revisarSalida(sec) {
-    if (activa !== sec || !completa(sec)) return;
-    const f = document.activeElement;
-    if (!enBlanco(f) && (sec.el.contains(f) || (sec.el.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_PRECEDING))) return;
-    avanzar(sec);
+  /* Se pasa a la siguiente sección solo con «Siguiente» (o Enter en un campo), y únicamente si la actual está completa. */
+  function siguiente(sec) {
+    const sig = secciones[secciones.indexOf(sec) + 1];
+    if (sig && completa(sec)) abrir(sig, true);
   }
   secciones.forEach(sec => {
-    sec.cuerpo.addEventListener('focusout', () => setTimeout(() => { if (!puntero) revisarSalida(sec); }, 0));
     sec.btn.addEventListener('click', () => { if (activa !== sec) abrir(sec, true); });
+    const b = $('.sec-sig', sec.el);
+    if (b) b.addEventListener('click', () => siguiente(sec));
   });
-  // con ratón se espera a que termine el clic, para no mover la página debajo del puntero
-  document.addEventListener('pointerdown', e => { puntero = { sec: activa, dentro: !!activa && activa.el.contains(e.target) }; }, true);
-  document.addEventListener('pointerup', () => setTimeout(() => {
-    const p = puntero; puntero = null;
-    if (p && p.sec && !p.dentro) revisarSalida(p.sec);
-  }, 0), true);
-  document.addEventListener('pointercancel', () => { puntero = null; }, true);
 
   form.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
-    e.preventDefault();   // Enter en un campo no envía: solo pasa a la siguiente sección
-    if (activa && completa(activa)) { e.target.blur(); avanzar(activa); }
+    e.preventDefault();   // Enter en un campo no envía: equivale a «Siguiente»
+    if (activa) siguiente(activa);
   });
 
   function cambio(e) {

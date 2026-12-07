@@ -586,8 +586,8 @@ Cambio pedido por el usuario; sustituye la fidelidad 1:1 con el prototipo solo e
 Solo plantilla, CSS y JS (`registro-mesa.html`, `registro.js`, `registro-mapa.js`, `sigdae.css`). Sin cambios en la base, en el POST ni en la validación del servidor.
 
 - Tres secciones (Hecho denunciado, Lugar del hecho, Denunciante): solo una abierta; las demás quedan en una fila con resumen y botón «Editar»/«Abrir».
-- Una sección no aparece hasta terminar la anterior; si ya tenía datos y se rompe una anterior, queda visible pero bloqueada.
-- Avanza sola cuando la sección está completa y se sale de ella (Tab, Enter o clic fuera); nunca mientras se escribe.
+- Cada sección completa se confirma con «Siguiente» (apagado y con «Falta: …» hasta completar lo obligatorio); la siguiente no aparece antes. Sin avance automático.
+- Si ya había datos en una sección posterior y se rompe una anterior, queda visible pero bloqueada.
 - Resumen fijo y en vivo, lista «Falta: …» y botón desactivado (`aria-disabled`, enfocable) con la misma explicación.
 - Mapa encuadrado en los sectores de la comisaría (`zoomSnap` 0.25), aviso inmediato de punto fuera del sector, marcado con teclado (Enter marca el centro).
 - Cambiar de sector descarta el punto que queda fuera y la sección vuelve a «Pendiente» con el motivo.
