@@ -30,10 +30,19 @@ class IntervencionTest {
     }
 
     @Test
-    void delProximoDiaJuntaLasDeEsaFecha() {
-        Intervencion otra = i(5, "SCHEDULED", "2026-12-08T08:00");
-        assertEquals(List.of(otra, manana), Intervencion.delProximoDia(List.of(lejana, manana, otra, hecha)));
-        assertEquals(List.of(), Intervencion.delProximoDia(List.of(hecha, sinResultado)));
+    void laCuentaAtrasPasaDeHorasADias() {
+        assertEquals("en 30 min", manana.cuentaAtras(LocalDateTime.parse("2026-12-08T23:00")));
+        assertEquals("en 17 h", manana.cuentaAtras(LocalDateTime.parse("2026-12-08T06:00")));
+        assertEquals("mañana", manana.cuentaAtras(LocalDateTime.parse("2026-12-07T08:00")));
+        assertEquals("en 13 días", lejana.cuentaAtras(LocalDateTime.parse("2026-12-07T08:00")));
+    }
+
+    @Test
+    void laInsigniaLlevaElAnioSoloSiNoEsElActual() {
+        assertEquals("MAR", manana.diaSemana());
+        assertEquals("08", manana.diaMes());
+        assertEquals("DIC", manana.mes(LocalDate.of(2026, 1, 1)));
+        assertEquals("DIC 2026", manana.mes(LocalDate.of(2027, 1, 1)));
     }
 
     @Test

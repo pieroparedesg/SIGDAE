@@ -21,19 +21,24 @@
 
   <section class="caja" th:each="sec : ${secciones}" th:attr="aria-label=${sec.titulo()}">
     <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${sec.icono()}"/></svg><span th:text="${sec.titulo()}">Sección</span></h2></div><small th:text="${sec.filas().size()}">0</small></div>
-    <ul class="int-lista" th:if="${!sec.filas().isEmpty()}">
-      <li th:each="in : ${sec.filas()}" th:with="k=${casos.get(in.denunciaId())}">
-        <div><b th:text="${in.cuando()}">fecha</b>
-          <span class="int-rel" th:if="${!in.realizada()}" th:classappend="${in.estado()}" th:text="${in.relativo(hoy)}">mañana</span>
-          <small th:text="${in.tipoTexto()}">tipo</small></div>
-        <div class="td-mod" th:with="mo=${@etiquetas.modalidad(k != null ? k.modalidad() : null)}">
-          <th:block th:replace="~{fragments/modalidad :: ico(${mo.icono()}, true)}"></th:block>
-          <span><button type="button" class="nro" th:attr="data-ver=${in.denunciaId()}, aria-label='Ver expediente ' + ${in.denunciaId()}" th:text="'Denuncia ' + ${in.denunciaId()} + (${k != null} ? '-' + ${k.anio()} : '')">Denuncia</button>
-            <small th:text="${mo.texto()} + (${k != null} ? ' · ' + ${@textos.direccion(k.direccion())} : '')">lugar</small>
-            <th:block th:if="${k != null}" th:with="es=${@etiquetas.estado(k.estado())}"><span class="est" th:style="'--c:' + ${es.color()}"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${es.icono()}"/></svg><span th:text="${es.texto()}">Estado del caso</span></span></th:block></span>
+    <ul class="irow-lista" th:if="${!sec.filas().isEmpty()}">
+      <li class="irow" th:each="in : ${sec.filas()}" th:classappend="${in.estado()}" th:with="k=${casos.get(in.denunciaId())}">
+        <th:block th:replace="~{fragments/intervencion :: insignia(${in}, ${hoy})}"></th:block>
+        <th:block th:replace="~{fragments/intervencion :: vehiculo(${in.tipo()})}"></th:block>
+        <div class="irow-t">
+          <h3 th:text="${in.tipoTexto()} + ' en ' + (${k != null} ? ${@textos.direccion(k.direccion())} : ${in.sector()})">Intervención en lugar</h3>
+          <div class="irow-datos">
+            <span><svg class="i s16" aria-hidden="true"><use href="#i-clock"/></svg><span th:text="${in.hora()}">00:00</span></span>
+            <button type="button" class="irow-exp" th:attr="data-ver=${in.denunciaId()}, aria-label='Ver expediente ' + ${in.denunciaId()}" th:text="'Exp. ' + ${in.denunciaId()} + (${k != null} ? '-' + ${k.anio()} : '')">Exp.</button>
+            <span th:text="${in.sector()}">Sector</span>
+            <span th:if="${in.efectivos() > 0}" th:text="${in.efectivos()} + (${in.efectivos() == 1} ? ' efectivo asignado' : ' efectivos asignados')">efectivos</span>
+            <th:block th:if="${k != null}" th:with="es=${@etiquetas.estado(k.estado())}"><span class="est" th:style="'--c:' + ${es.color()}"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${es.icono()}"/></svg><span th:text="${es.texto()}">Estado del caso</span></span></th:block>
+          </div>
         </div>
-        <div><span th:text="${in.sector()}">Sector</span><small th:if="${in.efectivos() > 0}" th:text="${in.efectivos()} + (${in.efectivos() == 1} ? ' efectivo asignado' : ' efectivos asignados')">efectivos</small></div>
-        <span class="int-est" th:classappend="${in.estado()}" th:text="${in.estadoTexto()}">estado</span>
+        <div class="irow-est">
+          <span class="int-est" th:classappend="${in.estado()}" th:text="${in.estadoTexto()}">estado</span>
+          <span class="int-rel" th:if="${!in.realizada()}" th:classappend="${in.estado()}" th:text="${in.relativo(hoy)}">mañana</span>
+        </div>
       </li>
     </ul>
     <p class="int-vacio" th:if="${sec.filas().isEmpty()}" th:text="${sec.vacio()}">vacío</p>

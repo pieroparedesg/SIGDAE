@@ -1,0 +1,15 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<!-- Insignia de calendario de una intervención (día de la semana, número y mes). -->
+<span th:fragment="insignia(in, hoy)" class="cal" th:classappend="${in.estado()}" role="img" th:attr="aria-label=${in.fechaLarga()}">
+  <span class="cal-d" aria-hidden="true" th:text="${in.diaSemana()}">MAR</span>
+  <b aria-hidden="true" th:text="${in.diaMes()}">08</b>
+  <span class="cal-m" aria-hidden="true" th:text="${in.mes(hoy)}">DIC</span>
+</span>
+
+<!-- Patrullero para las intervenciones; recorrido para los patrullajes. Decorativo: el título dice el tipo. -->
+<th:block th:fragment="vehiculo(tipo)">
+  <img class="veh" th:if="${tipo != 'PATROL'}" th:src="@{/ilustraciones/patrullero_linea.svg}" alt="" width="64" height="31">
+  <span class="veh veh-p" th:if="${tipo == 'PATROL'}" aria-hidden="true"><svg class="i"><use href="#i-route"/></svg></span>
+</th:block>
+</body></html>

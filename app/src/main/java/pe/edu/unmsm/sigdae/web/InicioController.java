@@ -575,8 +575,12 @@ public class InicioController {
         m.addAttribute("fichasTotal", fichas.size());
 
         List<Intervencion> intervenciones = intervencionRepo.mias(u.rol(), u.oficialId()).orElse(List.of());
-        List<Intervencion> proximas = Intervencion.delProximoDia(intervenciones);
-        if (!proximas.isEmpty()) m.addAttribute("proximasInt", proximas);
+        List<Intervencion> proximas = Intervencion.proximas(intervenciones);
+        if (!proximas.isEmpty()) {
+            m.addAttribute("proximasInt", proximas);
+            m.addAttribute("casoInt", todos.stream().collect(java.util.stream.Collectors.toMap(Caso::id, k -> k)));
+            m.addAttribute("ahora", java.time.LocalDateTime.now(Relativo.LIMA));
+        }
         m.addAttribute("intDeCaso", intervenciones.stream().collect(java.util.stream.Collectors.groupingBy(Intervencion::denunciaId))
                 .entrySet().stream().collect(java.util.stream.Collectors.toMap(Map.Entry::getKey,
                         e -> Intervencion.destacada(e.getValue()).orElseThrow())));

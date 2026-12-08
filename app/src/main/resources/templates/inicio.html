@@ -51,14 +51,37 @@
           <span class="gs-eje"><span></span><span></span><span></span></span>
         </span>
       </div>
-      <!-- Detective: las intervenciones programadas del día más cercano (solo si existen) -->
-      <a class="prox-int" th:if="${proximasInt != null}" th:href="@{/detective/intervenciones}">
-        <span class="m-t"><svg class="i s16" aria-hidden="true"><use href="#i-calendar-clock"/></svg><span th:text="${proximasInt.size() == 1} ? 'Próxima intervención' : 'Próximas intervenciones'">Próxima intervención</span></span>
-        <span class="prox-fila" th:each="in : ${proximasInt}">
-          <b th:text="${in.cuando()}">fecha</b>
-          <small th:text="${in.tipoTexto()} + ' · denuncia ' + ${in.denunciaId()} + ' · ' + ${in.sector()}">detalle</small>
-        </span>
-      </a>
+      <!-- Detective: la intervención programada más cercana en grande y las siguientes en filas (solo si existen) -->
+      <section class="iprox" th:if="${proximasInt != null}" aria-labelledby="iprox-t"
+               th:with="in=${proximasInt[0]}, k=${casoInt.get(proximasInt[0].denunciaId())}">
+        <div class="iprox-cab">
+          <h2 id="iprox-t">Próxima intervención</h2>
+          <span class="iprox-exp" th:text="'Exp. ' + ${in.denunciaId()} + (${k != null} ? '-' + ${k.anio()} : '')">Exp.</span>
+        </div>
+        <div class="iprox-cuerpo">
+          <th:block th:replace="~{fragments/intervencion :: insignia(${in}, ${ahora.toLocalDate()})}"></th:block>
+          <div class="iprox-datos">
+            <b th:text="${k != null} ? ${@textos.direccion(k.direccion())} : ${in.sector()}">Dirección</b>
+            <span th:text="${in.hora()} + ' · ' + ${in.sector()} + (${in.efectivos() > 0} ? ' · ' + ${in.efectivos()} + (${in.efectivos() == 1} ? ' efectivo' : ' efectivos') : '')">hora</span>
+            <span class="iprox-chips">
+              <span class="iprox-falta"><svg class="i s16" aria-hidden="true"><use href="#i-clock"/></svg><span th:text="${in.cuentaAtras(ahora)}">en 17 h</span></span>
+              <th:block th:if="${k != null}" th:with="es=${@etiquetas.estado(k.estado())}"><span class="iprox-est" th:style="'--c:' + ${es.color()}"><svg class="i s16" aria-hidden="true"><use th:href="'#i-' + ${es.icono()}"/></svg><span th:text="${es.texto()}">Estado del caso</span></span></th:block>
+            </span>
+          </div>
+        </div>
+        <div class="iprox-pie">
+          <button type="button" class="btn btn-oro btn-ch" th:attr="data-ver=${in.denunciaId()}">Ver expediente</button>
+          <img th:src="@{/ilustraciones/patrullero_linea.svg}" alt="" width="104" height="50">
+        </div>
+        <ul class="iprox-mas" th:if="${proximasInt.size() > 1}">
+          <li th:each="sig, it : ${proximasInt}" th:if="${it.index > 0 and it.index < 3}">
+            <span th:text="${sig.cuando()}">fecha</span>
+            <button type="button" th:attr="data-ver=${sig.denunciaId()}, aria-label='Ver expediente ' + ${sig.denunciaId()}" th:text="'Exp. ' + ${sig.denunciaId()}">Exp.</button>
+            <span th:text="${sig.sector()}">Sector</span>
+          </li>
+          <li th:if="${proximasInt.size() > 3}"><a th:href="@{/detective/intervenciones}" th:text="'Ver las ' + ${proximasInt.size()} + ' programadas'">Ver todas</a></li>
+        </ul>
+      </section>
     </div>
   </section>
 

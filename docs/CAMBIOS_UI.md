@@ -717,3 +717,5 @@ Solo interfaz: sin scripts, sin consultas nuevas y sin cambios en la base.
 Verificado con datos reales el 07/12/2026: detective (Próximas 2, Pendientes 2, Realizadas 4, dos avisos para el 08/12) y comisario, sin errores de consola ni respuestas 4xx/5xx en el recorrido. La página de Intervenciones muestra además el estado del caso.
 
 **Pulidos (07/12/2026):** referencia relativa junto a la fecha («mañana», «en N días»; «hace N días» en ámbar en las pendientes); tarjetas de expedientes con la misma estructura (intervención y anotación, o su ausencia) para que no queden huecos; nota del mapa «Mostrando N de M casos; los otros K pertenecen a otras jurisdicciones».
+
+**Rediseño visual (07/12/2026):** tarjeta verde oscura «Próxima intervención» en el hero (la más cercana en grande, hasta dos más en filas y enlace al resto); filas con insignia de calendario y patrullero (`ilustraciones/patrullero_linea.svg`, el del pie) o icono de recorrido en los patrullajes; ámbar en las pendientes y tono sobrio en las realizadas. La función no devuelve distrito ni jefe operativo: se muestra la dirección del caso.

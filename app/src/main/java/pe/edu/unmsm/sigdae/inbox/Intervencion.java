@@ -37,6 +37,32 @@ public record Intervencion(long id, long denunciaId, String tipo, LocalDateTime 
         return dias == -1 ? "hace 1 día" : "hace " + (-dias) + " días";
     }
 
+    private static final Locale ES = Locale.forLanguageTag("es-PE");
+
+    public String hora() { return fecha.format(DateTimeFormatter.ofPattern("HH:mm")); }
+    public String diaSemana() { return abreviar("EEE"); }
+    public String diaMes() { return fecha.format(DateTimeFormatter.ofPattern("dd")); }
+
+    /** «DIC», o «DIC 2023» si no es del año en curso. */
+    public String mes(LocalDate hoy) {
+        return abreviar("MMM") + (fecha.getYear() == hoy.getYear() ? "" : " " + fecha.getYear());
+    }
+
+    /** «martes 8 de diciembre de 2026», para lectores de pantalla. */
+    public String fechaLarga() { return fecha.format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM 'de' yyyy", ES)); }
+
+    private String abreviar(String patron) {
+        return fecha.format(DateTimeFormatter.ofPattern(patron, ES)).replace(".", "").substring(0, 3).toUpperCase(ES);
+    }
+
+    /** «en 40 min», «en 17 h», «mañana» o «en N días»; solo para las programadas. */
+    public String cuentaAtras(LocalDateTime ahora) {
+        long minutos = ChronoUnit.MINUTES.between(ahora, fecha);
+        if (minutos < 60) return "en " + Math.max(1, minutos) + " min";
+        if (minutos < 24 * 60) return "en " + minutos / 60 + " h";
+        return relativo(ahora.toLocalDate());
+    }
+
     public String estadoTexto() {
         if (programada()) return "Programada";
         if (pendiente()) return "Pendiente de resultado";
@@ -46,12 +72,6 @@ public record Intervencion(long id, long denunciaId, String tipo, LocalDateTime 
     /** Las próximas, la más cercana primero. */
     public static List<Intervencion> proximas(List<Intervencion> todas) {
         return todas.stream().filter(Intervencion::programada).sorted(Comparator.comparing(Intervencion::fecha)).toList();
-    }
-
-    /** Las programadas del día más cercano que tenga alguna. */
-    public static List<Intervencion> delProximoDia(List<Intervencion> todas) {
-        List<Intervencion> p = proximas(todas);
-        return p.stream().filter(i -> i.fecha().toLocalDate().equals(p.get(0).fecha().toLocalDate())).toList();
     }
 
     /** Las programadas para el día siguiente a {@code hoy} (hora de Lima). */
