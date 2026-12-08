@@ -819,3 +819,10 @@ Mapa tenue a la izquierda y foto a la derecha sobre un mismo verde; tarjeta de 4
 - La cara posterior incluye el crédito "© OpenStreetMap contributors (ODbL)"; la foto de fondo va sin línea de crédito por decisión del equipo.
 - Logo vectorizado desde `img/urilabs_logo.png` con `herramientas/generar_logo_urilabs.py` (salidas en `img/urilabs/`).
 - Pendiente: foto del desarrollador (`img/piero.jpg`); hoy se muestran las iniciales.
+
+## Inicio de sesión: ajustes de la cara "Equipo" (08/12/2026, solo interfaz)
+
+- "Volver" en la misma esquina que "Equipo"; se quita la línea de pie bajo la tarjeta y el acordeón.
+- Logo completo en variante clara (PNG generado desde `img/urilabs_logo.png`) y foto del desarrollador recortada al rostro.
+- Chips de tecnología según lo que consta en el proyecto (LaTeX no figura en SIGDAE). Logos locales de Simple Icons (CC0) en `static/img/tec/`; sin logo disponible, ícono genérico.
+- La tarjeta toma la altura de la cara visible; en pantallas bajas se desplaza la página.

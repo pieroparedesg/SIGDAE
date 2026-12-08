@@ -57,54 +57,72 @@
       </section>
 
       <section class="tarj dorso" id="cara-equipo" aria-labelledby="t-equipo" aria-hidden="true" inert>
+        <button type="button" class="bt-equipo" id="b-volver" aria-controls="cara-login"><svg class="i s16 atras" aria-hidden="true"><use href="#i-arrow-right"/></svg>Volver</button>
         <header class="dorso-h">
-          <img th:src="${assets.url('/img/urilabs.svg')}" alt="" width="62" height="62">
-          <div>
-            <h2 id="t-equipo" tabindex="-1">Grupo 11 · <em>uRi Labs</em></h2>
-            <p>Administración de Base de Datos 2026-II · UNMSM-FISI</p>
+          <div class="marca-g">
+            <img th:src="${assets.url('/img/urilabs-logo-claro.png')}" alt="uRi Labs" width="248" height="78">
+            <h2 id="t-equipo" tabindex="-1">Grupo 11</h2>
           </div>
+          <p>Administración de Base de Datos 2026-II · UNMSM-FISI</p>
         </header>
         <div class="dorso-c">
           <div class="ficha">
-            <!--/* TODO: foto del desarrollador. Cuando exista prototipo/img/piero.jpg, copiarla reducida (unos 400 px) a
-                    static/img/ y sustituir el avatar de iniciales por <img class="avatar" ... alt="">. */-->
-            <span class="avatar" aria-hidden="true">PP</span>
-            <div>
-              <h3>Piero Alfonso Paredes Galvez</h3>
-              <p class="carrera">Ingeniería de Sistemas · VI ciclo</p>
-              <p>Universidad Nacional Mayor de San Marcos · Facultad de Ingeniería de Sistemas e Informática</p>
-              <p>Docente: Jorge Luis Chavez Soto</p>
-            </div>
+            <img class="avatar" th:src="${assets.url('/img/piero.jpg')}" alt="Foto de Piero Alfonso Paredes Galvez" width="128" height="128" loading="lazy">
+            <h3>Piero Alfonso Paredes Galvez</h3>
+            <p class="carrera">Ingeniería de Sistemas · VI ciclo</p>
+            <p>Universidad Nacional Mayor de San Marcos</p>
+            <p>Facultad de Ingeniería de Sistemas e Informática</p>
+            <p>Docente: Jorge Luis Chavez Soto</p>
           </div>
-          <div class="trabajo" id="trabajo">
-            <p class="trabajo-t" id="trabajo-t">Mi trabajo en SIGDAE</p>
-            <div role="group" aria-labelledby="trabajo-t">
-              <div class="ac">
-                <h4><button type="button" id="ac-bd" aria-expanded="false" aria-controls="acp-bd"><svg class="i s16" aria-hidden="true"><use href="#i-database"/></svg><span>Base de datos</span><svg class="i s16 chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></h4>
-                <div class="ac-p" id="acp-bd" role="region" aria-labelledby="ac-bd" hidden><p>Diseño del esquema, scripts, paquetes PL/SQL, roles y respaldo.</p></div>
-              </div>
-              <div class="ac">
-                <h4><button type="button" id="ac-web" aria-expanded="false" aria-controls="acp-web"><svg class="i s16" aria-hidden="true"><use href="#i-globe"/></svg><span>Aplicación web</span><svg class="i s16 chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></h4>
-                <div class="ac-p" id="acp-web" role="region" aria-labelledby="ac-web" hidden><p>Aplicación en Spring Boot, con acceso por JDBC y las reglas de negocio.</p></div>
-              </div>
-              <div class="ac">
-                <h4><button type="button" id="ac-ui" aria-expanded="false" aria-controls="acp-ui"><svg class="i s16" aria-hidden="true"><use href="#i-layout-dashboard"/></svg><span>Interfaz</span><svg class="i s16 chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></h4>
-                <div class="ac-p" id="acp-ui" role="region" aria-labelledby="ac-ui" hidden><p>Diseño de las pantallas de cada rol del sistema.</p></div>
-              </div>
-              <div class="ac">
-                <h4><button type="button" id="ac-doc" aria-expanded="false" aria-controls="acp-doc"><svg class="i s16" aria-hidden="true"><use href="#i-file-text"/></svg><span>Documentación</span><svg class="i s16 chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></h4>
-                <div class="ac-p" id="acp-doc" role="region" aria-labelledby="ac-doc" hidden><p>Informes y evidencias del proyecto.</p></div>
-              </div>
+          <h2 class="trabajo-t">Mi trabajo en SIGDAE</h2>
+            <div class="area">
+              <h3><svg class="i" aria-hidden="true"><use href="#i-database"/></svg>Base de datos</h3>
+              <p>Esquema, scripts, paquetes PL/SQL, roles y respaldo.</p>
+              <ul class="chips" aria-label="Tecnologías de base de datos">
+                <li><svg class="i" aria-hidden="true"><use href="#i-database"/></svg>Oracle Database</li>
+                <li><svg class="i" aria-hidden="true"><use href="#i-scroll-text"/></svg>PL/SQL</li>
+                <li><svg class="i" aria-hidden="true"><use href="#i-file-search"/></svg>SQL Developer</li>
+                <li><img th:src="@{/img/tec/docker.svg}" alt="" width="18" height="18">Docker</li>
+                <li><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>PowerDesigner</li>
+              </ul>
             </div>
-          </div>
+            <div class="area">
+              <h3><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg>Aplicación web</h3>
+              <p>Spring Boot, acceso a datos por JDBC y reglas de negocio.</p>
+              <ul class="chips" aria-label="Tecnologías de aplicación web">
+                <li><img th:src="@{/img/tec/openjdk.svg}" alt="" width="18" height="18">Java</li>
+                <li><img th:src="@{/img/tec/springboot.svg}" alt="" width="18" height="18">Spring Boot</li>
+                <li><img th:src="@{/img/tec/thymeleaf.svg}" alt="" width="18" height="18">Thymeleaf</li>
+                <li><img th:src="@{/img/tec/apachemaven.svg}" alt="" width="18" height="18">Maven</li>
+                <li><svg class="i" aria-hidden="true"><use href="#i-gauge"/></svg>HikariCP</li>
+              </ul>
+            </div>
+            <div class="area">
+              <h3><svg class="i" aria-hidden="true"><use href="#i-layout-dashboard"/></svg>Interfaz</h3>
+              <p>Diseño de las pantallas de cada rol y de los mapas.</p>
+              <ul class="chips" aria-label="Tecnologías de interfaz">
+                <li><img th:src="@{/img/tec/html5.svg}" alt="" width="18" height="18">HTML5</li>
+                <li><img th:src="@{/img/tec/css.svg}" alt="" width="18" height="18">CSS3</li>
+                <li><img th:src="@{/img/tec/javascript.svg}" alt="" width="18" height="18">JavaScript</li>
+                <li><img th:src="@{/img/tec/leaflet.svg}" alt="" width="18" height="18">Leaflet</li>
+                <li><img th:src="@{/img/tec/openstreetmap.svg}" alt="" width="18" height="18">OpenStreetMap</li>
+              </ul>
+            </div>
+            <div class="area">
+              <h3><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Documentación</h3>
+              <p>Informes y evidencias del proyecto.</p>
+              <ul class="chips" aria-label="Tecnologías de documentación">
+                <li><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Word</li>
+                <li><svg class="i" aria-hidden="true"><use href="#i-route"/></svg>Bizagi</li>
+                <li><img th:src="@{/img/tec/trello.svg}" alt="" width="18" height="18">Trello</li>
+              </ul>
+            </div>
           <p class="creditos"><strong>Créditos y licencias.</strong> Contornos y distritos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)</p>
         </div>
-        <div class="dorso-p"><button type="button" class="btn btn-p" id="b-volver">Volver al inicio de sesión</button></div>
       </section>
       </div>
       </div>
 
-      <p class="lg-pie"><span>Proyecto académico · UNMSM-FISI</span><i aria-hidden="true"> · </i><span>Administración de Base de Datos 2026-II · Grupo 11</span></p>
 
       <ul class="lg-rasgos">
         <li><svg class="i" aria-hidden="true"><use href="#i-map-pinned"/></svg>Mapa de denuncias por sector</li>

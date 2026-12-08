@@ -1,13 +1,15 @@
 """uRi Labs - logotipo vectorial, calcado de img/urilabs_logo.png (el original no se modifica).
 
-Salida: img/urilabs/*.svg  (horizontal y monograma, en color y en blanco) y la copia del monograma que usa la aplicacion.
+Salida: img/urilabs/*.svg  (horizontal y monograma, en color y en blanco) y, a partir del PNG original, los dos PNG que
+usa la aplicacion: urilabs-logo.png (colores propios) y urilabs-logo-claro.png (verde -> crema, para fondo oscuro).
 Uso: python -I herramientas/generar_logo_urilabs.py
 """
 import os
 
 RAIZ = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 OUT = os.path.join(RAIZ, 'img', 'urilabs')
-APP = os.path.join(RAIZ, 'sigdae-app', 'src', 'main', 'resources', 'static', 'img', 'urilabs.svg')
+APP = os.path.join(RAIZ, 'sigdae-app', 'src', 'main', 'resources', 'static', 'img')
+ORIGINAL = os.path.join(RAIZ, 'img', 'urilabs_logo.png')
 VERDE, ORO = '#0A5A43', '#C9A45C'
 
 # u + R en una sola pieza (la u comparte el asta de la R)
@@ -58,6 +60,31 @@ def guardar(ruta, texto):
         f.write(texto)
 
 
+def pngs_de_la_app(alto=180):
+    """Recorta el PNG original (ya es transparente) y lo reduce con alfa premultiplicado, para que no queden halos."""
+    from PIL import Image
+    im = Image.open(ORIGINAL).convert('RGBA')
+    alfa = im.getchannel('A').point(lambda v: 0 if v < 10 else v)
+    im.putalpha(alfa)
+    im = im.crop(alfa.getbbox())
+    im = im.convert('RGBa').resize((round(im.width * alto / im.height), alto), Image.LANCZOS).convert('RGBA')
+    im.save(os.path.join(APP, 'urilabs-logo.png'), optimize=True)
+    # variante clara: cada pixel se situa entre el verde y el dorado propios del logo; el verde pasa a crema
+    verde, oro, crema = (9, 84, 63), (201, 160, 84), (246, 241, 224)
+    eje = [o - v for o, v in zip(oro, verde)]
+    largo = sum(e * e for e in eje)
+    clara = im.copy()
+    px = clara.load()
+    for y in range(clara.height):
+        for x in range(clara.width):
+            r, g, b, a = px[x, y]
+            t = sum((c - v) * e for c, v, e in zip((r, g, b), verde, eje)) / largo
+            t = min(1.0, max(0.0, (t - .08) / .84))
+            px[x, y] = tuple(round(c + (o - c) * t) for c, o in zip(crema, oro)) + (a,)
+    clara.save(os.path.join(APP, 'urilabs-logo-claro.png'), optimize=True)
+    print('logo', im.size, os.path.getsize(os.path.join(APP, 'urilabs-logo-claro.png')), 'bytes')
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for sufijo, tinta, acento, calado in (('', VERDE, ORO, False), ('-blanco', '#FFFFFF', '#FFFFFF', True)):
@@ -65,8 +92,8 @@ def main():
         guardar(os.path.join(OUT, 'urilabs-monograma%s.svg' % sufijo), svg('-23 -260 1560 1560', 1024, 1024, m, 'uRi'))
         guardar(os.path.join(OUT, 'urilabs-horizontal%s.svg' % sufijo),
                 svg('0 -5 3050 1050', 3050, 1050, m + labs(tinta), 'uRi Labs'))
-    guardar(APP, svg('-23 -260 1560 1560', 96, 96, monograma(VERDE, ORO), 'uRi Labs'))
-    print('ok', sorted(os.listdir(OUT)), os.path.getsize(APP), 'bytes en la app')
+    pngs_de_la_app()
+    print('ok', sorted(os.listdir(OUT)))
 
 
 if __name__ == '__main__':
