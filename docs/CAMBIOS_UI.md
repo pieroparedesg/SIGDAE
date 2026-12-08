@@ -701,3 +701,15 @@ Solo interfaz: sin scripts, sin consultas nuevas y sin cambios en la base.
 - Ámbar a partir de 15 días en el estado; barra de casos activos ámbar a 9/10 y roja a 10/10.
 
 **Límite conocido:** los casos que no son de la comisaría del detective (datos semilla) no tienen punto en el mapa ni mapa en el cajón; la leyenda dice cuántos son.
+
+## U. Intervenciones del detective (script 45, solo lectura)
+
+**Script:** `database/45_ui_intervention.sql` (40, 41 y 44 siguen reservados). **No se ha ejecutado**: lo corre el usuario en SQL Developer como SIGDAE, por partes: diagnóstico (solo SELECT), paquete y GRANT, pruebas con ROLLBACK. La prueba 7 (rol sin permiso) se corre a mano con `u_desk01`.
+
+**Objetos nuevos:** 1 paquete, `pkg_ui_intervention` (especificación y cuerpo), con `list_my_interventions` y `list_case_interventions`; 2 GRANT EXECUTE (`role_investigator`, `role_commissioner`). Ninguna tabla, vista, índice, disparador ni secuencia.
+
+- La base no distingue entre detectives (comparten `u_detective01`): la aplicación pasa el `officer_id` de la sesión web, como en `pkg_case_followup`.
+- La fecha sale de la base ya en hora de Lima; la aplicación no la vuelve a convertir.
+- El comisario recibe solo la lectura (la usará al decidir una derivación); su interfaz no cambia.
+
+**Interfaz (aparece sola al instalar el paquete):** enlace «Intervenciones» y página con Próximas, Pendientes de resultado y Realizadas (sin próximas, las pendientes van primero); «Próxima intervención» en el hero solo si hay una futura; fecha en la tarjeta y en el cajón; aviso en la campana si hay una mañana. Mientras no exista, no se muestra nada. No se puede programar ni registrar resultados.

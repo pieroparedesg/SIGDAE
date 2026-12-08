@@ -1,5 +1,7 @@
 package pe.edu.unmsm.sigdae.web;
 
+import pe.edu.unmsm.sigdae.inbox.IntervencionRepository;
+import pe.edu.unmsm.sigdae.inbox.Intervencion;
 import pe.edu.unmsm.sigdae.inbox.Prioridad;
 import java.time.LocalDateTime;
 import java.text.Normalizer;
@@ -56,9 +58,12 @@ public class CasosDetectiveController {
     private final Etiquetas etiquetas;
 
     private final CasosDelDetective casos;
+    private final IntervencionRepository intervencionRepo;
 
     public CasosDetectiveController(SeguimientoRepository seguimiento, DetalleRepository detalles,
-                                    AccionesRepository acciones, Etiquetas etiquetas, CasosDelDetective casos) {
+                                    AccionesRepository acciones, Etiquetas etiquetas, CasosDelDetective casos,
+                                    IntervencionRepository intervencionRepo) {
+        this.intervencionRepo = intervencionRepo;
         this.casos = casos;
         this.seguimiento = seguimiento;
         this.detalles = detalles;
@@ -112,6 +117,42 @@ public class CasosDetectiveController {
         return "casos-detective";
     }
 
+    // ---- Intervenciones (solo lectura) ----------------------------------------------------------------------
+    /** Una sección de la página; {@code vacio} es lo que se lee si no tiene filas. */
+    public record Seccion(String clave, String titulo, String icono, List<Intervencion> filas, String vacio) { }
+
+    @GetMapping("/detective/intervenciones")
+    public String intervenciones(HttpSession s, Model m) {
+        SesionUsuario u = sesion(s);
+        m.addAttribute("u", u);
+        var mias = intervencionRepo.mias(u.rol(), u.oficialId());
+        if (mias.isEmpty()) {
+            return "intervenciones";
+        }
+        try {
+            m.addAttribute("casos", casos.todos(u).stream().collect(java.util.stream.Collectors.toMap(Caso::id, k -> k)));
+            m.addAttribute("secciones", secciones(mias.get()));
+        } catch (SQLException e) {
+            log.warn("No se pudo cargar «Intervenciones» (ORA-{})", String.format("%05d", e.getErrorCode()));
+            m.addAttribute("error", DenunciaController.MSG_BD);
+        }
+        return "intervenciones";
+    }
+
+    /** Próximas, pendientes de resultado y realizadas; sin próximas, las pendientes de resultado van primero. */
+    static List<Seccion> secciones(List<Intervencion> todas) {
+        java.util.Comparator<Intervencion> reciente = java.util.Comparator.comparing(Intervencion::fecha).reversed();
+        Seccion proximas = new Seccion("prox", "Próximas", "calendar-clock", Intervencion.proximas(todas),
+                "No hay intervenciones programadas a futuro.");
+        Seccion pendientes = new Seccion("pend", "Pendientes de resultado", "clock-alert",
+                todas.stream().filter(Intervencion::pendiente).sorted(reciente).toList(),
+                "Ninguna intervención pasada está sin resultado.");
+        Seccion hechas = new Seccion("hech", "Realizadas", "circle-check",
+                todas.stream().filter(Intervencion::realizada).sorted(reciente).toList(),
+                "Todavía no hay intervenciones con resultado.");
+        return proximas.filas().isEmpty() ? List.of(pendientes, proximas, hechas) : List.of(proximas, pendientes, hechas);
+    }
+
     private static boolean enFiltro(String estado, String filtro) {
         return switch (filtro) {
             case "ACTIVE" -> CasosDelDetective.activo(estado);
@@ -156,6 +197,8 @@ public class CasosDetectiveController {
             }
             List<Solicitud> solicitudes = seguimiento.solicitudes(u.rol(), u.oficialId(), id);
             m.addAttribute("d", d.get());
+            m.addAttribute("intervenciones", intervencionRepo.mias(u.rol(), u.oficialId()).orElse(List.of()).stream()
+                    .filter(i -> i.denunciaId() == id).toList());
             m.addAttribute("prioridad", Prioridad.de(d.get().estado(), d.get().registrada(), d.get().monto(), d.get().moneda(),
                     LocalDateTime.now(Relativo.LIMA)));
             m.addAttribute("lineaTiempo", etiquetas.lineaTiempo(detalles.cronologiaCaso(u.rol(), u.oficialId(), id)));

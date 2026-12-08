@@ -1,5 +1,10 @@
 package pe.edu.unmsm.sigdae.web;
 
+import pe.edu.unmsm.sigdae.inbox.IntervencionRepository;
+import pe.edu.unmsm.sigdae.inbox.Intervencion;
+import java.util.Optional;
+import java.time.format.DateTimeFormatter;
+import java.time.LocalDate;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import java.sql.SQLException;
@@ -34,17 +39,19 @@ public class ShellAdvice {
     /** Franja bajo la cabecera: el mismo dato de la campana, en una frase con una accion. */
     public record Franja(String texto, String boton, String href) { }
 
-    public record Shell(List<Aviso> avisos, int contador, Franja franja) {
-        static final Shell VACIO = new Shell(List.of(), 0, null);
+    public record Shell(List<Aviso> avisos, int contador, Franja franja, boolean intervenciones) {
+        static final Shell VACIO = new Shell(List.of(), 0, null, false);
     }
 
     private final BandejaRepository bandeja;
     private final SeguimientoRepository seguimiento;
     private final UiQueryRepository uiq;
     private final ColaComisario colaComisario;
+    private final IntervencionRepository intervencionRepo;
 
     public ShellAdvice(BandejaRepository bandeja, SeguimientoRepository seguimiento, UiQueryRepository uiq,
-                       ColaComisario colaComisario) {
+                       ColaComisario colaComisario, IntervencionRepository intervencionRepo) {
+        this.intervencionRepo = intervencionRepo;
         this.colaComisario = colaComisario;
         this.bandeja = bandeja;
         this.seguimiento = seguimiento;
@@ -68,6 +75,7 @@ public class ShellAdvice {
             List<Aviso> avisos = new ArrayList<>();
             int contador = 0;
             Franja franja = null;
+            boolean hayIntervenciones = false;
             switch (u.rol()) {
                 case MESA -> {
                     // «Observada» sigue la definicion del script 37 (una correccion deja de contarla).
@@ -97,9 +105,19 @@ public class ShellAdvice {
                             "denuncias más llevan más de 24 h sin validar", "/comisario?estado=WAITING_VALIDATION");
                     contador = cola.size();
                 }
+                case DETECTIVE -> {
+                    // Sin el paquete de lectura (script 45) no hay enlace ni avisos de intervenciones.
+                    Optional<List<Intervencion>> mias = intervencionRepo.mias(u.rol(), u.oficialId());
+                    hayIntervenciones = mias.isPresent();
+                    for (Intervencion i : Intervencion.deManana(mias.orElse(List.of()), LocalDate.now(Relativo.LIMA))) {
+                        avisos.add(new Aviso("calendar-clock", i.tipoTexto() + " mañana a las "
+                                + i.fecha().format(DateTimeFormatter.ofPattern("HH:mm")), "Denuncia " + i.denunciaId() + " · " + i.sector(),
+                                "/detective/intervenciones", null));
+                    }
+                }
                 default -> { }
             }
-            return new Shell(List.copyOf(avisos), contador, franja);
+            return new Shell(List.copyOf(avisos), contador, franja, hayIntervenciones);
         } catch (SQLException e) {
             // Solo el codigo ORA y el rol; la cabecera sigue funcionando sin avisos.
             log.warn("No se pudieron calcular los avisos de la cabecera del rol {} (ORA-{})", u.rol(), String.format("%05d", e.getErrorCode()));

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Intervenciones · SIGDAE</title>
+  <link rel="icon" type="image/png" th:href="@{/img/emblema.png}">
+  <link rel="stylesheet" th:href="@{/vendor/leaflet/leaflet.css}">
+  <link rel="stylesheet" th:href="${assets.url('/css/sigdae.css')}">
+</head>
+<body th:attr="data-csrf=${session['sigdae.csrf']}, data-base=@{/detective}, data-emblema=@{/img/emblema.png}">
+<a class="saltar" href="#main">Saltar al contenido</a>
+<th:block th:replace="~{fragments/sprite :: sprite}"></th:block>
+<div id="app">
+<th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'intervenciones')}"></th:block>
+<main id="main" tabindex="-1"><div class="pag">
+  <div th:replace="~{fragments/encabezado :: encabezado('calendar-clock', 'Intervenciones', 'Intervenciones y patrullajes de sus casos. Solo consulta; horas de Lima.', ~{}, ~{})}"></div>
+  <div class="aviso mal" role="alert" th:if="${error != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${error}"></span></div>
+  <div class="aviso adv" role="status" th:if="${secciones == null and error == null}"><svg class="i s16" aria-hidden="true"><use href="#i-triangle-alert"/></svg><span>La consulta de intervenciones todavía no está disponible.</span></div>
+
+  <section class="caja" th:each="sec : ${secciones}" th:attr="aria-label=${sec.titulo()}">
+    <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${sec.icono()}"/></svg><span th:text="${sec.titulo()}">Sección</span></h2></div><small th:text="${sec.filas().size()}">0</small></div>
+    <ul class="int-lista" th:if="${!sec.filas().isEmpty()}">
+      <li th:each="in : ${sec.filas()}" th:with="k=${casos.get(in.denunciaId())}">
+        <div><b th:text="${in.cuando()}">fecha</b><small th:text="${in.tipoTexto()}">tipo</small></div>
+        <div class="td-mod" th:with="mo=${@etiquetas.modalidad(k != null ? k.modalidad() : null)}">
+          <th:block th:replace="~{fragments/modalidad :: ico(${mo.icono()}, true)}"></th:block>
+          <span><button type="button" class="nro" th:attr="data-ver=${in.denunciaId()}, aria-label='Ver expediente ' + ${in.denunciaId()}" th:text="'Denuncia ' + ${in.denunciaId()} + (${k != null} ? '-' + ${k.anio()} : '')">Denuncia</button>
+            <small th:text="${mo.texto()} + (${k != null} ? ' · ' + ${@textos.direccion(k.direccion())} : '')">lugar</small></span>
+        </div>
+        <div><span th:text="${in.sector()}">Sector</span><small th:if="${in.efectivos() > 0}" th:text="${in.efectivos()} + (${in.efectivos() == 1} ? ' efectivo asignado' : ' efectivos asignados')">efectivos</small></div>
+        <span class="int-est" th:classappend="${in.estado()}" th:text="${in.estadoTexto()}">estado</span>
+      </li>
+    </ul>
+    <p class="int-vacio" th:if="${sec.filas().isEmpty()}" th:text="${sec.vacio()}">vacío</p>
+  </section>
+</div></main>
+<th:block th:replace="~{fragments/pie :: pie}"></th:block>
+</div>
+<script th:src="@{/vendor/leaflet/leaflet.js}"></script>
+<script th:src="${assets.url('/js/capas.js')}"></script>
+</body>
+</html>

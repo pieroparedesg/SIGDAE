@@ -30,7 +30,7 @@
       <p class="resumen-dia"><th:block th:each="t : ${resumen}"><b th:if="${t.dato()}" th:text="${t.texto()}">dato</b><span th:unless="${t.dato()}" th:text="${t.texto()}">texto</span></th:block></p>
       <div class="accesos"><a th:each="a : ${acciones}" class="btn" th:classappend="${a.primaria()} ? 'btn-p' : 'btn-s'" th:href="@{${a.href()}}"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${a.icono()}"/></svg><span th:text="${a.texto()}">Acción</span></a></div>
     </div>
-    <div class="portada-x">
+    <div class="portada-x" th:classappend="${proximaInt != null} ? 'con-prox'">
       <!-- Comisario: mapa de la comisaría -->
       <th:block th:if="${rol == 'COMISARIO' and puntosJson != null}">
         <span class="mini-et"><svg class="i" style="width:14px;height:14px" aria-hidden="true"><use href="#i-map-pinned"/></svg>Denuncias por sector</span>
@@ -51,6 +51,12 @@
           <span class="gs-eje"><span></span><span></span><span></span></span>
         </span>
       </div>
+      <!-- Detective: la intervención programada más cercana (solo si existe) -->
+      <a class="prox-int" th:if="${proximaInt != null}" th:href="@{/detective/intervenciones}">
+        <span class="m-t"><svg class="i s16" aria-hidden="true"><use href="#i-calendar-clock"/></svg>Próxima intervención</span>
+        <b th:text="${proximaInt.cuando()}">fecha</b>
+        <small th:text="${proximaInt.tipoTexto()} + ' · denuncia ' + ${proximaInt.denunciaId()} + ' · ' + ${proximaInt.sector()}">detalle</small>
+      </a>
     </div>
   </section>
 
@@ -150,6 +156,8 @@
             <th:block th:replace="~{fragments/cajon-detective :: prio(${f.prioridad()})}"></th:block>
             <span class="espera num" th:classappend="${f.demorado()} ? 'tarde'" th:text="${f.dias() == 0} ? 'Desde hoy en este estado' : ${f.dias() + (f.dias() == 1 ? ' día' : ' días') + ' en este estado'}">días</span>
           </div>
+          <div class="exp-int" th:if="${intDeCaso != null and intDeCaso.containsKey(k.id())}" th:with="in=${intDeCaso.get(k.id())}">
+            <svg class="i s16" aria-hidden="true"><use href="#i-calendar-clock"/></svg><span th:text="${in.tipoTexto()} + ' · ' + ${in.cuando()} + ' · ' + ${in.estadoTexto()}">intervención</span></div>
           <div class="exp-nota" th:if="${f.nota() != null}"><span class="nota2" th:text="${f.nota()}" th:title="${f.nota()}">nota</span><small th:text="'Última anotación · ' + ${@relativo.hace(f.notaFecha())}">cuándo</small></div>
           <small class="pide" th:if="${k.solicitudPendiente() != null}" th:text="'Pidió ' + (${k.solicitudPendiente() == 'ARCHIVE'} ? 'archivo' : 'derivación') + ' · espera al comisario'">Solicitud</small>
           <footer>

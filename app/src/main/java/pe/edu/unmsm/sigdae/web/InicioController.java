@@ -1,5 +1,7 @@
 package pe.edu.unmsm.sigdae.web;
 
+import pe.edu.unmsm.sigdae.inbox.IntervencionRepository;
+import pe.edu.unmsm.sigdae.inbox.Intervencion;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpSession;
@@ -128,11 +130,14 @@ public class InicioController {
 
     private final ColaComisario cola;
     private final CasosDelDetective casosDet;
+    private final IntervencionRepository intervencionRepo;
 
     public InicioController(BandejaRepository bandeja, SeguimientoRepository seguimiento, DetalleRepository detalles,
                             RegistroRepository registro, InicioRepository inicio, MapaRepository mapa,
                             AdminRepository admin, Etiquetas etiquetas, Relativo relativo, ObjectMapper json,
-                            UiQueryRepository uiq, Textos textos, ColaComisario cola, CasosDelDetective casosDet) {
+                            UiQueryRepository uiq, Textos textos, ColaComisario cola, CasosDelDetective casosDet,
+                            IntervencionRepository intervencionRepo) {
+        this.intervencionRepo = intervencionRepo;
         this.casosDet = casosDet;
         this.cola = cola;
         this.uiq = uiq;
@@ -568,6 +573,12 @@ public class InicioController {
         fichas.sort(Comparator.comparing(CasosDelDetective.Ficha::ultimoCambio));
         m.addAttribute("fichas", fichas.subList(0, Math.min(EXPEDIENTES, fichas.size())));
         m.addAttribute("fichasTotal", fichas.size());
+
+        List<Intervencion> intervenciones = intervencionRepo.mias(u.rol(), u.oficialId()).orElse(List.of());
+        Intervencion.proximas(intervenciones).stream().findFirst().ifPresent(i -> m.addAttribute("proximaInt", i));
+        m.addAttribute("intDeCaso", intervenciones.stream().collect(java.util.stream.Collectors.groupingBy(Intervencion::denunciaId))
+                .entrySet().stream().collect(java.util.stream.Collectors.toMap(Map.Entry::getKey,
+                        e -> Intervencion.destacada(e.getValue()).orElseThrow())));
 
         var pedidos = casosDet.solicitudes(u, todos);
         m.addAttribute("pedidos", pedidos.subList(0, Math.min(5, pedidos.size())));
