@@ -805,3 +805,10 @@ Mapa tenue a la izquierda y foto a la derecha sobre un mismo verde; tarjeta de 4
 - Mapa regenerado (`herramientas/generar_mapa_login.py`) con Lima Metropolitana y el Callao completos, a la izquierda de la tarjeta.
 - Se retiran las luces animadas (`login-luces.js`, `login-puntos.js`) y la franja "Acceso restringido y auditado". Cabecera más grande.
 - **El login no muestra la atribución de OpenStreetMap por decisión de diseño.** El crédito "© OpenStreetMap contributors" vive en el pie de las pantallas de la aplicación (`fragments/pie.html`) y en el informe (ODbL).
+
+## Inicio de sesión: espera, alertas y mapa mayor (08/12/2026, solo interfaz)
+
+- Pantalla de espera con el escudo al enviar (sustituye a "Verificando…" en el botón). El envío sale tras 600 ms; el POST y sus campos no cambian.
+- Alertas animadas del mapa (`login-alertas.js` + `login-puntos.js`): puntos en tierra, fuera de la tarjeta y del título, máximo dos, sin movimiento con prefers-reduced-motion ni con la pestaña oculta.
+- Mapa a casi toda la altura, con relleno suave y contornos más claros. Escudo de la tarjeta a 94 px.
+- Foco inicial en Usuario, aviso de Bloq Mayús, sacudida al rechazar y píldora marcada.

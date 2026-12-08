@@ -23,6 +23,7 @@
   <div class="lg-fondo" aria-hidden="true">
     <img class="lg-mapa" th:src="${assets.url('/img/mapa-lima.svg')}" alt="">
     <div class="lg-foto"></div>
+    <div class="lg-alertas" id="alertas"></div>
   </div>
 
   <main class="lg" id="main">
@@ -32,16 +33,16 @@
         <h1><span>Sistema Geoespacial de Denuncias</span> <span>y <em>Alertas de Extorsión</em></span></h1>
       </header>
 
-      <section class="tarj" aria-labelledby="t-login">
+      <section class="tarj" th:classappend="${error != null} ? 'sacude'" aria-labelledby="t-login">
         <div class="tarj-h">
-          <img class="sello" th:src="@{/img/emblema.png}" alt="Emblema de la Policía Nacional del Perú" width="52" height="63">
+          <span class="sello-m"><img class="sello" th:src="@{/img/emblema.png}" alt="Emblema de la Policía Nacional del Perú" width="77" height="94"></span>
           <h2 id="t-login">Ingresar al sistema</h2>
         </div>
         <form id="f-login" th:action="@{/login}" method="post" novalidate>
           <div id="msg-login" th:class="${error != null} ? 'aviso mal' : (${info != null} ? 'aviso info' : 'oculto')" role="status">
             <svg class="i s16" aria-hidden="true" th:if="${error != null or info != null}"><use th:href="${error != null} ? '#i-circle-alert' : '#i-info'"/></svg><span th:text="${error != null} ? ${error} : ${info}"></span></div>
           <div class="campo" id="c-usr"><label for="usr">Usuario</label><input class="ctrl" id="usr" name="usuario" th:value="${usuario}" autocomplete="username" autocapitalize="off" spellcheck="false"><span class="er">Ingrese su usuario.</span></div>
-          <div class="campo" id="c-pwd"><label for="pwd">Contraseña</label><div class="pass"><input class="ctrl" id="pwd" name="clave" type="password" autocomplete="current-password"><button type="button" id="ver" aria-pressed="false" aria-controls="pwd"><svg class="i s16" aria-hidden="true"><use href="#i-eye"/></svg>Mostrar</button></div><span class="er">Ingrese su contraseña.</span></div>
+          <div class="campo" id="c-pwd"><label for="pwd">Contraseña</label><span class="mayus" id="mayus" role="status"></span><div class="pass"><input class="ctrl" id="pwd" name="clave" type="password" autocomplete="current-password"><button type="button" id="ver" aria-pressed="false" aria-controls="pwd"><svg class="i s16" aria-hidden="true"><use href="#i-eye"/></svg>Mostrar</button></div><span class="er">Ingrese su contraseña.</span></div>
           <div class="recordar"><label><input type="checkbox" id="recordar"> Recordar mi usuario</label><button type="button" class="lnk" id="olvido">¿Olvidó su contraseña?</button></div>
           <button class="btn btn-p" id="b-in" type="submit">Ingresar<svg class="i flecha" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
         </form>
@@ -59,9 +60,18 @@
       </ul>
     </div>
   </main>
+
+  <!-- Pantalla de espera: se muestra al enviar y sigue hasta que carga la página siguiente (login.js). -->
+  <div class="lg-espera" id="espera" role="status" aria-live="polite">
+    <img class="lg-espera-mapa" th:src="${assets.url('/img/mapa-lima.svg')}" alt="" aria-hidden="true">
+    <span class="lg-sello" aria-hidden="true"><i class="halo"></i><i class="anillo"></i><img th:src="@{/img/emblema.png}" alt="" width="122" height="150"></span>
+    <p><span id="espera-t"></span><span class="puntos" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p>
+  </div>
 </div>
 
 <script th:src="${assets.url('/js/login.js')}"></script>
+<script th:src="${assets.url('/js/login-puntos.js')}" defer></script>
+<script th:src="${assets.url('/js/login-alertas.js')}" defer></script>
 <script th:src="${assets.url('/js/carga.js')}" defer></script>
 </body>
 </html>

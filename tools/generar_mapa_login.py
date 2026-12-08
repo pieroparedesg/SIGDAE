@@ -2,11 +2,13 @@
 
 Entrada: datos/osm/distritos_overpass.json y las provincias de Lima y Callao (datos/osm).
 Salida:  sigdae-app/src/main/resources/static/img/mapa-lima.svg  (las dos provincias completas, sin recortes)
+         sigdae-app/src/main/resources/static/js/login-puntos.js  (puntos en tierra para las alertas del fondo)
 Datos de los limites: (c) OpenStreetMap contributors, ODbL.   Uso: python -I herramientas/generar_mapa_login.py
 """
-import json, math, os, sys
+import json, math, os, random, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'geografia'))
-from shapely.geometry import shape
+from shapely.geometry import shape, box, Point
+from shapely.prepared import prep
 from shapely.ops import unary_union
 import generar_geografia as G
 
@@ -20,7 +22,8 @@ ETIQUETAS = {'Ancón': 'ANCÓN', 'Carabayllo': 'CARABAYLLO', 'Puente Piedra': 'P
              'Pucusana': 'PUCUSANA'}
 
 # desplazamiento (en unidades del viewBox) de las etiquetas que se pisan
-MOVER = {'Ventanilla': (-14, 22), 'Puente Piedra': (10, -8), 'Comas': (-6, -8), 'San Juan de Lurigancho': (34, 12)}
+MOVER = {'Ventanilla': (-14, 22), 'Puente Piedra': (10, -8), 'Comas': (-6, -8), 'San Juan de Lurigancho': (24, 2),
+         'Lurigancho': (22, 8), 'Punta Negra': (-28, 0)}
 
 
 def poligonos(g):
@@ -67,13 +70,33 @@ def main():
     contorno = trazo(tierra.simplify(0.0012, preserve_topology=True))
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d">'
            '<title>Mapa de Lima Metropolitana y el Callao (limites de distritos)</title>'
-           '<g fill="rgba(255,255,255,.035)" stroke="#9BD1B8" stroke-width="1" stroke-opacity=".45" stroke-linejoin="round">%s</g>'
-           '<path d="%s" fill="none" stroke="#CFE8DB" stroke-width="2.2" stroke-opacity=".9" stroke-linejoin="round"/>'
-           '<g fill="#CFE8DB" fill-opacity=".55" font-family="Arial,Helvetica,sans-serif" font-size="13" letter-spacing="1" '
+           '<g fill="#CFE8DB" fill-opacity=".065" stroke="#B9E3CD" stroke-width="1.1" stroke-opacity=".6" stroke-linejoin="round">%s</g>'
+           '<path d="%s" fill="none" stroke="#E3F3EA" stroke-width="2.4" stroke-opacity=".9" stroke-linejoin="round"/>'
+           '<g fill="#E3F3EA" fill-opacity=".66" font-family="Arial,Helvetica,sans-serif" font-size="14.5" letter-spacing=".8" '
            'text-anchor="middle" font-weight="600">%s</g>'
            '</svg>') % (w, H, ''.join(paths), contorno, ''.join(textos))
     open(os.path.join(OUT, 'img', 'mapa-lima.svg'), 'w', encoding='utf-8').write(svg)
     print('svg:', round(len(svg) / 1024), 'KB | viewBox', w, H, '| etiquetas:', len(textos))
+
+    # puntos de las alertas: dentro de los poligonos de distritos (punto en poligono, algo retirados del borde);
+    # dos de cada tres en la zona urbana central
+    suelo = prep(unary_union(list(dist.values())).buffer(-0.002))
+    azar = random.Random(20261208)
+    zonas = [(box(-77.17, -12.20, -76.92, -11.87), 400), (box(lon0, lat0, lon1, lat1), 200)]
+    puntos = []
+    for zona, cuantos in zonas:
+        a, b, c, d = zona.bounds
+        n = 0
+        while n < cuantos:
+            p = Point(azar.uniform(a, c), azar.uniform(b, d))
+            if suelo.contains(p):
+                puntos.append('[%d,%d]' % xy(p.x, p.y))
+                n += 1
+    js = ('/* Generado por herramientas/generar_mapa_login.py: puntos en tierra (en unidades del viewBox de mapa-lima.svg)\n'
+          '   donde pueden aparecer las alertas del fondo del login. Mapa: (c) OpenStreetMap contributors (ODbL). */\n'
+          'window.LOGIN_MAPA = { ancho: %d, alto: %d, puntos: [%s] };\n') % (w, H, ','.join(puntos))
+    open(os.path.join(OUT, 'js', 'login-puntos.js'), 'w', encoding='utf-8').write(js)
+    print('puntos:', len(puntos))
 
 
 if __name__ == '__main__':
