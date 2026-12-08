@@ -19,18 +19,17 @@
        izquierda y foto a la derecha, unidos sobre un mismo verde. La foto es un fondo CSS: no bloquea el formulario y en
        pantallas angostas ni se descarga. -->
   <!--/* TODO: crédito de la foto (static/img/fondo.jpg). Falta la fuente y el autor; cuando se tengan, añadir el crédito
-          visible junto a la atribución de OpenStreetMap. No inventarlo. */-->
+          visible en el pie de las pantallas de la aplicación. No inventarlo. */-->
   <div class="lg-fondo" aria-hidden="true">
     <img class="lg-mapa" th:src="${assets.url('/img/mapa-lima.svg')}" alt="">
     <div class="lg-foto"></div>
   </div>
-  <svg class="lg-luces" id="luces" viewBox="0 0 1600 920" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"></svg>
 
   <main class="lg" id="main">
     <div class="lg-col">
       <header class="lg-marca">
-        <p>Policía Nacional del Perú<i aria-hidden="true"> · </i><span>División de Investigación de Extorsiones</span></p>
-        <h1>Sistema Geoespacial de Denuncias y <em>Alertas de Extorsión</em></h1>
+        <p><span>Policía Nacional del Perú</span><i aria-hidden="true"> · </i><span>División de Investigación de Extorsiones</span></p>
+        <h1><span>Sistema Geoespacial de Denuncias</span> <span>y <em>Alertas de Extorsión</em></span></h1>
       </header>
 
       <section class="tarj" aria-labelledby="t-login">
@@ -51,7 +50,6 @@
           <p class="demo-t" id="demo-t">Cuentas de demostración</p>
           <div class="cuentas" id="cuentas" role="group" aria-labelledby="demo-t"><button type="button" class="cuenta" th:each="c : ${cuentas}" th:attr="data-u=${c.usuario()},data-c=${c.clave()}" th:title="${c.rol().etiqueta() + ' · ' + c.usuario()}"><svg class="i s16" aria-hidden="true"><use th:href="'#i-' + ${c.rol().icono()}"/></svg><span th:text="${c.rol().name() == 'ADMIN' ? 'Administrador' : c.rol().corto()}"></span></button></div>
         </div>
-        <div class="tarj-pie"><span><svg class="i s16" aria-hidden="true"><use href="#i-lock-keyhole"/></svg>Acceso restringido y auditado</span></div>
       </section>
 
       <ul class="lg-rasgos">
@@ -61,11 +59,8 @@
       </ul>
     </div>
   </main>
-  <p class="lg-osm">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · límites ilustrativos, no oficiales</p>
 </div>
 
-<script th:src="${assets.url('/js/login-puntos.js')}"></script>
-<script th:src="${assets.url('/js/login-luces.js')}"></script>
 <script th:src="${assets.url('/js/login.js')}"></script>
 <script th:src="${assets.url('/js/carga.js')}" defer></script>
 </body>

@@ -799,3 +799,9 @@ Saludo, línea de estado y bloque de datos, con altura según contenido y sin bo
 ## Inicio de sesión: rediseño (08/12/2026, solo interfaz)
 
 Mapa tenue a la izquierda y foto a la derecha sobre un mismo verde; tarjeta de 440 px con escudo, formulario, cuentas de demostración y pie. La foto (`static/img/fondo.jpg`, 1200 px, 104 KB) es un fondo CSS que no se descarga por debajo de 900 px. La fila de tres rasgos solo sale con 880 px de alto o más. Pendiente: fuente y autor de la foto (TODO en `login.html`). Sin cambios en autenticación, campos ni mensajes.
+
+## Inicio de sesión: ajustes (08/12/2026, solo interfaz)
+
+- Mapa regenerado (`herramientas/generar_mapa_login.py`) con Lima Metropolitana y el Callao completos, a la izquierda de la tarjeta.
+- Se retiran las luces animadas (`login-luces.js`, `login-puntos.js`) y la franja "Acceso restringido y auditado". Cabecera más grande.
+- **El login no muestra la atribución de OpenStreetMap por decisión de diseño.** El crédito "© OpenStreetMap contributors" vive en el pie de las pantallas de la aplicación (`fragments/pie.html`) y en el informe (ODbL).
