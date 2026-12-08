@@ -1804,3 +1804,11 @@ th[aria-sort=ascending] .ad-orden .i{transform:rotate(180deg)}
 .ad-grupo-esp li.resaltado{background:#FDF3D6;box-shadow:inset 4px 0 0 var(--oro600)}
 .ad-persona.resaltado{background:#FDF3D6;outline:2px solid var(--oro600);border-radius:var(--r-sm);padding:2px 6px}
 @media (max-width:900px){.ad-hallados li{grid-template-columns:minmax(0,1fr) auto}}
+
+/* personal: las tarjetas de la comisaría son botones de estado */
+.inds>button.ind{font:inherit;text-align:left;cursor:pointer}
+.inds>button.ind:hover{background:var(--cs)}
+.inds>button.ind[aria-pressed="true"]{background:var(--cs);border-color:var(--c);box-shadow:inset 0 -4px 0 var(--c),var(--e2)}
+.inds>button.ind[aria-pressed="true"] .ind-ico{background:var(--c);color:#fff}
+.inds>button.ind[aria-pressed="true"] .ind-t{color:var(--tx)}
+.filtros [hidden]{display:none}

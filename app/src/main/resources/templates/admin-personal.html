@@ -33,7 +33,7 @@
         <option value="INACTIVE" th:selected="${filtros['estado'] == 'INACTIVE'}">Inactivo</option></select>
       <span class="ad-chip ambar" th:if="${filtros['ver'] != ''}"><svg class="i" aria-hidden="true"><use href="#i-triangle-alert"/></svg><span th:text="${filtros['ver'] == 'repetidos'} ? 'Nombre repetido en su comisaría' : 'Inactivos con casos activos'">revisión</span></span>
       <noscript><button class="btn btn-p" type="submit">Buscar</button></noscript>
-      <a class="btn btn-s btn-ch" th:if="${filtros['q'] != '' or filtros['ver'] != '' or filtros['rango'] != '' or filtros['especialidad'] != '' or filtros['estado'] != ''}" th:href="@{/admin/personal(comisaria=${elegida == null ? null : elegida.id()})}"><svg class="i s16" aria-hidden="true"><use href="#i-x"/></svg>Limpiar</a>
+      <a class="btn btn-s btn-ch" id="limpiar" th:hidden="${filtros['q'] == '' and filtros['ver'] == '' and filtros['rango'] == '' and filtros['especialidad'] == '' and filtros['estado'] == ''}" th:href="@{/admin/personal(comisaria=${elegida == null ? null : elegida.id()})}"><svg class="i s16" aria-hidden="true"><use href="#i-x"/></svg>Limpiar</a>
     </form>
     <div id="resultados" aria-live="polite" th:attr="data-url=@{/admin/personal/buscar}"><th:block th:fragment="resultados"><div th:if="${res != null}">
         <ul class="ad-hallados" th:if="${res.total() > 0}">
@@ -77,10 +77,10 @@
           <a class="btn btn-s btn-ch" th:href="@{'/admin/geografia/comisarias/' + ${elegida.id()}}"><svg class="i s16" aria-hidden="true"><use href="#i-file-pen"/></svg>Editar comisaría</a>
         </div>
       </section>
-      <div class="inds ad-kpi3">
-        <div class="ind t-azul"><span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use href="#i-users"/></svg></span><span class="ind-t">Oficiales</span></span><b class="ind-v" th:text="${#numbers.formatInteger(detalle.total(), 1, 'POINT')}">0</b></div>
-        <div class="ind t-verde"><span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use href="#i-circle-check"/></svg></span><span class="ind-t">Activos</span></span><b class="ind-v" th:text="${#numbers.formatInteger(detalle.activos(), 1, 'POINT')}">0</b></div>
-        <div class="ind t-gris"><span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use href="#i-circle-x"/></svg></span><span class="ind-t">Inactivos</span></span><b class="ind-v" th:text="${#numbers.formatInteger(detalle.inactivos(), 1, 'POINT')}">0</b></div>
+      <div class="inds ad-kpi3" role="group" aria-label="Filtrar el personal de la comisaría por estado">
+        <button type="button" class="ind t-azul" data-estado="" aria-controls="per-sec" th:attr="aria-pressed=${filtros['estado'] == ''}"><span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use href="#i-users"/></svg></span><span class="ind-t">Oficiales</span></span><b class="ind-v" th:text="${#numbers.formatInteger(detalle.total(), 1, 'POINT')}">0</b></button>
+        <button type="button" class="ind t-verde" data-estado="ACTIVE" aria-controls="per-sec" th:attr="aria-pressed=${filtros['estado'] == 'ACTIVE'}"><span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use href="#i-circle-check"/></svg></span><span class="ind-t">Activos</span></span><b class="ind-v" th:text="${#numbers.formatInteger(detalle.activos(), 1, 'POINT')}">0</b></button>
+        <button type="button" class="ind t-gris" data-estado="INACTIVE" aria-controls="per-sec" th:attr="aria-pressed=${filtros['estado'] == 'INACTIVE'}"><span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use href="#i-circle-x"/></svg></span><span class="ind-t">Inactivos</span></span><b class="ind-v" th:text="${#numbers.formatInteger(detalle.inactivos(), 1, 'POINT')}">0</b></button>
       </div>
       <section class="caja" aria-labelledby="org-t">
         <div class="caja-h"><div class="caja-t"><h2 id="org-t"><svg class="i" aria-hidden="true"><use href="#i-users-round"/></svg>Organigrama</h2></div><small>Personal activo</small></div>
@@ -119,9 +119,14 @@
           </ul>
         </section>
       </div>
-      <section class="caja" aria-labelledby="per-t">
+      <section class="caja" id="per-sec" aria-labelledby="per-t" aria-live="polite">
         <div class="caja-h"><div class="caja-t"><h2 id="per-t"><svg class="i" aria-hidden="true"><use href="#i-contact-round"/></svg>Personal de la comisaría</h2></div><small th:text="${filtrada} ? 'Filtrado: ' + ${detalle.pag().total()} + ' de ' + ${detalle.total()} : 'Agrupado por especialidad'">Agrupado por especialidad</small></div>
-        <p class="ad-lista-vacia" th:if="${detalle.pag().total() == 0}">Ningún oficial de esta comisaría cumple los filtros.</p>
+        <div class="vacio" th:if="${detalle.pag().total() == 0}" th:with="solo=${filtros['rango'] == '' and filtros['especialidad'] == ''}">
+          <svg class="i s20" aria-hidden="true"><use href="#i-users"/></svg>
+          <b th:text="${solo and filtros['estado'] == 'INACTIVE'} ? 'No hay oficiales inactivos en esta comisaría' : (${solo and filtros['estado'] == 'ACTIVE'} ? 'No hay oficiales activos en esta comisaría' : 'Ningún oficial cumple los filtros')">Sin resultados</b>
+          <p th:text="${solo} ? 'Todo su personal está en el otro estado.' : 'Pruebe con otro rango, especialidad o estado.'">Ayuda</p>
+          <button type="button" class="btn btn-s" data-ver-todos>Ver todo el personal</button>
+        </div>
         <div class="ad-grupo-esp" th:each="g : ${detalle.grupos()}">
           <h3><span th:text="${g.especialidad()}">Especialidad</span><small th:text="${g.total()} + (${g.total() == 1} ? ' oficial' : ' oficiales')">0</small></h3>
           <ul>

@@ -88,10 +88,10 @@ public class AdminPersonalController {
             if (elegida != null) {
                 m.addAttribute("elegida", elegida);
                 m.addAttribute("marcado", marcado);
-                // mientras se busca, los filtros actuan sobre el resultado y la comisaria se muestra completa
-                m.addAttribute("filtrada", !buscando && !(nz(rango) + nz(especialidad) + nz(estado)).isBlank());
+                // un solo juego de filtros: el mismo para la busqueda y para el listado de la comisaria abierta
+                m.addAttribute("filtrada", !(nz(rango) + nz(especialidad) + nz(estado)).isBlank());
                 m.addAttribute("detalle", PersonalComisaria.detalle(elegida.id(), n.oficiales(), etiquetas,
-                        buscando ? o -> true : filtro, marcado, pagina));
+                        filtro, marcado, pagina));
             }
             if (buscando) {
                 m.addAttribute("res", resultados(n, q, ver, filtro));

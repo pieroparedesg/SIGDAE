@@ -79,6 +79,8 @@ public final class PersonalComisaria {
         orden.sort(Comparator.<Oficial>comparingLong(o -> -porEspecialidad.get(o.especialidad()))
                 .thenComparing(o -> etiquetas.especialidad(o.especialidad())).thenComparing(porRango));
         int paginas = Math.max(1, (orden.size() + TAMANO - 1) / TAMANO);
+        // el contador de cada grupo es el del listado filtrado (todas sus paginas), no el de la comisaria
+        Map<String, Long> enListado = orden.stream().collect(Collectors.groupingBy(Oficial::especialidad, Collectors.counting()));
         int pedida = pagina;
         for (int i = 0; pagina < 1 && marcado != null && i < orden.size(); i++) {
             if (orden.get(i).id() == marcado) {
@@ -97,7 +99,7 @@ public final class PersonalComisaria {
                 barras(l, Oficial::especialidad, etiquetas::especialidad, "#B45309",
                         Map.Entry.<String, Long>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey())),
                 grupos.entrySet().stream().map(e -> new Grupo(etiquetas.especialidad(e.getKey()),
-                        porEspecialidad.get(e.getKey()), e.getValue())).toList(),
+                        enListado.get(e.getKey()), e.getValue())).toList(),
                 new Pagina<>(aqui, orden.size(), actual, TAMANO));
     }
 

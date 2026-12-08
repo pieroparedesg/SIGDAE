@@ -787,3 +787,5 @@ Verificado con datos reales el 07/12/2026: detective (Próximas 2, Pendientes 2,
 **Selector.** `fragments/selector.html`: dos mitades, rol de pestañas, flechas. Usado en Geografía (Mapa | Lista).
 **Subtítulos.** Solo quedan los que informan un conteo, período, advertencia o regla. Las bandejas de mesa y comisario ya no tienen scroll interno.
 **Script 49 (reescrito, sin ejecutar).** Cambia nombre de pila y los dos apellidos (80 / 120 / 140), conserva el sexo del nombre, `c_apply` FALSE, `c_undo`. Simulado en Python con los 13.000 nombres reales: 12.993 cambian, 0 nombres completos repetidos, máximo 2 con el mismo nombre y primer apellido y 2 con el mismo par de apellidos. No se compiló contra Oracle. El 47 del repositorio es la versión liviana ejecutada, con `c_apply` FALSE.
+
+**Tarjetas de la comisaría (08/12/2026).** Oficiales, Activos e Inactivos son botones (`aria-pressed`) que cambian el filtro de estado; el selector es el único estado. Los filtros se aplican sin recargar, a la búsqueda y al listado a la vez, y los contadores por especialidad son los del listado filtrado.

@@ -82,25 +82,59 @@
     const caja = $('#resultados');
     let espera = null, turno = 0;
     const hay = () => !!(busca.elements.q.value.trim() || busca.elements.ver.value);
-    const pedir = async () => {
-      clearTimeout(espera);
-      const mio = ++turno, datos = new URLSearchParams(new FormData(busca));
+    const parametros = () => {
+      const datos = new URLSearchParams(new FormData(busca));
       [...datos.keys()].forEach(k => { if (!datos.get(k)) datos.delete(k); });
       history.replaceState(null, '', location.pathname + (datos.toString() ? '?' + datos : ''));
+      const limpiar = $('#limpiar');
+      if (limpiar) limpiar.hidden = ![...datos.keys()].some(k => k !== 'comisaria');
+      return datos;
+    };
+    const leer = async url => {
+      const r = await fetch(url, { credentials: 'same-origin' });
+      if (r.redirected) { location.reload(); return null; }
+      if (!r.ok) throw new Error();
+      return r.text();
+    };
+    const pedir = async () => {
+      clearTimeout(espera);
+      const mio = ++turno, datos = parametros();
       if (!hay()) { caja.textContent = ''; return; }
       try {
-        const r = await fetch(caja.dataset.url + '?' + datos, { credentials: 'same-origin' });
-        if (r.redirected) { location.reload(); return; }
-        if (!r.ok) throw new Error();
-        const html = await r.text();
-        if (mio === turno) caja.innerHTML = html;
+        const html = await leer(caja.dataset.url + '?' + datos);
+        if (html !== null && mio === turno) caja.innerHTML = html;
       } catch (e) {
         if (mio === turno) caja.textContent = 'No se pudo buscar. Inténtelo de nuevo.';
       }
     };
+    // el estado vive en el selector; las tarjetas solo lo reflejan y lo cambian
+    const tarjetas = $$('[data-estado]');
+    const marcar = () => tarjetas.forEach(t => t.setAttribute('aria-pressed', t.dataset.estado === busca.elements.estado.value));
+    // un cambio de filtro actualiza la búsqueda y el listado de la comisaría sin recargar (el foco no se pierde)
+    const filtrar = async () => {
+      clearTimeout(espera);
+      marcar();
+      const mio = ++turno, datos = parametros();
+      try {
+        const html = await leer(location.pathname + '?' + datos);
+        if (html === null || mio !== turno) return;
+        const nueva = new DOMParser().parseFromString(html, 'text/html');
+        ['#resultados', '#per-sec'].forEach(id => { const a = $(id), b = nueva.querySelector(id); if (a && b) a.innerHTML = b.innerHTML; });
+      } catch (e) {
+        if (mio === turno) location.reload();
+      }
+    };
+    const elegir = estado => { busca.elements.estado.value = estado; filtrar(); };
+    tarjetas.forEach(t => t.addEventListener('click', () => elegir(t.dataset.estado)));
+    $('#per-sec')?.addEventListener('click', e => {
+      if (!e.target.closest('[data-ver-todos]')) return;
+      busca.elements.rango.value = '';
+      busca.elements.especialidad.value = '';
+      elegir('');
+      tarjetas[0]?.focus();
+    });
     busca.elements.q.addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(pedir, 300); });
-    // los filtros actúan sobre la búsqueda; sin búsqueda, sobre la comisaría abierta
-    $$('select', busca).forEach(s => s.addEventListener('change', () => hay() ? pedir() : busca.requestSubmit()));
+    $$('select', busca).forEach(s => s.addEventListener('change', filtrar));
     busca.addEventListener('submit', e => { if (hay()) { e.preventDefault(); pedir(); } });
   }
   const buscado = $('.ad-grupo-esp li.resaltado');
