@@ -24,18 +24,16 @@
   <span class="dif-s" th:if="${v.antes() == null}">sin anterior</span>
 </th:block>
 
-<!-- Tendencia con regresión, media móvil y proyección (la dibuja analista-graficas.js). -->
+<!-- Tendencia: solo tramos con carga de datos (la dibuja analista-graficas.js). Pendiente y R², en el tooltip. -->
 <section th:fragment="tendencia(t, datos)" class="caja an-card">
   <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg><span th:text="${t.titulo()}">Tendencia</span></h2></div>
-    <dl class="an-cifras" th:if="${t.recta() != null}">
-      <div><dt th:text="'Cambio por ' + ${t.unidad()}">Cambio</dt><dd th:text="${#numbers.formatDecimal(t.recta().pendiente(), 1, 1)}">0</dd></div>
-      <div><dt>R²</dt><dd th:text="${#numbers.formatDecimal(t.recta().r2(), 1, 2)}">0</dd></div>
-    </dl></div>
-  <div class="caja-b">
-    <p class="an-aviso" th:if="${t.aviso() != null}"><svg class="i s16" aria-hidden="true"><use href="#i-triangle-alert"/></svg><span th:text="${t.aviso()}">aviso</span></p>
-    <div class="an-graf" data-graf="tendencia" th:attr="data-g=${datos}"></div>
-    <p class="an-nota" th:text="'Método: recta de mínimos cuadrados sobre ' + (${t.unidad() == 'mes'} ? 'los meses completos' : 'las semanas completas') + ' con carga de datos; R² indica qué parte de la variación explica la recta (de 0 a 1). Media móvil de ' + ${t.ventana()} + (${t.unidad() == 'mes'} ? ' meses' : ' semanas') + '. La banda es el intervalo de predicción al 95 %: tendencia estadística, no pronóstico oficial.' + (${t.unidad() == 'mes'} ? ' Los meses no tienen el mismo número de días.' : '')">método</p>
-  </div>
+    <div class="an-chips">
+      <span class="an-chip" th:if="${t.datosHasta() != null}" th:text="'Datos hasta ' + ${t.datosHasta()}" title="El periodo elegido solo tiene datos hasta esa fecha">Datos hasta</span>
+      <span class="an-chip" th:if="${t.promedio() != null}" th:text="'Promedio ' + (${t.unidad() == 'mes'} ? 'mensual' : 'semanal') + ': ' + ${#numbers.formatDecimal(t.promedio(), 1, 'COMMA', 1, 'POINT')}">Promedio</span>
+      <span class="an-chip fuerte" th:if="${t.recta() != null}" th:text="${t.sentido()}" tabindex="0"
+            th:title="'Pendiente ' + ${#numbers.formatDecimal(t.recta().pendiente(), 1, 2)} + ' por ' + ${t.unidad()} + ' · R² ' + ${#numbers.formatDecimal(t.recta().r2(), 1, 2)}">Estable</span>
+    </div></div>
+  <div class="caja-b"><div class="an-graf" data-graf="tendencia" th:attr="data-g=${datos}"></div></div>
 </section>
 
 <!-- Ranking de sectores: barras ordenadas con su variación. -->
@@ -50,7 +48,6 @@
         <th:block th:replace="~{fragments/analista :: delta(${s.v()})}"></th:block>
       </li>
     </ol>
-    <p class="an-nota">Denuncias por sector en el periodo y su cambio frente al anterior equivalente.</p>
   </div>
 </section>
 
@@ -65,7 +62,6 @@
         <th:block th:replace="~{fragments/analista :: delta(${c.v()})}"></th:block>
       </li>
     </ul>
-    <p class="an-nota">Porcentaje sobre las denuncias del periodo; la variación es contra el periodo anterior equivalente.</p>
   </div>
 </section>
 

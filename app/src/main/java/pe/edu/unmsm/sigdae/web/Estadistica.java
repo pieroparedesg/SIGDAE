@@ -116,15 +116,27 @@ public final class Estadistica {
         return Arrays.stream(t).distinct().toArray();
     }
 
-    /** Menor N tal que los N mayores suman al menos {@code fraccion} del total (0 si no hay total). */
-    public static int concentran(long[] descendentes, double fraccion) {
-        long total = Arrays.stream(descendentes).sum(), acumulado = 0;
-        if (total == 0) return 0;
-        for (int i = 0; i < descendentes.length; i++) {
-            acumulado += descendentes[i];
-            if (acumulado >= fraccion * total) return i + 1;
-        }
-        return descendentes.length;
+    /** Valor crítico de t (dos colas, 95 %) para {@code gl} grados de libertad. */
+    public static double tCritico(int gl) {
+        double[] t = {12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.160, 2.145, 2.131,
+                2.120, 2.110, 2.101, 2.093, 2.086, 2.080, 2.074, 2.069, 2.064, 2.060, 2.056, 2.052, 2.048, 2.045, 2.042};
+        if (gl < 1) return Double.POSITIVE_INFINITY;
+        if (gl <= 30) return t[gl - 1];
+        return gl <= 40 ? 2.021 : gl <= 60 ? 2.000 : gl <= 120 ? 1.980 : 1.960;
+    }
+
+    /**
+     * La tendencia en palabras. Hay alza o baja solo si se cumplen las dos cosas:
+     * 1) la pendiente es significativa al 95 %: |b| / (s / √Sxx) > t crítico con n − 2 grados de libertad;
+     * 2) es apreciable: el cambio acumulado |b·(n − 1)| llega al 2 % del promedio.
+     * En otro caso, «Estable». Nulo si no hay recta.
+     */
+    public static String sentido(Recta r, double promedio) {
+        if (r == null) return null;
+        double errorB = r.errorEstandar() / Math.sqrt(r.sxx());
+        boolean significativa = errorB == 0 ? r.pendiente() != 0 : Math.abs(r.pendiente()) / errorB > tCritico(r.n() - 2);
+        boolean apreciable = promedio > 0 && Math.abs(r.pendiente() * (r.n() - 1)) / promedio >= 0.02;
+        return significativa && apreciable ? (r.pendiente() > 0 ? "Al alza" : "A la baja") : "Estable";
     }
 
     /** Puntaje z = (x − μ) / σ (0 si σ = 0). Se considera atípico |z| > 2. */

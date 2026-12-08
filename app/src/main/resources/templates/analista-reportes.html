@@ -26,9 +26,9 @@
     <th:block th:replace="~{fragments/analista :: tendencia(${tendencia}, ${tendenciaJson})}"></th:block>
 
     <section class="caja an-card">
-      <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg><span th:text="${mitad} + ' de ' + ${nSectores} + ' sectores concentran el 50 % de las denuncias'">Pareto</span></h2></div><small>Pareto de sectores</small></div>
-      <div class="caja-b"><div class="an-graf" data-graf="pareto" th:attr="data-g=${paretoJson}"></div>
-        <p class="an-nota">Método: sectores ordenados de más a menos denuncias; la línea es el porcentaje acumulado. Si pocos sectores explicaran casi todo, la línea subiría muy rápido; una línea casi recta indica un reparto parejo.</p></div>
+      <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-map-pinned"/></svg><span th:text="${tituloTop}">Top</span></h2></div>
+        <div class="an-chips"><span class="an-chip">Top 15 sectores con más denuncias</span><span class="an-chip" th:if="${empateTop != null}" th:text="${empateTop}">empate</span></div></div>
+      <div class="caja-b"><div class="an-graf" data-graf="top" th:attr="data-g=${topJson}"></div></div>
     </section>
 
     <section class="caja an-card">
@@ -41,7 +41,6 @@
           <ul><li th:each="s : ${distribucion.atipicos()}"><a th:href="@{/analista(sector=${s.id()}, periodo=${periodo.codigo()})}" th:text="${s.nombre()}">Sector</a><b th:text="${s.v().actual()}">0</b></li></ul>
           <p class="an-nota" th:if="${distribucion.totalAtipicos() > distribucion.atipicos().size()}" th:text="'Y ' + ${distribucion.totalAtipicos() - distribucion.atipicos().size()} + ' más.'">más</p>
         </div>
-        <p class="an-nota ancho">Método: histograma de denuncias por sector. Promedio μ = total / sectores; desviación estándar poblacional σ. Atípico: a más de 2σ del promedio.</p>
       </div>
     </section>
 
@@ -56,20 +55,18 @@
               <b th:text="${#numbers.formatInteger(e.v().actual(), 1, 'COMMA')} + ' · ' + ${#numbers.formatDecimal(e.pct(), 1, 0)} + ' %'">0</b>
             </li>
           </ol>
-          <p class="an-nota">Estado actual de las denuncias registradas en el periodo. No es un embudo: cada denuncia cuenta solo en su estado de hoy.</p>
         </div>
       </section>
       <section class="caja an-card">
-        <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg>Composición de cada estado por modalidad</h2></div></div>
-        <div class="caja-b"><div class="an-graf" data-graf="apiladas" th:attr="data-g=${apiladasJson}"></div>
-          <p class="an-nota">Método: denuncias del periodo cruzadas por estado y modalidad. El largo de cada barra es el total del estado.</p></div>
+        <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg><span th:text="${tituloComposicion}">Composición</span></h2></div></div>
+        <div class="caja-b"><div class="an-graf" data-graf="apiladas" th:attr="data-g=${apiladasJson}"></div></div>
       </section>
     </div>
 
     <section class="caja an-card">
-      <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg><span th:text="'Evolución de cada modalidad por ' + ${tendencia.unidad()}">Evolución</span></h2></div></div>
-      <div class="caja-b"><div class="an-graf" data-graf="lineas" th:attr="data-g=${evolucionJson}"></div>
-        <p class="an-nota">Solo se dibujan los tramos completos con carga de datos. Cada modalidad tiene color y marcador propios.</p></div>
+      <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg><span th:text="${tituloEvolucion}">Evolución</span></h2></div>
+        <div class="an-chips"><span class="an-chip" th:text="'Evolución por ' + ${tendencia.unidad()}">por semana</span><span class="an-chip">Cada eje se ajusta a su rango</span></div></div>
+      <div class="caja-b"><div class="an-graf" data-graf="multiples" th:attr="data-g=${evolucionJson}"></div></div>
     </section>
 
     <section class="caja an-vacio" th:if="${!rango.hayAnterior()}"><b>Sin comparación entre periodos</b><span>«Todo el periodo» no tiene un periodo anterior equivalente. Elija un año o 90 días.</span></section>
@@ -86,7 +83,7 @@
         </table></div>
       </section>
       <div class="ana-fila">
-        <section class="caja an-card" th:each="g, gs : ${ {'Sectores que más suben', 'Sectores que más bajan'} }" th:with="lista=${gs.first} ? ${suben} : ${bajan}">
+        <section class="caja an-card" th:each="g, gs : ${ {tituloSuben, tituloBajan} }" th:with="lista=${gs.first} ? ${suben} : ${bajan}">
           <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-map-pinned"/></svg><span th:text="${g}">Sectores</span></h2></div></div>
           <div class="tw" th:if="${!lista.isEmpty()}"><table class="an-tabla">
             <thead><tr><th scope="col">Sector</th><th scope="col" class="num">Actual</th><th scope="col" class="num">Anterior</th><th scope="col">Variación</th></tr></thead>

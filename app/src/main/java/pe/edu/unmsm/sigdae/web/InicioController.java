@@ -70,7 +70,7 @@ public class InicioController {
                 case "Modalidad principal" -> "MODALIDAD";
                 case "Máximo por sector", "Sector con más denuncias" -> "MAXIMO";
                 case "Denuncias del periodo" -> "PERIODO";
-                case "Cambio por semana", "Cambio por mes" -> "TENDENCIA";
+                case "Promedio semanal", "Promedio mensual" -> "TENDENCIA";
                 case "Sectores" -> "SECTORES";
                 case "Oficiales" -> "OFICIALES";
                 case "Comisarías" -> "COMISARIAS";
@@ -637,10 +637,13 @@ public class InicioController {
         kpis.add(new Kpi("Sector con más denuncias", sector.nombre(), null,
                 sector.v().actual() + " en el periodo" + (sector.v().antes() == null ? "" : " · " + sector.v().antes() + " en el anterior"),
                 mapaUrl + "&sector=" + sector.id()));
-        if (t.recta() != null) {
-            double b = Math.round(t.recta().pendiente() * 10) / 10.0;
-            kpis.add(new Kpi("Cambio por " + t.unidad(), b == 0 ? "0.0" : String.format("%+.1f", b), null,
-                    "R² " + String.format("%.2f", t.recta().r2()), reportesUrl));
+        if (t.promedio() != null) {
+            String nombre = t.unidad().equals("mes") ? "Promedio mensual" : "Promedio semanal";
+            kpis.add(new Kpi(nombre, String.format("%,.1f", t.promedio()), null, t.sentido(), reportesUrl));
+            if (t.recta() != null) {
+                m.addAttribute("detalleTendencia", String.format("Pendiente %+.2f por %s · R² %.2f",
+                        t.recta().pendiente(), t.unidad(), t.recta().r2()));
+            }
         }
         m.addAttribute("tendencia", t);
         try {

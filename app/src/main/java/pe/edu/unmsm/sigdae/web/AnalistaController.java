@@ -74,8 +74,6 @@ public class AnalistaController {
         List<Analisis.Fila> mods = analisis.modalidades(r);
         List<Analisis.Fila> estados = analisis.estados(r);
         List<Analisis.Sector> sectores = analisis.sectores(r);
-        long[] valores = sectores.stream().mapToLong(x -> x.v().actual()).toArray();
-        int mitad = Estadistica.concentran(valores, 0.5);
         Analisis.Distribucion dist = Analisis.distribucion(sectores);
 
         m.addAttribute("tendencia", t);
@@ -83,35 +81,96 @@ public class AnalistaController {
         m.addAttribute("modalidades", mods);
         m.addAttribute("estados", estados);
         m.addAttribute("estadoMayor", estados.stream().max(Comparator.comparingLong(f -> f.v().actual())).orElse(null));
-        m.addAttribute("mitad", mitad);
-        m.addAttribute("nSectores", sectores.size());
-        m.addAttribute("paretoJson", aJson(Map.of("valores", valores, "mitad", mitad,
-                "nombres", sectores.stream().map(Analisis.Sector::nombre).toList())));
+        top(m, sectores, dist.media());
         m.addAttribute("distribucion", dist);
         m.addAttribute("histogramaJson", aJson(dist));
+        evolucion(m, t, mods);
 
-        List<Map<String, Object>> series = new java.util.ArrayList<>();
-        List<Long> ids = analisis.catalogoModalidades().stream().map(c -> c.id()).toList();
-        for (Analisis.Fila f : mods) {
-            Map<String, Object> serie = new LinkedHashMap<>();
-            serie.put("texto", f.texto());
-            serie.put("color", f.color());
-            int i = ids.indexOf(f.id());
-            // solo los tramos con datos completos: los vacíos del final no son una caída real
-            serie.put("valores", t.tramos().stream().map(x -> x.completo() ? x.porModalidad()[i] : null).toList());
-            series.add(serie);
-        }
-        m.addAttribute("evolucionJson", aJson(Map.of("etiquetas", t.tramos().stream().map(Analisis.Tramo::etiqueta).toList(),
-                "series", series, "unidad", t.unidad())));
-        m.addAttribute("apiladasJson", aJson(Map.of("filas", analisis.modalidadPorEstado(r, mods),
+        List<Map<String, Object>> filas = analisis.modalidadPorEstado(r, mods);
+        m.addAttribute("tituloComposicion", composicion(filas));
+        m.addAttribute("apiladasJson", aJson(Map.of("filas", filas,
                 "series", mods.stream().map(f -> Map.of("texto", f.texto(), "color", f.color())).toList())));
 
         if (r.hayAnterior()) {
             Comparator<Analisis.Sector> cambio = Comparator.comparingLong(x -> x.v().diferencia());
-            m.addAttribute("suben", sectores.stream().filter(x -> x.v().diferencia() > 0).sorted(cambio.reversed()).limit(8).toList());
-            m.addAttribute("bajan", sectores.stream().filter(x -> x.v().diferencia() < 0).sorted(cambio).limit(8).toList());
+            List<Analisis.Sector> suben = sectores.stream().filter(x -> x.v().diferencia() > 0).sorted(cambio.reversed()).toList();
+            List<Analisis.Sector> bajan = sectores.stream().filter(x -> x.v().diferencia() < 0).sorted(cambio).toList();
+            m.addAttribute("suben", suben.stream().limit(8).toList());
+            m.addAttribute("bajan", bajan.stream().limit(8).toList());
+            m.addAttribute("tituloSuben", cambiaron(suben.size(), "sube", "suben"));
+            m.addAttribute("tituloBajan", cambiaron(bajan.size(), "baja", "bajan"));
             m.addAttribute("mayorCambio", mods.stream().max(Comparator.comparingLong(f -> Math.abs(f.v().diferencia()))).orElse(null));
         }
+    }
+
+    private static String cambiaron(int n, String uno, String varios) {
+        return n == 0 ? "Ningún sector " + uno : n == 1 ? "Solo 1 sector " + uno : n + " sectores " + varios;
+    }
+
+    /** Los 15 sectores con más denuncias, frente al promedio por sector. */
+    private void top(Model m, List<Analisis.Sector> sectores, double media) {
+        List<Analisis.Sector> quince = sectores.subList(0, Math.min(15, sectores.size()));
+        Analisis.Sector primero = quince.get(0);
+        long mayor = primero.v().actual();
+        long arriba = sectores.stream().filter(x -> x.v().actual() == mayor).count();
+        long pct = media == 0 ? 0 : Math.round((mayor - media) * 100 / media);
+        m.addAttribute("tituloTop", pct <= 0 ? "Ningún sector se separa del promedio"
+                : arriba == 1 ? primero.nombre() + " supera en " + pct + " % el promedio"
+                : arriba + " sectores superan en " + pct + " % el promedio");
+        long corte = quince.get(quince.size() - 1).v().actual();
+        long conCorte = sectores.stream().filter(x -> x.v().actual() == corte).count();
+        boolean fuera = conCorte > quince.stream().filter(x -> x.v().actual() == corte).count();
+        m.addAttribute("empateTop", fuera ? conCorte + " sectores empatan con " + corte : null);
+        m.addAttribute("topJson", aJson(Map.of("media", media, "periodo", ((Periodo) m.getAttribute("periodo")).codigo(),
+                "filas", quince.stream().map(x -> {
+                    Map<String, Object> f = new LinkedHashMap<>();
+                    f.put("id", x.id());
+                    f.put("nombre", x.nombre());
+                    f.put("actual", x.v().actual());
+                    f.put("antes", x.v().antes());
+                    return f;
+                }).toList())));
+    }
+
+    /** Un mini gráfico por modalidad: mismos tramos (solo los completos) y su propia recta. */
+    private void evolucion(Model m, Analisis.Tendencia t, List<Analisis.Fila> mods) throws SQLException {
+        List<Analisis.Tramo> completos = t.tramos().stream().filter(Analisis.Tramo::completo).toList();
+        List<Long> ids = analisis.catalogoModalidades().stream().map(c -> c.id()).toList();
+        List<Map<String, Object>> series = new java.util.ArrayList<>();
+        int alza = 0, baja = 0;
+        for (Analisis.Fila f : mods) {
+            int i = ids.indexOf(f.id());
+            double[] y = completos.stream().mapToDouble(x -> x.porModalidad()[i]).toArray();
+            Estadistica.Recta recta = Estadistica.regresion(y);
+            String sentido = Estadistica.sentido(recta, Estadistica.media(y));
+            if ("Al alza".equals(sentido)) alza++;
+            if ("A la baja".equals(sentido)) baja++;
+            Map<String, Object> serie = new LinkedHashMap<>();
+            serie.put("texto", f.texto());
+            serie.put("color", f.color());
+            serie.put("actual", f.v().actual());
+            serie.put("antes", f.v().antes());
+            serie.put("sentido", sentido);
+            serie.put("recta", recta);
+            serie.put("valores", y);
+            series.add(serie);
+        }
+        m.addAttribute("tituloEvolucion", alza == 0 && baja == 0 ? "Las " + mods.size() + " modalidades se mantienen estables"
+                : (alza > 0 ? alza + " al alza" : "") + (alza > 0 && baja > 0 ? " y " : "") + (baja > 0 ? baja + " a la baja" : "")
+                + " de " + mods.size() + " modalidades");
+        m.addAttribute("evolucionJson", aJson(Map.of("unidad", t.unidad(), "series", series,
+                "etiquetas", completos.stream().map(Analisis.Tramo::etiqueta).toList())));
+    }
+
+    /** Cuántos estados están formados casi solo (90 % o más) por una modalidad. */
+    static String composicion(List<Map<String, Object>> filas) {
+        long conUna = filas.stream().filter(f -> {
+            List<?> v = (List<?>) f.get("valores");
+            long suma = v.stream().mapToLong(x -> (Long) x).sum();
+            return suma > 0 && v.stream().mapToLong(x -> (Long) x).max().orElse(0) >= 0.9 * suma;
+        }).count();
+        return conUna == 0 ? "Todos los estados mezclan varias modalidades"
+                : conUna + " de " + filas.size() + " estados son casi de una sola modalidad";
     }
 
     private String aJson(Object o) {

@@ -83,9 +83,15 @@ class EstadisticaTest {
     }
 
     @Test
-    void cuantosConcentranLaMitad() {
-        assertEquals(2, Estadistica.concentran(new long[] {30, 25, 25, 20}, 0.5));
-        assertEquals(0, Estadistica.concentran(new long[] {0, 0}, 0.5));
+    void laTendenciaEnPalabrasExigeSignificanciaYTamano() {
+        // y = 2,4,5,4,5: b = 0,6; error de b = √0,8 / √10 = 0,2828; t = 2,12 < 3,182 (3 gl) → no es significativa
+        assertEquals("Estable", Estadistica.sentido(Estadistica.regresion(new double[] {2, 4, 5, 4, 5}), 4));
+        assertEquals("Al alza", Estadistica.sentido(Estadistica.regresion(new double[] {10, 12, 14, 16, 18}), 14));
+        assertEquals("A la baja", Estadistica.sentido(Estadistica.regresion(new double[] {18, 16, 14, 12, 10}), 14));
+        // recta exacta pero mínima: 1 unidad de cambio sobre 1000 no es apreciable
+        assertEquals("Estable", Estadistica.sentido(Estadistica.regresion(new double[] {1000, 1000.25, 1000.5, 1000.75, 1001}), 1000.5));
+        assertNull(Estadistica.sentido(null, 5));
+        assertEquals(3.182, Estadistica.tCritico(3), E);
     }
 
     @Test
@@ -117,13 +123,16 @@ class EstadisticaTest {
             tramos.add(new Analisis.Tramo(i, i.plusDays(6), "s" + s, total, new long[] {total},
                     Analisis.completo(i, i.plusDays(6), r, fin)));
         }
-        Analisis.Tendencia t = Analisis.calcular(tramos, false, r, fin, 14);
+        Analisis.Tendencia t = Analisis.calcular(tramos, false, r, fin);
         assertEquals(0, t.desdeRecta());
         assertEquals(6, t.hastaRecta());          // la semana del corte y las vacías quedan fuera
         assertEquals(10, t.recta().pendiente(), E);
         assertEquals(4, t.proyeccion().size());
         assertEquals(170, t.proyeccion().get(0).valor(), E);
         assertEquals("Las denuncias van en aumento", t.titulo());
+        assertEquals("Al alza", t.sentido());
+        assertEquals(130, t.promedio(), E);
+        assertEquals("30/10/2026", t.datosHasta());
     }
 
     @Test

@@ -46,10 +46,13 @@ public class Analisis {
 
     public record Proyeccion(String etiqueta, double valor, double bajo, double alto) { }
 
-    /** La serie con su regresión, media móvil y proyección. {@code recta} nula = datos insuficientes. */
+    /**
+     * La serie con su regresión y media móvil. {@code recta} nula = datos insuficientes. {@code datosHasta} solo si el
+     * periodo tiene datos en una parte. La proyección va vacía si la tendencia es «Estable».
+     */
     public record Tendencia(String unidad, List<Tramo> tramos, Estadistica.Recta recta, Integer desdeRecta, Integer hastaRecta,
-                            List<Double> mediaMovil, int ventana, List<Proyeccion> proyeccion, LocalDate finCarga,
-                            String aviso, String titulo) { }
+                            List<Double> mediaMovil, int ventana, List<Proyeccion> proyeccion, String datosHasta,
+                            Double promedio, String sentido, String titulo) { }
 
     public record Variacion(long actual, Long antes) {
         public Long diferencia() { return antes == null ? null : actual - antes; }
@@ -205,12 +208,11 @@ public class Analisis {
 
     public Tendencia tendencia(Periodo.Rango r, boolean porMes) throws SQLException {
         LocalDate fin = finCarga();
-        return calcular(tramos(r, porMes, null, null, fin), porMes, r, fin, fin != null && fin.isBefore(r.hasta())
-                ? total(fin.plusDays(1), r.hasta()) : 0);
+        return calcular(tramos(r, porMes, null, null, fin), porMes, r, fin);
     }
 
-    /** Regresión y media móvil solo sobre los tramos completos y seguidos (los demás no se ajustan). */
-    static Tendencia calcular(List<Tramo> tramos, boolean porMes, Periodo.Rango r, LocalDate finCarga, long despues) {
+    /** Regresión y media móvil solo sobre los tramos completos y seguidos (los demás no se ajustan ni se dibujan). */
+    static Tendencia calcular(List<Tramo> tramos, boolean porMes, Periodo.Rango r, LocalDate finCarga) {
         int a = 0;
         while (a < tramos.size() && !tramos.get(a).completo()) a++;
         int b = a;
@@ -218,13 +220,15 @@ public class Analisis {
         double[] y = tramos.subList(a, b).stream().mapToDouble(Tramo::total).toArray();
         boolean hayDatos = Arrays.stream(y).sum() > 0;
         Estadistica.Recta recta = hayDatos ? Estadistica.regresion(y) : null;
+        Double promedio = hayDatos ? Estadistica.media(y) : null;
+        String sentido = Estadistica.sentido(recta, promedio == null ? 0 : promedio);
         int ventana = porMes ? 3 : 4;
         List<Double> movil = new ArrayList<>();
         for (int i = 0; i < a; i++) movil.add(null);
         movil.addAll(Estadistica.mediaMovil(y, ventana));
         while (movil.size() < tramos.size()) movil.add(null);
         List<Proyeccion> proyeccion = new ArrayList<>();
-        if (recta != null) {
+        if (recta != null && !"Estable".equals(sentido)) {
             LocalDate ultimo = tramos.get(b - 1).inicio();
             for (int h = 1; h <= (porMes ? 3 : 4); h++) {
                 LocalDate i = porMes ? ultimo.plusMonths(h) : ultimo.plusWeeks(h);
@@ -233,25 +237,18 @@ public class Analisis {
                         Math.max(0, v), Math.max(0, v - m), Math.max(0, v + m)));
             }
         }
-        String unidad = porMes ? "mes" : "semana";
-        String aviso = null;
-        if (finCarga != null && finCarga.isBefore(r.hasta())) {
-            aviso = "Datos incompletos: la carga de datos termina el " + finCarga.format(DIA)
-                    + (despues > 0 ? " y después solo hay " + despues + (despues == 1 ? " registro" : " registros") : "")
-                    + (recta == null ? "." : ". La tendencia se calcula del " + tramos.get(a).inicio().format(DIA)
-                    + " al " + tramos.get(b - 1).fin().format(DIA) + ".");
-        }
-        return new Tendencia(unidad, tramos, recta, recta == null ? null : a, recta == null ? null : b - 1, movil, ventana,
-                proyeccion, finCarga, aviso, titulo(recta, y, unidad));
+        String datosHasta = finCarga != null && finCarga.isBefore(r.hasta()) ? finCarga.format(DIA) : null;
+        return new Tendencia(porMes ? "mes" : "semana", tramos, recta, recta == null ? null : a, recta == null ? null : b - 1,
+                movil, ventana, proyeccion, datosHasta, promedio, sentido, titulo(sentido));
     }
 
-    /** El título dice lo que muestra el ajuste: con R² menor de 0,3 la recta no explica la serie. */
-    static String titulo(Estadistica.Recta recta, double[] y, String unidad) {
-        if (recta == null) return "Sin datos suficientes para estimar una tendencia";
-        double media = Estadistica.media(y), cambio = media == 0 ? 0 : recta.pendiente() / media;
-        if (Math.abs(cambio) < 0.005) return "Las denuncias se mantienen estables";
-        if (recta.r2() < 0.3) return "Sin una tendencia lineal clara en las denuncias";
-        return recta.pendiente() > 0 ? "Las denuncias van en aumento" : "Las denuncias van a la baja";
+    static String titulo(String sentido) {
+        if (sentido == null) return "Sin datos suficientes para estimar una tendencia";
+        return switch (sentido) {
+            case "Al alza" -> "Las denuncias van en aumento";
+            case "A la baja" -> "Las denuncias van a la baja";
+            default -> "Las denuncias se mantienen estables";
+        };
     }
 
     /** Total del periodo frente al anterior equivalente. */

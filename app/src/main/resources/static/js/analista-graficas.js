@@ -7,7 +7,6 @@
 
   const NS = 'http://www.w3.org/2000/svg';
   const TINTA = '#1F2937', SUAVE = '#4B5563', REJA = '#D1D5DB', VERDE = '#005643', ROJO = '#B4232A', AZUL = '#1D4E89';
-  const MARCAS = ['circulo', 'cuadro', 'triangulo', 'rombo', 'cruz'], TRAZOS = ['', '9 4', '3 3', '12 3 3 3', '6 6'];
   const fmt = (n, d) => Number(n).toLocaleString('es-PE', { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 });
   const dia = iso => iso.split('-').reverse().join('/');
 
@@ -79,137 +78,109 @@
       s.setAttribute('aria-hidden', 'true');
       if (it.tipo === 'banda') el(s, 'rect', { x: 1, y: 1, width: 26, height: 10, fill: it.color, 'fill-opacity': .22, stroke: it.color });
       else if (it.tipo === 'caja') el(s, 'rect', { x: 8, y: 0, width: 12, height: 12, fill: it.color });
-      else {
-        el(s, 'line', { x1: 0, x2: 28, y1: 6, y2: 6, stroke: it.color, 'stroke-width': 2.5, 'stroke-dasharray': it.trazo || '' });
-        if (it.marca) marca(s, it.marca, 14, 6, it.color);
-      }
+      else el(s, 'line', { x1: 0, x2: 28, y1: 6, y2: 6, stroke: it.color, 'stroke-width': 2.5, 'stroke-dasharray': it.trazo || '' });
       li.appendChild(document.createTextNode(it.texto));
       ul.appendChild(li);
     });
     caja.appendChild(ul);
   }
-  /** Los mismos datos en tabla, para lectores de pantalla y para copiar el valor exacto. */
-  function tabla(caja, cabecera, filas) {
-    const d = document.createElement('details'), s = document.createElement('summary'), t = document.createElement('table'), env = document.createElement('div');
-    d.className = 'an-datos';
-    s.textContent = 'Ver los datos en tabla';
-    env.className = 'tw';
-    t.className = 'an-tabla';
-    [cabecera].concat(filas).forEach((f, i) => {
-      const tr = t.insertRow();
-      f.forEach((c, j) => {
-        const celda = document.createElement(i === 0 ? 'th' : 'td');
-        celda.textContent = c === null ? '—' : typeof c === 'number' ? fmt(c, Number.isInteger(c) ? 0 : 1) : c;
-        if (j) celda.className = 'num';
-        tr.appendChild(celda);
-      });
+
+  /** Eje ajustado al rango de los datos, con 8 % de margen: no empieza en 0 y se marca con un corte. */
+  function rango(valores) {
+    const min = Math.min(...valores), max = Math.max(...valores), aire = (max - min) * .08 || 1;
+    const lo = Math.max(0, min - aire), hi = max + aire;
+    const bruto = (hi - lo) / 5, base = Math.pow(10, Math.floor(Math.log10(bruto || 1)));
+    const paso = Math.max(1, [1, 2, 5, 10].map(k => k * base).find(k => k >= bruto));
+    const ticks = [];
+    for (let v = Math.ceil(lo / paso) * paso; v <= hi; v += paso) ticks.push(v);
+    return { lo, hi, ticks };
+  }
+  function ejeAjustado(svg, m, r, y) {
+    r.ticks.forEach(v => {
+      el(svg, 'line', { x1: m.i, x2: m.i + m.w, y1: y(v), y2: y(v), stroke: REJA });
+      texto(svg, m.i - 10, y(v) + 4, fmt(v), { 'text-anchor': 'end' });
     });
-    env.appendChild(t);
-    d.append(s, env);
-    caja.appendChild(d);
+    el(svg, 'line', { x1: m.i, x2: m.i + m.w, y1: m.s + m.h, y2: m.s + m.h, stroke: SUAVE });
+    if (r.lo > 0) el(svg, 'path', { d: 'M' + (m.i - 6) + ' ' + (m.s + m.h - 3) + 'l12 -5m-12 11l12 -5', stroke: TINTA, 'stroke-width': 1.5, fill: 'none' });
   }
 
-  /* ---------- tendencia: serie, media móvil, recta, banda de proyección y fin de la carga ---------- */
+  /* ---------- tendencia: solo los tramos con carga de datos; proyección únicamente si hay alza o baja ---------- */
   function tendencia(caja, d, W) {
-    const n = d.tramos.length, nx = Math.max(n, d.recta ? d.hastaRecta + 1 + d.proyeccion.length : n);
-    const m = { i: 56, d: 16, s: 22 }; m.w = W - m.i - m.d; m.h = 250;
-    const ticks = marcas(Math.max(...d.tramos.map(t => t.total), ...d.proyeccion.map(p => p.alto)));
-    const max = ticks[ticks.length - 1], paso = m.w / nx;
-    const x = i => m.i + paso * (i + .5), y = v => m.s + m.h - v / max * m.h;
+    const ini = d.recta ? d.desdeRecta : 0, fin = d.recta ? d.hastaRecta + 1 : d.tramos.length;
+    const tramos = d.tramos.slice(ini, fin).filter(t => d.recta || t.total), movil = d.mediaMovil.slice(ini, fin);
+    if (!tramos.length) { caja.textContent = 'No hay denuncias en este periodo.'; return; }
+    const n = tramos.length, nx = n + d.proyeccion.length;
+    const recta = i => d.recta.intercepto + d.recta.pendiente * i;
+    const r = rango(tramos.map(t => t.total).concat(movil.filter(v => v !== null), d.recta ? [recta(0), recta(n - 1)] : [],
+      d.proyeccion.flatMap(p => [p.bajo, p.alto])));
+    const m = { i: 62, d: 16, s: 12 }; m.w = W - m.i - m.d; m.h = 260;
+    const paso = m.w / nx, x = i => m.i + paso * (i + .5), y = v => m.s + m.h - (v - r.lo) / (r.hi - r.lo) * m.h;
     const svg = lienzo(caja, W, m.s + m.h + 46, d.titulo + '. Denuncias por ' + d.unidad + '.');
+    ejeAjustado(svg, m, r, y);
+    texto(svg, 14, m.s + m.h / 2, 'Denuncias por ' + d.unidad + (r.lo > 0 ? ' (el eje no empieza en 0)' : ''),
+      { 'text-anchor': 'middle', transform: 'rotate(-90 14 ' + (m.s + m.h / 2) + ')' });
+    ejeX(svg, m, tramos.map(t => t.etiqueta).concat(d.proyeccion.map(p => p.etiqueta)), x, d.unidad === 'mes' ? 'Mes' : 'Semana (lunes de inicio)');
 
-    let corte = -1;
-    if (d.finCarga) corte = d.tramos.findIndex(t => t.inicio <= d.finCarga && d.finCarga <= t.fin);
-    if (corte >= 0) el(svg, 'rect', { x: x(corte), y: m.s, width: m.i + m.w - x(corte), height: m.h, fill: '#6B7280', 'fill-opacity': .09 });
-    ejeY(svg, m, ticks, y, 'Denuncias por ' + d.unidad);
-
-    const etiquetas = d.tramos.map(t => t.etiqueta).concat(d.recta ? d.proyeccion.slice(Math.max(0, n - d.hastaRecta - 1)).map(p => p.etiqueta) : []);
-    ejeX(svg, m, etiquetas, x, d.unidad === 'mes' ? 'Mes' : 'Semana (lunes de inicio)');
-
-    if (d.recta) {
-      const h = d.hastaRecta, alturaRecta = i => d.recta.intercepto + d.recta.pendiente * (i - d.desdeRecta);
-      const px = [x(h)].concat(d.proyeccion.map((p, k) => x(h + 1 + k)));
-      const inicio = Math.max(0, alturaRecta(h));
-      const arriba = [inicio].concat(d.proyeccion.map(p => p.alto)), abajo = [inicio].concat(d.proyeccion.map(p => p.bajo));
-      el(svg, 'polygon', { fill: ROJO, 'fill-opacity': .16, stroke: ROJO, 'stroke-width': 1, 'stroke-dasharray': '2 3',
+    if (d.proyeccion.length) {
+      const px = [x(n - 1)].concat(d.proyeccion.map((p, k) => x(n + k))), arranque = recta(n - 1);
+      const arriba = [arranque].concat(d.proyeccion.map(p => p.alto)), abajo = [arranque].concat(d.proyeccion.map(p => p.bajo));
+      el(svg, 'polygon', { fill: ROJO, 'fill-opacity': .16, stroke: ROJO, 'stroke-dasharray': '2 3',
         points: px.map((v, k) => v + ',' + y(arriba[k])).concat(px.map((v, k) => v + ',' + y(abajo[k])).reverse()).join(' ') });
-      el(svg, 'line', { x1: x(d.desdeRecta), y1: y(Math.max(0, alturaRecta(d.desdeRecta))), x2: x(h), y2: y(inicio), stroke: ROJO, 'stroke-width': 2, 'stroke-dasharray': '8 4' });
       el(svg, 'polyline', { fill: 'none', stroke: ROJO, 'stroke-width': 2, 'stroke-dasharray': '2 4',
-        points: [x(h) + ',' + y(inicio)].concat(d.proyeccion.map((p, k) => x(h + 1 + k) + ',' + y(p.valor))).join(' ') });
+        points: [x(n - 1) + ',' + y(arranque)].concat(d.proyeccion.map((p, k) => x(n + k) + ',' + y(p.valor))).join(' ') });
     }
-
-    // serie observada: línea continua solo entre tramos completos; los incompletos son puntos huecos
-    d.tramos.forEach((t, i) => {
-      if (i && t.completo && d.tramos[i - 1].completo) el(svg, 'line', { x1: x(i - 1), y1: y(d.tramos[i - 1].total), x2: x(i), y2: y(t.total), stroke: VERDE, 'stroke-width': 2 });
-    });
-    const movil = d.mediaMovil.map((v, i) => v === null ? null : x(i) + ',' + y(v)).filter(v => v);
-    if (movil.length > 1) el(svg, 'polyline', { fill: 'none', stroke: AZUL, 'stroke-width': 2.5, points: movil.join(' ') });
-    d.tramos.forEach((t, i) => el(svg, 'circle', { cx: x(i), cy: y(t.total), r: n > 70 ? 2.5 : 3.5,
-      fill: t.completo ? VERDE : '#fff', stroke: VERDE, 'stroke-width': 1.5 }));
-
-    if (corte >= 0) {
-      el(svg, 'line', { x1: x(corte), x2: x(corte), y1: m.s - 8, y2: m.s + m.h, stroke: TINTA, 'stroke-width': 1.5, 'stroke-dasharray': '4 3' });
-      const derecha = x(corte) < m.i + m.w - 210;
-      texto(svg, x(corte) + (derecha ? 6 : -6), m.s - 8, 'Fin de la carga de datos: ' + dia(d.finCarga), { fill: TINTA, 'font-weight': 600, 'text-anchor': derecha ? 'start' : 'end' });
-    }
+    el(svg, 'polyline', { fill: 'none', stroke: VERDE, 'stroke-width': 2, points: tramos.map((t, i) => x(i) + ',' + y(t.total)).join(' ') });
+    tramos.forEach((t, i) => el(svg, 'circle', { cx: x(i), cy: y(t.total), r: n > 70 ? 2.5 : 3.5, fill: VERDE }));
+    const puntos = movil.map((v, i) => v === null ? null : x(i) + ',' + y(v)).filter(v => v);
+    if (puntos.length > 1) el(svg, 'polyline', { fill: 'none', stroke: AZUL, 'stroke-width': 2.5, points: puntos.join(' ') });
+    if (d.recta) el(svg, 'line', { x1: x(0), y1: y(recta(0)), x2: x(n - 1), y2: y(recta(n - 1)), stroke: ROJO, 'stroke-width': 2, 'stroke-dasharray': '8 4' });
 
     const guia = el(svg, 'line', { y1: m.s, y2: m.s + m.h, stroke: SUAVE, visibility: 'hidden' });
-    const total = d.tramos.reduce((a, t) => a + t.total, 0);
+    const total = tramos.reduce((a, t) => a + t.total, 0);
     for (let i = 0; i < nx; i++) {
       const zona = el(svg, 'rect', { x: m.i + paso * i, y: m.s, width: paso, height: m.h, fill: 'transparent' });
-      const t = d.tramos[i], k = d.recta ? i - d.hastaRecta - 1 : -1, p = k >= 0 ? d.proyeccion[k] : null;
-      const lineas = [(d.unidad === 'mes' ? 'Mes ' : 'Semana del ') + (t ? (d.unidad === 'mes' ? t.etiqueta : dia(t.inicio)) : p ? p.etiqueta : '')];
-      if (t) lineas.push(fmt(t.total) + ' denuncias (' + fmt(total ? t.total * 100 / total : 0, 1) + ' % del periodo)' + (t.completo ? '' : ' · datos incompletos'));
-      if (d.mediaMovil[i] !== null && d.mediaMovil[i] !== undefined) lineas.push('Media móvil: ' + fmt(d.mediaMovil[i], 1));
+      const t = tramos[i], p = t ? null : d.proyeccion[i - n];
+      const lineas = [(d.unidad === 'mes' ? 'Mes ' : 'Semana del ') + (t ? (d.unidad === 'mes' ? t.etiqueta : dia(t.inicio)) : p.etiqueta)];
+      if (t) lineas.push(fmt(t.total) + ' denuncias (' + fmt(total ? t.total * 100 / total : 0, 1) + ' % de lo mostrado)');
+      if (t && movil[i] !== null) lineas.push('Media móvil: ' + fmt(movil[i], 1));
       if (p) lineas.push('Proyección: ' + fmt(p.valor) + ' (entre ' + fmt(p.bajo) + ' y ' + fmt(p.alto) + ')');
       zona.addEventListener('pointerenter', () => { guia.setAttribute('x1', x(i)); guia.setAttribute('x2', x(i)); guia.setAttribute('visibility', 'visible'); });
       zona.addEventListener('pointerleave', () => guia.setAttribute('visibility', 'hidden'));
       conGlobo(zona, lineas);
     }
-
-    const items = [{ texto: 'Denuncias (punto hueco: tramo incompleto)', color: VERDE, marca: 'circulo' },
-      { texto: 'Media móvil de ' + d.ventana + (d.unidad === 'mes' ? ' meses' : ' semanas'), color: AZUL }];
-    if (d.recta) items.push({ texto: 'Regresión lineal', color: ROJO, trazo: '8 4' },
-      { texto: 'Proyección: tendencia estadística, no pronóstico oficial', color: ROJO, tipo: 'banda' });
+    const items = [{ texto: 'Denuncias', color: VERDE }, { texto: 'Media móvil de ' + d.ventana + (d.unidad === 'mes' ? ' meses' : ' semanas'), color: AZUL }];
+    if (d.recta) items.push({ texto: 'Regresión lineal', color: ROJO, trazo: '8 4' });
+    if (d.proyeccion.length) items.push({ texto: 'Proyección: tendencia estadística, no pronóstico oficial', color: ROJO, tipo: 'banda' });
     leyenda(caja, items);
-    tabla(caja, [d.unidad === 'mes' ? 'Mes' : 'Semana del', 'Denuncias', 'Media móvil'],
-      d.tramos.map((t, i) => [d.unidad === 'mes' ? t.etiqueta : dia(t.inicio), t.total, d.mediaMovil[i]]));
   }
 
-  /* ---------- Pareto: barras ordenadas y porcentaje acumulado ---------- */
-  function pareto(caja, d, W) {
-    const n = d.valores.length, m = { i: 56, d: 60, s: 24 }; m.w = W - m.i - m.d; m.h = 240;
-    const total = d.valores.reduce((a, v) => a + v, 0), ticks = marcas(d.valores[0]), max = ticks[ticks.length - 1];
-    const paso = m.w / n, y = v => m.s + m.h - v / max * m.h, yp = p => m.s + m.h - p / 100 * m.h;
-    const svg = lienzo(caja, W, m.s + m.h + 34, d.mitad + ' de ' + n + ' sectores concentran el 50 % de las denuncias.');
-    ejeY(svg, m, ticks, y, 'Denuncias por sector');
-    [0, 25, 50, 75, 100].forEach(p => texto(svg, m.i + m.w + 8, yp(p) + 4, p + ' %'));
-    texto(svg, W - 8, m.s + m.h / 2, '% acumulado', { 'text-anchor': 'middle', transform: 'rotate(90 ' + (W - 8) + ' ' + (m.s + m.h / 2) + ')' });
-    texto(svg, m.i + m.w / 2, m.s + m.h + 24, n + ' sectores, de más a menos denuncias', { 'text-anchor': 'middle' });
-    let suma = 0;
-    const linea = [], acumulado = [];
-    d.valores.forEach((v, i) => {
-      el(svg, 'rect', { x: m.i + paso * i, y: y(v), width: Math.max(1, paso - (paso > 4 ? 1 : 0)), height: m.s + m.h - y(v), fill: i < d.mitad ? VERDE : '#6B7280' });
-      suma += v;
-      acumulado.push(total ? suma * 100 / total : 0);
-      linea.push((m.i + paso * (i + .5)) + ',' + yp(acumulado[i]));
+  /* ---------- top de sectores: barras desde 0, promedio por sector y variación ---------- */
+  function top(caja, d, W) {
+    const m = { i: 100, d: 190, s: 24 }, alto = 28, w = W - m.i - m.d, n = d.filas.length;
+    const max = Math.max(d.media, ...d.filas.map(f => f.actual)), x = v => m.i + v / (max || 1) * (w - 40);
+    const svg = lienzo(caja, W, m.s + n * alto + 4, 'Sectores con más denuncias y promedio por sector.');
+    svg.setAttribute('role', 'group');
+    d.filas.forEach((f, i) => {
+      const y = m.s + i * alto;
+      const a = el(svg, 'a', { href: '/analista?sector=' + f.id + '&periodo=' + d.periodo });
+      texto(a, m.i - 10, y + 17, f.nombre, { 'text-anchor': 'end', fill: TINTA, 'font-weight': 600, 'text-decoration': 'underline' });
+      const barra = el(svg, 'rect', { x: m.i, y: y + 4, width: Math.max(2, x(f.actual) - m.i), height: 18, rx: 2, fill: VERDE });
+      texto(svg, x(f.actual) + 8, y + 17, fmt(f.actual), { fill: TINTA, 'font-weight': 700 });
+      const dif = f.antes === null ? null : f.actual - f.antes;
+      const cambio = dif === null ? 'sin periodo anterior' : (dif > 0 ? '▲ +' : dif < 0 ? '▼ ' : '= ') + fmt(dif)
+        + (f.antes ? ' (' + (dif > 0 ? '+' : '') + fmt(dif * 100 / f.antes) + ' %)' : ' (antes 0)');
+      texto(svg, W - 8, y + 17, cambio, { 'text-anchor': 'end', fill: dif > 0 ? '#9B1C1C' : dif < 0 ? '#05603A' : SUAVE, 'font-weight': 600 });
+      conGlobo(barra, [f.nombre, fmt(f.actual) + ' denuncias en el periodo', fmt((f.actual - d.media) * 100 / d.media, 1) + ' % respecto del promedio',
+        f.antes === null ? 'sin periodo anterior' : fmt(f.antes) + ' en el periodo anterior']);
     });
-    el(svg, 'line', { x1: m.i, x2: m.i + m.w, y1: yp(50), y2: yp(50), stroke: TINTA, 'stroke-dasharray': '4 3' });
-    el(svg, 'polyline', { fill: 'none', stroke: ROJO, 'stroke-width': 2.5, points: linea.join(' ') });
-    const xm = m.i + paso * d.mitad;
-    el(svg, 'line', { x1: xm, x2: xm, y1: m.s - 6, y2: m.s + m.h, stroke: TINTA, 'stroke-width': 1.5, 'stroke-dasharray': '4 3' });
-    texto(svg, xm + 6, m.s - 8, d.mitad + ' sectores concentran el 50 %', { fill: TINTA, 'font-weight': 600 });
-    const zona = el(svg, 'rect', { x: m.i, y: m.s, width: m.w, height: m.h, fill: 'transparent' });
-    conGlobo(zona, ev => {
-      const i = Math.max(0, Math.min(n - 1, Math.floor((ev.clientX - svg.getBoundingClientRect().left - m.i) / paso)));
-      return [d.nombres[i] + ' · puesto ' + (i + 1), fmt(d.valores[i]) + ' denuncias (' + fmt(total ? d.valores[i] * 100 / total : 0, 2) + ' %)', 'Acumulado: ' + fmt(acumulado[i], 1) + ' %'];
-    });
-    leyenda(caja, [{ texto: 'Sectores que suman el 50 %', color: VERDE, tipo: 'caja' }, { texto: 'Resto de sectores', color: '#6B7280', tipo: 'caja' }, { texto: 'Porcentaje acumulado', color: ROJO }]);
+    el(svg, 'line', { x1: x(d.media), x2: x(d.media), y1: m.s - 4, y2: m.s + n * alto, stroke: '#D97706', 'stroke-width': 2.5, 'stroke-dasharray': '5 3' });
+    texto(svg, x(d.media), m.s - 10, 'promedio por sector: ' + fmt(d.media, 1), { 'text-anchor': 'middle', fill: TINTA, 'font-weight': 600 });
+    texto(svg, W - 8, m.s - 10, 'Contra el periodo anterior', { 'text-anchor': 'end' });
   }
 
   /* ---------- histograma de denuncias por sector, con media y ±2σ ---------- */
   function histograma(caja, d, W) {
-    const n = d.barras.length, m = { i: 56, d: 16, s: 30 }; m.w = W - m.i - m.d; m.h = 220;
+    const n = d.barras.length, m = { i: 56, d: 16, s: 40 }; m.w = W - m.i - m.d; m.h = 220;
     const total = d.barras.reduce((a, b) => a + b.sectores, 0), ticks = marcas(Math.max(...d.barras.map(b => b.sectores))), max = ticks[ticks.length - 1];
     const min = d.barras[0].min, ancho = d.barras[0].max - min + 1, paso = m.w / n;
     const y = v => m.s + m.h - v / max * m.h, x = valor => m.i + (valor - min + .5) / ancho * paso;
@@ -231,8 +202,8 @@
     [[d.media, 'media ' + fmt(d.media, 1)], [d.media + 2 * d.desviacion, '+2σ'], [d.media - 2 * d.desviacion, '−2σ']].forEach(([v, t], i) => {
       const px = x(v);
       if (px < m.i || px > m.i + m.w) return;
-      el(svg, 'line', { x1: px, x2: px, y1: m.s - 6, y2: m.s + m.h, stroke: TINTA, 'stroke-width': i ? 1 : 2, 'stroke-dasharray': i ? '3 3' : '6 3' });
-      texto(svg, px, m.s - 10, t, { 'text-anchor': 'middle', fill: TINTA, 'font-weight': 600 });
+      el(svg, 'line', { x1: px, x2: px, y1: m.s - 20, y2: m.s + m.h, stroke: TINTA, 'stroke-width': i ? 1 : 2, 'stroke-dasharray': i ? '3 3' : '6 3' });
+      texto(svg, px, m.s - 26, t, { 'text-anchor': 'middle', fill: TINTA, 'font-weight': 600 });
     });
     leyenda(caja, [{ texto: 'Dentro de lo habitual', color: VERDE, tipo: 'caja' }, { texto: 'Atípico (más de 2σ), con rayas', color: ROJO, tipo: 'caja' }]);
   }
@@ -258,50 +229,64 @@
     });
     texto(svg, m.i + w / 2, d.filas.length * alto + 20, 'Denuncias', { 'text-anchor': 'middle' });
     leyenda(caja, d.series.map((s, k) => ({ texto: (k + 1) + '. ' + s.texto, color: s.color, tipo: 'caja' })));
-    tabla(caja, ['Estado'].concat(d.series.map(s => s.texto)), d.filas.map(f => [f.estado].concat(f.valores)));
   }
 
-  /* ---------- evolución de cada modalidad: líneas con marcador y trazo propios ---------- */
-  function lineas(caja, d, W) {
-    const hay = d.etiquetas.map((e, i) => d.series.some(s => s.valores[i] !== null));
-    const a = hay.indexOf(true), b = hay.lastIndexOf(true) + 1;
-    if (a < 0) { caja.textContent = 'No hay tramos completos en este periodo.'; return; }
-    const etiquetas = d.etiquetas.slice(a, b), series = d.series.map(s => ({ texto: s.texto, color: s.color, v: s.valores.slice(a, b) }));
-    const n = etiquetas.length, m = { i: 56, d: W > 900 ? 230 : 16, s: 10 }; m.w = W - m.i - m.d; m.h = 260;
-    const ticks = marcas(Math.max(...series.flatMap(s => s.v.filter(v => v !== null)))), max = ticks[ticks.length - 1];
-    const x = i => m.i + (n === 1 ? m.w / 2 : i * m.w / (n - 1)), y = v => m.s + m.h - v / max * m.h;
-    const svg = lienzo(caja, W, m.s + m.h + 46, 'Denuncias de cada modalidad por ' + d.unidad + '.');
-    ejeY(svg, m, ticks, y, 'Denuncias por ' + d.unidad);
-    ejeX(svg, m, etiquetas, x, d.unidad === 'mes' ? 'Mes' : 'Semana (lunes de inicio)');
-    const cada = Math.max(1, Math.ceil(n / 24));
-    const finales = [];
-    series.forEach((s, k) => {
-      let camino = '', pluma = 'M';
-      s.v.forEach((v, i) => { if (v === null) { pluma = 'M'; return; } camino += pluma + x(i) + ' ' + y(v); pluma = 'L'; });
-      el(svg, 'path', { d: camino, fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-dasharray': TRAZOS[k % 5] });
-      s.v.forEach((v, i) => { if (v !== null && (i + k) % cada === 0) marca(svg, MARCAS[k % 5], x(i), y(v), s.color); });
-      const u = s.v.map(v => v !== null).lastIndexOf(true);
-      if (u >= 0) finales.push({ k, color: s.color, y: y(s.v[u]), t: s.texto + ' (' + fmt(s.v[u]) + ')' });
+  /* ---------- un mini gráfico por modalidad: mismo tiempo, eje propio y cursor enlazado ---------- */
+  function multiples(caja, d) {
+    if (!d.etiquetas.length) { caja.textContent = 'No hay tramos con datos en este periodo.'; return; }
+    const rejilla = document.createElement('div');
+    rejilla.className = 'an-mini';
+    caja.appendChild(rejilla);
+    const celdas = d.series.map(s => {
+      const c = document.createElement('div'), dif = s.antes === null ? null : s.actual - s.antes;
+      c.className = 'an-mini-c';
+      c.style.borderTopColor = s.color;
+      const h = document.createElement('h3'), v = document.createElement('p'), b = document.createElement('b'), q = document.createElement('span'), g = document.createElement('span');
+      h.textContent = s.texto;
+      h.style.color = s.color;
+      b.textContent = fmt(s.actual);
+      q.textContent = 'en el periodo';
+      g.className = 'dif-s' + (dif > 0 ? ' sube' : dif < 0 ? ' baja' : '');
+      g.textContent = dif === null ? 'sin periodo anterior' : (dif > 0 ? '▲ +' : dif < 0 ? '▼ ' : '= ') + fmt(dif) + (s.antes ? ' (' + (dif > 0 ? '+' : '') + fmt(dif * 100 / s.antes) + ' %)' : '');
+      v.append(b, q, g);
+      c.append(h, v);
+      rejilla.appendChild(c);
+      return c;
     });
-    if (m.d > 100) {                                        // rótulo directo al final, sin que se encimen
-      finales.sort((p, q) => p.y - q.y);
-      finales.forEach((f, i) => { f.ly = Math.max(f.y, i ? finales[i - 1].ly + 16 : m.s + 6); });
-      finales.forEach(f => { marca(svg, MARCAS[f.k % 5], m.i + m.w + 14, f.ly, f.color); texto(svg, m.i + m.w + 24, f.ly + 4, f.t, { fill: TINTA }); });
-    }
-    const guia = el(svg, 'line', { y1: m.s, y2: m.s + m.h, stroke: SUAVE, visibility: 'hidden' });
-    const zona = el(svg, 'rect', { x: m.i, y: m.s, width: m.w, height: m.h, fill: 'transparent' });
-    conGlobo(zona, ev => {
-      const i = Math.max(0, Math.min(n - 1, Math.round((ev.clientX - svg.getBoundingClientRect().left - m.i) / (m.w / Math.max(1, n - 1)))));
-      guia.setAttribute('x1', x(i)); guia.setAttribute('x2', x(i)); guia.setAttribute('visibility', 'visible');
-      const suma = series.reduce((t, s) => t + (s.v[i] || 0), 0);
-      return [etiquetas[i]].concat(series.map(s => s.texto + ': ' + (s.v[i] === null ? 'sin datos' : fmt(s.v[i]) + ' (' + fmt(suma ? s.v[i] * 100 / suma : 0, 1) + ' %)')));
+    const n = d.etiquetas.length;
+    const cursores = d.series.map((s, k) => {
+      const W = celdas[k].clientWidth - 24, m = { i: 40, d: 12, s: 22 }; m.w = W - m.i - m.d; m.h = 110;
+      const r = rango(s.valores.concat(s.recta ? [s.recta.intercepto, s.recta.intercepto + s.recta.pendiente * (n - 1)] : []));
+      const x = i => m.i + (n === 1 ? m.w / 2 : i * m.w / (n - 1)), y = v => m.s + m.h - (v - r.lo) / (r.hi - r.lo) * m.h;
+      const svg = lienzo(celdas[k], W, m.s + m.h + 24, s.texto + ': denuncias por ' + d.unidad + '. ' + (s.sentido || ''));
+      ejeAjustado(svg, m, r, y);
+      texto(svg, m.i, 12, s.sentido ? 'Tendencia: ' + s.sentido.toLowerCase() : '', { fill: TINTA });
+      [0, n - 1].forEach((i, j) => texto(svg, x(i), m.s + m.h + 18, d.etiquetas[i], { 'text-anchor': j ? 'end' : 'start' }));
+      el(svg, 'polyline', { fill: 'none', stroke: s.color, 'stroke-width': 2, points: s.valores.map((v, i) => x(i) + ',' + y(v)).join(' ') });
+      if (s.recta) el(svg, 'line', { x1: x(0), y1: y(s.recta.intercepto), x2: x(n - 1), y2: y(s.recta.intercepto + s.recta.pendiente * (n - 1)), stroke: TINTA, 'stroke-width': 1.5, 'stroke-dasharray': '6 4' });
+      const guia = el(svg, 'line', { y1: m.s, y2: m.s + m.h, stroke: SUAVE, visibility: 'hidden' });
+      const punto = el(svg, 'circle', { r: 4.5, fill: s.color, stroke: '#fff', 'stroke-width': 2, visibility: 'hidden' });
+      const valor = texto(svg, W - m.d, 12, '', { 'text-anchor': 'end', fill: TINTA, 'font-weight': 700 });
+      const zona = el(svg, 'rect', { x: m.i, y: m.s, width: m.w, height: m.h, fill: 'transparent' });
+      zona.addEventListener('pointermove', ev => {
+        const i = Math.max(0, Math.min(n - 1, Math.round((ev.clientX - svg.getBoundingClientRect().left - m.i) / (m.w / Math.max(1, n - 1)))));
+        cursores.forEach(f => f(i));
+      });
+      zona.addEventListener('pointerleave', () => cursores.forEach(f => f(null)));
+      return i => {
+        const ver = i === null ? 'hidden' : 'visible';
+        guia.setAttribute('visibility', ver);
+        punto.setAttribute('visibility', ver);
+        valor.textContent = i === null ? '' : d.etiquetas[i] + ': ' + fmt(s.valores[i]);
+        if (i === null) return;
+        guia.setAttribute('x1', x(i)); guia.setAttribute('x2', x(i));
+        punto.setAttribute('cx', x(i)); punto.setAttribute('cy', y(s.valores[i]));
+      };
     });
-    zona.addEventListener('pointerleave', () => guia.setAttribute('visibility', 'hidden'));
-    leyenda(caja, series.map((s, k) => ({ texto: s.texto, color: s.color, trazo: TRAZOS[k % 5], marca: MARCAS[k % 5] })));
-    tabla(caja, [d.unidad === 'mes' ? 'Mes' : 'Semana'].concat(series.map(s => s.texto)), etiquetas.map((e, i) => [e].concat(series.map(s => s.v[i]))));
+    leyenda(caja, [{ texto: 'Denuncias por ' + d.unidad + ' (color de cada modalidad)', color: SUAVE }, { texto: 'Línea de tendencia', color: TINTA, trazo: '6 4' }]);
   }
 
-  const TIPOS = { tendencia, pareto, histograma, apiladas, lineas };
+  const TIPOS = { tendencia, top, histograma, apiladas, multiples };
   function dibujar() {
     ocultar();
     document.querySelectorAll('.an-graf[data-graf]').forEach(c => {

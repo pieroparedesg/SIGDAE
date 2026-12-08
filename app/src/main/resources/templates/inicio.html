@@ -96,7 +96,7 @@
 
   <!-- Franja de indicadores -->
   <div class="inds" th:if="${!kpis.isEmpty()}">
-    <a class="ind" th:each="k : ${kpis}" th:with="ind=${@etiquetas.indicador(k.clave())}" th:classappend="'t-' + ${ind.tono()}" th:href="@{${k.href()}}">
+    <a class="ind" th:each="k : ${kpis}" th:with="ind=${@etiquetas.indicador(k.clave())}" th:classappend="'t-' + ${ind.tono()}" th:href="@{${k.href()}}" th:title="${rol == 'ANALISTA' and #strings.startsWith(k.titulo(), 'Promedio')} ? ${detalleTendencia}">
       <th:block th:replace="~{fragments/indicador :: cuerpo(${ind}, ${k.titulo()}, ${k.valor()})}"></th:block>
       <span class="ind-c" th:if="${k.delta() != null and k.delta().texto() == '0'}"><span class="nada">sin cambios hoy</span></span>
       <span class="ind-c" th:if="${k.delta() != null and k.delta().texto() != '0'}"><span class="delta" th:classappend="${k.delta().clase()}"><svg class="i" style="width:13px;height:13px" aria-hidden="true"><use th:href="'#i-' + ${k.delta().icono()}"/></svg><span th:text="${k.delta().texto()}">+1</span></span><span th:text="${k.delta().sufijo()}">hoy</span></span>

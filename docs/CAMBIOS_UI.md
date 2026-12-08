@@ -741,3 +741,10 @@ Verificado con datos reales el 07/12/2026: detective (Próximas 2, Pendientes 2,
 - Gráficas en SVG propio (`js/analista-graficas.js`), sin biblioteca ni CDN. Mapa de calor YlOrRd por cuantiles (`js/analista-calor.js`).
 - Mapa: capas «Calor por sector / Grupos / Puntos» y serie mensual del sector (`/analista/api/serie`). Sin capa de densidad.
 - Omitido por falta de consultas: nombre de comisaría y distrito, tiempo medio de validación o resolución, paso real entre estados (embudo), monto exigido, denuncias por hora del día.
+
+### Ajustes de legibilidad (07/12/2026)
+
+- Fuera de pantalla: aviso amarillo, «Ver los datos en tabla» y párrafos «Método» (los métodos van al informe; ver abajo). Quedan chips: «Datos hasta 30/10/2026», promedio y tendencia.
+- Tendencia: solo semanas o meses completos con carga de datos; eje ajustado al rango (margen 8 %); «Al alza / A la baja» solo si la pendiente es significativa al 95 % y el cambio acumulado llega al 2 % del promedio; proyección solo en ese caso.
+- Top 15 sectores en lugar del Pareto; un mini gráfico por modalidad con cursor enlazado.
+- **Métodos para el informe:** recta de mínimos cuadrados y R²; media móvil de 4 semanas o 3 meses; proyección con intervalo de predicción al 95 %; promedio y desviación estándar poblacional por sector, atípico a más de 2σ; clases del mapa por cuantiles; variación contra el periodo anterior de igual largo.
