@@ -17,6 +17,10 @@
     const t = val('monto').replace(',', '.');
     return !t || (/^\d+(\.\d{1,2})?$/.test(t) && +t > 0 && +t <= 9999999999.99);
   };
+  const textoErrorMonto = () => {
+    if (!montoOk()) return /^\d+([.,]\d*)?$/.test(val('monto')) ? 'Escriba un monto mayor que cero, con hasta 2 decimales.' : 'Escriba solo números, por ejemplo 1500.';
+    return val('monto') && !val('monedaId') ? 'Elija la moneda del monto.' : '';
+  };
   const puntoOk = () => !!($('#latitud').value && $('#longitud').value) && !form.dataset.motivoPunto;
 
   /* campo: [sección, nombre en «Falta», id del .campo, id del control, ¿válido?] */
@@ -53,6 +57,8 @@
   const completa = sec => faltan(sec.clave).length === 0;
 
   function pintar() {
+    const errorMonto = textoErrorMonto();   // un error devuelto por el servidor se respeta hasta que se cambie el campo
+    if (errorMonto && !$('#c-mon').dataset.servidor) $('#er-mon').textContent = errorMonto;
     let antes = '';   // nombre de la primera sección anterior sin terminar
     secciones.forEach(sec => {
       const f = faltan(sec.clave), ok = f.length === 0, abierta = sec === activa;

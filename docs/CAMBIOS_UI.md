@@ -838,3 +838,7 @@ Mapa tenue a la izquierda y foto a la derecha sobre un mismo verde; tarjeta de 4
 - `50_auditoria_final.sql`: solo lectura; lo ejecuta el usuario como SIGDAE y su salida va al informe.
 - `51_pruebas_reglas.sql`: pruebas de -20081, -20082, -20084, -20085 y -20014; cada bloque termina con ROLLBACK.
 - Ninguno se ha ejecutado; solo se compilo cada bloque sin ejecutarlo (DBMS_SQL.PARSE).
+
+## Registrar denuncia: error del monto exigido (08/12/2026)
+
+- El campo «Monto exigido» mostraba solo el icono de error; ahora explica si hay letras, si el monto no es valido o si falta la moneda (`registro-mesa.html` y `registro.js`).

@@ -69,7 +69,7 @@
               <input class="ctrl" id="monto" name="monto" inputmode="decimal" placeholder="Por ejemplo, 1500" th:value="${f.monto()}">
             </div>
             <span class="ay">Déjelo vacío si no se exigió un monto.</span>
-            <span class="er"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${errores['monto'] != null} ? ${errores['monto']} : ${errores['monedaId']}">Use solo números, por ejemplo 1500.</span></span>
+            <span class="er"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span id="er-mon" th:text="${errores['monto'] != null} ? ${errores['monto']} : (${errores['monedaId'] != null} ? ${errores['monedaId']} : 'Escriba solo números, por ejemplo 1500.')">Escriba solo números, por ejemplo 1500.</span></span>
           </div>
           <div class="campo" th:classappend="${errores['frecuencia'] != null} ? 'mal'">
             <label for="frecuencia">Frecuencia de pago</label>
