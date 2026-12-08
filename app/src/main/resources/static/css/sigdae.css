@@ -652,7 +652,6 @@ td .s{display:block;font-size:12.5px;color:var(--tx3)}
 /* portada de bandeja: carátula (portada del reglamento + emblema) */
 .portada{grid-template-columns:132px minmax(0,1.3fr) minmax(0,1fr);background:var(--sup);border:1px solid var(--ln);border-radius:var(--r);box-shadow:none;min-height:250px}
 .portada::before{display:none}
-.portada.ana{grid-template-columns:132px minmax(0,1fr) minmax(0,1.35fr)}
 .caratula{background:url(../img/reglamento-uniformes.png) no-repeat 0 0/auto 100%,#073C28;border-right:3px solid var(--oro);display:flex;justify-content:center;align-items:flex-start;padding-top:22px}
 .caratula img{width:70px;height:auto;filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}
 .portada-x{border-left:1px solid var(--ln)}
@@ -987,7 +986,6 @@ a.etapa{text-decoration:none;color:inherit;display:block;position:relative}
 
 /* ---------- saludo: retrato del oficial en el panel izquierdo ---------- */
 .portada{grid-template-columns:188px minmax(0,1.3fr) minmax(0,1fr)}
-.portada.ana{grid-template-columns:188px minmax(0,1fr) minmax(0,1.35fr)}
 /* fondo liso del mismo tono que las ilustraciones (no tienen transparencia) */
 .caratula.retrato{background:#FBFBF9;padding:14px 4px 0;justify-content:center;align-items:flex-end;overflow:hidden;min-height:0;position:relative}
 .caratula.retrato img{width:100%;height:auto;max-height:100%;object-fit:contain;object-position:50% 100%;filter:none;display:block}
@@ -1396,10 +1394,6 @@ body[data-base="/detective"] .inds.filtro .ind-t{white-space:normal}
 @media (prefers-reduced-motion:reduce){.mapa-carga .giro{animation:none}}
 
 /* ---------- analista: inicio y reportes ---------- */
-.portada.ana .portada-x{position:relative;min-height:380px;padding:0;overflow:hidden}
-.portada.ana .portada-x .mini,.portada.ana .portada-x .mini.leaflet-container{position:absolute;inset:0;height:auto;min-height:0;margin:0;border:0;border-radius:0}
-.portada.ana .portada-x .mini-et{position:absolute;z-index:500;left:12px;top:12px;margin:0;padding:6px 10px;background:rgba(255,255,255,.95);border:1px solid var(--ln);border-radius:var(--r-sm)}
-.portada.ana .portada-x .mini-ir{position:absolute;z-index:500;right:12px;top:12px;bottom:auto;height:auto;flex:0 0 auto;width:auto}
 .ana-ley{position:absolute;z-index:500;left:12px;bottom:12px;display:flex;align-items:center;gap:8px;padding:6px 10px;background:rgba(255,255,255,.95);border:1px solid var(--ln);border-radius:var(--r-sm);font-size:12px;font-weight:600}
 .ana-ley:empty{display:none}
 .ana-ley i{width:80px;height:10px;border-radius:3px;border:1px solid rgba(0,0,0,.12)}
@@ -1469,7 +1463,6 @@ body[data-base="/detective"] .inds.filtro .ind-t{white-space:normal}
 .ley-calor td:last-child,.ley-calor th:last-child{text-align:right;padding-right:0}
 .ley-calor i{display:block;width:22px;height:14px;border:1px solid #4B5563;border-radius:2px}
 .ana-ley{display:block;font-weight:400;padding:8px 10px}
-.portada.ana .portada-x{min-height:420px}
 /* ficha del sector: serie mensual */
 .chispa{width:100%;height:auto;display:block}
 .chispa line{stroke:#6B7280}
@@ -1482,7 +1475,6 @@ body[data-base="/detective"] .inds.filtro .ind-t{white-space:normal}
 .ana-lado .barra-fondo{height:8px}
 .ley-calor th,.an-tabla th{font-size:12px;color:#374151}
 body:has(.an-barra,.ana-mapa) :is(th,.ley-nota,.ay,.chispa-eje){font-size:12px}
-.portada.ana .portada-x .mini-et{font-size:12px}
 .ana-mapa small,.ana-mapa ~ * small,body:has(.ana-mapa) main small,.ana-mapa .ley-celda{font-size:12px}
 /* analista: chips junto al título, mini gráficos y barras sin pista pálida */
 .an-chips{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
@@ -1827,3 +1819,64 @@ th[aria-sort=ascending] .ad-orden .i{transform:rotate(180deg)}
 .ad-activo strong{font-size:15px}
 .ad-activo .btn{margin-left:auto}
 #per-t:focus-visible{outline:3px solid var(--oro600);outline-offset:3px}
+
+/* portada de mesa, comisario, detective y analista: la altura la pone el contenido */
+.portada.dat{grid-template-columns:188px minmax(0,.85fr) minmax(0,1.15fr);min-height:0}
+.portada.dat.cuatro{grid-template-columns:188px minmax(0,.9fr) minmax(0,1.15fr) minmax(0,.85fr)}
+.portada.dat .caratula.retrato{position:relative;padding:0}
+.portada.dat .caratula.retrato img{position:absolute;left:4px;bottom:0;width:calc(100% - 8px);height:calc(100% - 12px);object-fit:contain;object-position:50% 100%}
+.portada.dat .portada-t{justify-content:center;padding:18px 22px}
+.portada.dat .portada-t h1{font-size:28px;line-height:1.2}
+.portada.dat .portada-x{min-height:0}
+.portada.dat .portada-x.hx-mapa{min-height:240px;isolation:isolate}
+.hx{display:flex;flex-direction:column;justify-content:center;gap:10px;padding:14px 16px;border-left:1px solid var(--ln);min-width:0}
+.hx-cifras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.hx-dos .hx-cifras{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hx-cifras .ind{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:6px;min-height:0;padding:10px 12px}
+.hx-cifras .ind-h{gap:8px;align-items:center}
+.hx-cifras .ind-ico{flex-basis:26px;width:26px;height:26px;border-radius:7px}
+.hx-cifras .ind-t{white-space:normal;line-height:1.2;font-size:12.5px}
+.hx-cifras .ind-v{align-self:flex-start;font-size:30px;overflow-wrap:anywhere}
+.hx-cifras .ind-v.texto{font-size:16px;line-height:1.25}
+.hx-n{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;line-height:1.3;color:var(--tx2)}
+.hx-n b{color:var(--tx);font-variant-numeric:tabular-nums}
+.hx-t{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2)}
+.hx .gs{flex:0 0 auto;margin:0;padding-top:8px}
+.hx .gs svg{flex:0 0 92px;height:92px;min-height:0}
+.hx-desglose{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.hx-desglose a{display:inline-flex;align-items:center;gap:5px;padding:2px 10px;border:1px solid var(--ln);border-radius:999px;font-size:12.5px;color:var(--tx2);text-decoration:none}
+.hx-desglose a b{color:var(--tx)}
+.hx-desglose a:hover{border-color:var(--v);color:var(--v700)}
+.hx-equipo{display:grid;grid-template-columns:auto minmax(60px,1fr) auto;gap:10px;align-items:center}
+.hx-barra{height:10px;border-radius:999px;background:#E2E8E5;overflow:hidden}
+.hx-barra i{display:block;height:100%;background:var(--v);border-radius:999px}
+.hx-linea{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin:0;padding-top:8px;border-top:1px solid var(--ln2);font-size:13px;color:var(--tx2)}
+.hx-linea>svg{color:var(--oro700)}
+.hx-linea a{font-weight:700;color:var(--v700)}
+.hx-linea b{font-size:18px;color:var(--tx);font-variant-numeric:tabular-nums}
+.hx-carga{display:flex;flex-direction:column;gap:8px;text-decoration:none;color:inherit}
+.hx-g{font-family:var(--f-tit);font-size:54px;line-height:.95;color:var(--v800);font-variant-numeric:tabular-nums lining-nums}
+.hx-g small{font-size:24px;color:var(--tx3);font-weight:600}
+.hx-carga .medidor.grande i{height:16px}
+.portada.dat .iprox{gap:8px;padding:14px 18px}
+.iprox.vacia{justify-content:center}
+.iprox.vacia p{margin:0;font-size:15px}
+.iprox.vacia img{align-self:flex-end;width:104px;height:auto}
+.portada.dat .ana-ley{display:flex;align-items:center;gap:3px;padding:4px 8px;font-size:11.5px;font-weight:600}
+.portada.dat .ana-ley:empty{display:none}
+.portada.dat .ana-ley i{width:16px;height:10px;border-radius:2px;border:1px solid rgba(0,0,0,.2)}
+@media (min-width:1700px){.portada.dat{grid-template-columns:212px minmax(0,.85fr) minmax(0,1.15fr)}.portada.dat.cuatro{grid-template-columns:212px minmax(0,.9fr) minmax(0,1.15fr) minmax(0,1fr)}}
+@media (max-width:1200px){
+  .portada.dat,.portada.dat.cuatro{grid-template-columns:188px minmax(0,1fr)}
+  .portada.dat .caratula{grid-row:span 2}
+  .portada.dat .hx,.portada.dat .portada-x.con-prox{grid-column:2;border-left:0;border-top:1px solid var(--ln)}
+  .portada.dat.cuatro .portada-x.con-prox~.hx{grid-column:1/-1}
+  .portada.dat .portada-x.hx-mapa{grid-column:1/-1;border-left:0;border-top:1px solid var(--ln)}
+}
+@media (max-width:820px){
+  .portada.dat,.portada.dat.cuatro{grid-template-columns:minmax(0,1fr)}
+  .portada.dat .caratula{grid-row:auto}
+  .portada.dat .caratula.retrato img{position:static;width:auto;height:100%;margin:0 auto}
+  .portada.dat .hx,.portada.dat .portada-x.con-prox,.portada.dat.cuatro .portada-x.con-prox~.hx{grid-column:1;border-left:0;border-top:1px solid var(--ln)}
+}
+@media (max-width:520px){.hx-cifras,.hx-dos .hx-cifras{grid-template-columns:minmax(0,1fr)}.hx-equipo{grid-template-columns:minmax(0,1fr)}}

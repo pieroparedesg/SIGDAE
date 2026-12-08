@@ -791,3 +791,7 @@ Verificado con datos reales el 07/12/2026: detective (Próximas 2, Pendientes 2,
 **Tarjetas de la comisaría (08/12/2026).** Oficiales, Activos e Inactivos son botones (`aria-pressed`) que cambian el filtro de estado; el selector es el único estado. Los filtros se aplican sin recargar, a la búsqueda y al listado a la vez, y los contadores por especialidad son los del listado filtrado.
 
 **Organigrama como filtro (08/12/2026).** Las tarjetas filtran por rango (la de «Personal», suboficiales y demás rangos, opción nueva del selector «Rango»); pulsar la elegida la suelta. Cada clic de filtro lleva al listado si no se ve (sin animación con `prefers-reduced-motion`), que muestra el filtro activo, su conteo y «Quitar filtros». Se retira «Sin personal a cargo».
+
+## Portadas de Inicio: mesa, comisario, detective y analista (08/12/2026, solo interfaz)
+
+Saludo, línea de estado y bloque de datos, con altura según contenido y sin botones. Sin consultas nuevas. Los indicadores que pasan a la portada salen de la franja inferior (analista: los cuatro; comisario: los tres; mesa: «Esperan validación»). Comisario no tiene «intervenciones de hoy» ni mesa un gráfico por hora porque esas pantallas no cargan esos datos. «Última registrada» muestra la hora solo si ya estaba leída.

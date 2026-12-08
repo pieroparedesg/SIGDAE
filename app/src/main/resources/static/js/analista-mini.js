@@ -21,6 +21,10 @@
     }).addTo(mapa);
     // el grueso de los sectores es Lima y Callao: se ajusta a ellos y no a los extremos
     mapa.fitBounds(capa.getBounds().pad(-.12));
-    ley.innerHTML = calor.leyenda(r.clases, Object.values(r.sectores).filter(v => !v).length);
+    // leyenda corta: de menos a más denuncias; el detalle por tramos está en el mapa del delito
+    const t = r.clases || [];
+    ley.innerHTML = t.length ? '<span>' + t[0].min + '</span>' + t.map(c => '<i style="background:' + calor.color(c.min, t)
+      + '" title="' + c.min + (c.max > c.min ? ' a ' + c.max : '') + ' denuncias: ' + c.sectores + ' sectores"></i>').join('')
+      + '<span>' + t[t.length - 1].max + ' denuncias</span>' : '';
   }).catch(() => { ley.textContent = 'No se pudo cargar el mapa de calor.'; });
 })();

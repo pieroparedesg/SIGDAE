@@ -53,7 +53,13 @@ public class InicioController {
     /** Un trozo del resumen del día: el texto en negrita es el dato. */
     public record Trozo(String texto, boolean dato) { }
 
-    public record Accion(String texto, String href, String icono, boolean primaria) { }
+    /** Carga conjunta de los detectives de la comisaria (barra corta de la portada). */
+    public record Equipo(int activos, int cupos, int sinCupo, int detectives) {
+        public int porciento() { return cupos <= 0 ? 0 : Math.min(100, Math.round(activos * 100f / cupos)); }
+    }
+
+    /** La denuncia mas reciente de la comisaria; {@code cuando} es nulo si su hora no esta entre lo ya leido. */
+    public record Ultima(long id, String cuando) { }
 
     /** Un indicador de la franja: {@code nota} es una frase corta bajo la cifra, o nula. */
     public record Kpi(String titulo, String valor, String sufijo, String nota, String href, Delta delta) {
@@ -72,6 +78,7 @@ public class InicioController {
                 case "Denuncias del periodo" -> "PERIODO";
                 case "Promedio semanal", "Promedio mensual" -> "TENDENCIA";
                 case "Sectores" -> "SECTORES";
+                case "Registradas hoy", "Última registrada" -> "REGISTERED";
                 case "Oficiales" -> "OFICIALES";
                 case "Comisarías" -> "COMISARIAS";
                 case "Oficiales activos" -> "OFICIALES";
@@ -182,18 +189,16 @@ public class InicioController {
         m.addAttribute("fecha", relativo.fechaLarga());
         m.addAttribute("saludo", relativo.saludo());
         List<Trozo> resumen = new ArrayList<>();
-        List<Accion> acciones = new ArrayList<>();
         List<Kpi> kpis = new ArrayList<>();
         m.addAttribute("resumen", resumen);
-        m.addAttribute("acciones", acciones);
         m.addAttribute("kpis", kpis);
         try {
             switch (u.rol()) {
-                case MESA -> mesa(u, m, resumen, acciones, kpis);
-                case COMISARIO -> comisario(u, m, resumen, acciones, kpis);
-                case DETECTIVE -> detective(u, m, resumen, acciones, kpis);
-                case ANALISTA -> analista(m, resumen, acciones, kpis, periodo);
-                case ADMIN -> admin(m, resumen, acciones, kpis);
+                case MESA -> mesa(u, m, resumen, kpis);
+                case COMISARIO -> comisario(u, m, resumen, kpis);
+                case DETECTIVE -> detective(u, m, resumen, kpis);
+                case ANALISTA -> analista(m, resumen, kpis, periodo);
+                case ADMIN -> admin(m, resumen, kpis);
                 default -> { }
             }
         } catch (SQLException e) {
@@ -253,7 +258,7 @@ public class InicioController {
     }
 
     // ---- Mesa de denuncias -----------------------------------------------------------------------------------------
-    private void mesa(SesionUsuario u, Model m, List<Trozo> resumen, List<Accion> acciones, List<Kpi> kpis) throws SQLException {
+    private void mesa(SesionUsuario u, Model m, List<Trozo> resumen, List<Kpi> kpis) throws SQLException {
         Map<String, Integer> c = uiq.conteos(u.rol(), u.oficialId());
         int obs = c.getOrDefault("OBSERVED", 0);
         int espera = c.getOrDefault("WAITING_VALIDATION", 0);
@@ -263,17 +268,10 @@ public class InicioController {
         List<Integer> serie = serie(u, m);
         int hoy = mv.registradasHoy();
 
-        m.addAttribute("principal", new Principal("Registradas hoy", String.valueOf(hoy), null, "/mesa", "file-plus"));
-        m.addAttribute("principalDelta", delta(hoy - mv.registradasAyer(), false, true, "frente a ayer"));
         m.addAttribute("spark", spark(serie));
         resumen.addAll(pendientesMesa(obs, espera));
-        if (obs > 0) {
-            acciones.add(new Accion("Corregir observadas", "/mesa?estado=OBSERVED", "circle-alert", true));
-        }
         kpis.add(new Kpi("Observadas por corregir", String.valueOf(obs), null, null, "/mesa?estado=OBSERVED",
                 delta(mv.observadasHoy() - mv.corregidasHoy(), true, false, "hoy")));
-        kpis.add(new Kpi("Esperan validación", String.valueOf(espera), null, null, "/mesa?estado=WAITING_VALIDATION",
-                delta(mv.registradasHoy() + mv.corregidasHoy() - mv.observadasHoy() - mv.validadasHoy(), true, false, "hoy")));
         kpis.add(new Kpi("En trámite", String.valueOf(tramite), null, null, "/mesa?estado=IN_PROGRESS",
                 delta(mv.validadasHoy() - mv.cerradasHoy(), false, true, "hoy")));
         kpis.add(new Kpi("Total en la comisaría", String.valueOf(total), null, null, "/mesa",
@@ -281,14 +279,17 @@ public class InicioController {
 
         // Requieren su atencion: primero las observadas, luego las que esperan la validacion del comisario.
         List<Fila> atencion = new ArrayList<>();
+        Map<Long, java.time.LocalDateTime> horas = new java.util.HashMap<>();   // registro de lo ya leido
         if (obs > 0) {
             for (UiQueryRepository.Fila d : uiq.buscar(u.rol(), u.oficialId(), "OBSERVED", null, null, 1, ATENCION).filas()) {
                 atencion.add(filaMesa(d));
+                horas.put(d.id(), d.registrada());
             }
         }
         if (atencion.size() < ATENCION && espera > 0) {
             for (UiQueryRepository.Fila d : uiq.buscar(u.rol(), u.oficialId(), "WAITING_VALIDATION", null, null, 1, ATENCION - atencion.size()).filas()) {
                 atencion.add(filaMesa(d));
+                horas.put(d.id(), d.registrada());
             }
         }
         m.addAttribute("atencion", atencion);
@@ -296,11 +297,25 @@ public class InicioController {
         m.addAttribute("atencionNota", "Observadas primero");
 
         // Libro de ocurrencias (status_history de la comisaria; el folio es el id del registro).
-        m.addAttribute("dias", dias(uiq.libro(u.rol(), u.oficialId(), 5), LocalDate.now(Relativo.LIMA), relativo, etiquetas));
+        List<UiQueryRepository.EntradaLibro> libro = uiq.libro(u.rol(), u.oficialId(), 5);
+        libro.stream().filter(e -> "REGISTER".equals(e.accion())).forEach(e -> horas.putIfAbsent(e.denunciaId(), e.fecha()));
+        m.addAttribute("dias", dias(libro, LocalDate.now(Relativo.LIMA), relativo, etiquetas));
 
         // Mini-mapa: las denuncias de la comisaria (sin datos personales), agrupadas en el cliente.
         List<Map<String, Object>> pts = new ArrayList<>();
-        for (UiQueryRepository.PuntoDenuncia p : uiq.puntos(u.rol(), u.oficialId(), 400)) {
+        List<UiQueryRepository.PuntoDenuncia> puntos = uiq.puntos(u.rol(), u.oficialId(), 400);
+        // los puntos llegan del mas reciente al mas antiguo
+        Ultima ultima = puntos.isEmpty() ? null : new Ultima(puntos.get(0).id(), cuando(horas.get(puntos.get(0).id())));
+        List<Kpi> cifras = new ArrayList<>();
+        cifras.add(new Kpi("Registradas hoy", String.valueOf(hoy), null, null, "/mesa",
+                delta(hoy - mv.registradasAyer(), false, true, "frente a ayer")));
+        cifras.add(new Kpi("Pendientes de validar", String.valueOf(espera), null, null, "/mesa?estado=WAITING_VALIDATION",
+                delta(mv.registradasHoy() + mv.corregidasHoy() - mv.observadasHoy() - mv.validadasHoy(), true, false, "hoy")));
+        if (ultima != null) {
+            cifras.add(new Kpi("Última registrada", "N.° " + ultima.id(), null, ultima.cuando(), "/mesa?q=" + ultima.id()));
+        }
+        m.addAttribute("cifras", cifras);
+        for (UiQueryRepository.PuntoDenuncia p : puntos) {
             pts.add(Map.of("id", p.id(), "lat", p.lat(), "lon", p.lon(), "m", p.modalidad(), "e", p.estado()));
         }
         try {
@@ -310,6 +325,13 @@ public class InicioController {
         }
         m.addAttribute("puntosTotal", pts.size());
         m.addAttribute("sectoresJson", sectoresJson(u));
+    }
+
+    private static String cuando(java.time.LocalDateTime t) {
+        if (t == null) return null;
+        String hora = t.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
+        return t.toLocalDate().equals(LocalDate.now(Relativo.LIMA)) ? "hoy, " + hora
+                : t.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM")) + ", " + hora;
     }
 
     /** Serie de 12 semanas (script 39); si el script aun no esta instalado, se usan los 7 ultimos dias. */
@@ -460,7 +482,7 @@ public class InicioController {
     }
 
     // ---- Comisario -------------------------------------------------------------------------------------------------
-    private void comisario(SesionUsuario u, Model m, List<Trozo> resumen, List<Accion> acciones, List<Kpi> kpis) throws SQLException {
+    private void comisario(SesionUsuario u, Model m, List<Trozo> resumen, List<Kpi> kpis) throws SQLException {
         // WAITING_VALIDATION = registradas sin las observadas (una corregida por la mesa vuelve a contar).
         Map<String, Integer> c = uiq.conteos(u.rol(), u.oficialId());
         int porValidar = c.getOrDefault("WAITING_VALIDATION", 0);
@@ -474,11 +496,6 @@ public class InicioController {
         String masAntigua = esperando.isEmpty() ? null : relativo.hace(esperando.get(0).enEstadoDesde()).replaceFirst("^hace ", "");
 
         resumen.addAll(pendientesComisario(porValidar, masAntigua, sinDetective, pendientes.size()));
-        if (porValidar + sinDetective + pendientes.size() > 0) {
-            acciones.add(new Accion("Ver todas", "/comisario?estado=ALL", "list", true));
-        } else {
-            acciones.add(new Accion("Ver denuncias", "/comisario?estado=ALL", "inbox", true));
-        }
         String plazo = masAntigua == null ? null : "La más antigua espera " + masAntigua + " · "
                 + (fueraDePlazo == 0 ? "todas dentro del plazo de 24 h"
                         : fueraDePlazo == 1 ? "1 pasó las 24 h" : fueraDePlazo + " pasaron las 24 h");
@@ -488,9 +505,15 @@ public class InicioController {
         m.addAttribute("principalDelta", delta(mv.registradasHoy() + mv.corregidasHoy() - mv.observadasHoy() - mv.validadasHoy(),
                 true, false, "frente a ayer"));
         m.addAttribute("spark", spark(serie(u, m)));
-        kpis.add(new Kpi("Sin detective", String.valueOf(sinDetective), null, null, "/comisario?estado=VALIDATED_BY_STATION"));
-        kpis.add(new Kpi("Solicitudes del detective", String.valueOf(pendientes.size()), null, null, "/comisario?estado=HAS_REQUEST"));
-        kpis.add(new Kpi("Activas en la comisaría", String.valueOf(activas), null, null, "/comisario?estado=UNDER_INVESTIGATION"));
+        m.addAttribute("cifras", List.of(
+                new Kpi("Por atender", String.valueOf(pendiente.size()), null, null, "/comisario?estado=PENDING_ACTION"),
+                new Kpi("Casos activos", String.valueOf(activas), null, null, "/comisario?estado=UNDER_INVESTIGATION"),
+                new Kpi("Con intervención", String.valueOf(c.getOrDefault("INTERVENTION_SCHEDULED", 0)), null, null,
+                        "/comisario?estado=INTERVENTION_SCHEDULED")));
+        m.addAttribute("desglose", List.of(
+                new Revision("clock", "por validar", porValidar, "/comisario?estado=WAITING_VALIDATION"),
+                new Revision("user-plus", "sin detective", sinDetective, "/comisario?estado=VALIDATED_BY_STATION"),
+                new Revision("gavel", "solicitudes", pendientes.size(), "/comisario?estado=HAS_REQUEST")));
 
         // Prioridad del día: lo pendiente por prioridad y, a igual prioridad, lo que más espera.
         Map<Long, SolicitudPendiente> porCaso = new java.util.HashMap<>();
@@ -527,6 +550,9 @@ public class InicioController {
         var todos = new ArrayList<>(detalles.detectives(u.rol(), u.oficialId()));
         todos.sort(Comparator.comparingInt(pe.edu.unmsm.sigdae.inbox.DetectiveCarga::activos).reversed());
         m.addAttribute("detectivesTotal", todos.size());
+        m.addAttribute("equipo", new Equipo(todos.stream().mapToInt(pe.edu.unmsm.sigdae.inbox.DetectiveCarga::activos).sum(),
+                todos.stream().mapToInt(pe.edu.unmsm.sigdae.inbox.DetectiveCarga::limite).sum(),
+                (int) todos.stream().filter(pe.edu.unmsm.sigdae.inbox.DetectiveCarga::sinCupo).count(), todos.size()));
         m.addAttribute("detectives", todos.subList(0, Math.min(8, todos.size())));
         mapaComisaria(u, m);
         m.addAttribute("sectoresJson", sectoresJson(u));
@@ -552,7 +578,7 @@ public class InicioController {
     }
 
     // ---- Detective -------------------------------------------------------------------------------------------------
-    private void detective(SesionUsuario u, Model m, List<Trozo> resumen, List<Accion> acciones, List<Kpi> kpis) throws SQLException {
+    private void detective(SesionUsuario u, Model m, List<Trozo> resumen, List<Kpi> kpis) throws SQLException {
         var carga = seguimiento.carga(u.rol(), u.oficialId());
         Map<String, Integer> c = seguimiento.conteos(u.rol(), u.oficialId());
         List<Caso> todos = casosDet.todos(u);
@@ -572,8 +598,8 @@ public class InicioController {
         }
         int libres = Math.max(0, carga.limite() - carga.activos());
         m.addAttribute("carga", carga);
-        m.addAttribute("principal", new Principal("Casos activos", carga.activos() + "/" + carga.limite(),
-                libres == 0 ? "Sin cupo: no puede recibir más casos" : libres + (libres == 1 ? " cupo libre" : " cupos libres"), "/detective", "folder-open"));
+        m.addAttribute("cupos", libres == 0 ? "Sin cupo: no puede recibir más casos"
+                : libres + (libres == 1 ? " cupo libre" : " cupos libres"));
         kpis.add(new Kpi("En investigación", String.valueOf(c.getOrDefault("UNDER_INVESTIGATION", 0)), null, null,
                 "/detective?estado=UNDER_INVESTIGATION"));
         kpis.add(new Kpi("Derivadas a fiscalía", String.valueOf(c.getOrDefault("REFERRED_TO_PROSECUTOR", 0)), null, null,
@@ -588,6 +614,8 @@ public class InicioController {
         // Expedientes a su cargo: los activos que llevan más tiempo sin cambios.
         List<CasosDelDetective.Ficha> fichas = new ArrayList<>(casosDet.fichas(u, activos));
         fichas.sort(Comparator.comparing(CasosDelDetective.Ficha::ultimoCambio));
+        java.time.LocalDateTime semana = java.time.LocalDateTime.now(Relativo.LIMA).minusDays(7);
+        m.addAttribute("anotados", fichas.stream().filter(f -> f.notaFecha() != null && f.notaFecha().isAfter(semana)).count());
         m.addAttribute("fichas", fichas.subList(0, Math.min(EXPEDIENTES, fichas.size())));
         m.addAttribute("fichasTotal", fichas.size());
 
@@ -617,8 +645,10 @@ public class InicioController {
     }
 
     // ---- Analista ---------------------------------------------------------------------------------------------------
-    private void analista(Model m, List<Trozo> resumen, List<Accion> acciones, List<Kpi> kpis, String periodo) throws SQLException {
+    private void analista(Model m, List<Trozo> resumen, List<Kpi> kpis, String periodo) throws SQLException {
         Periodo p = Periodo.de(periodo);
+        m.addAttribute("cifras", kpis);          // en este rol los indicadores van dentro de la portada
+        m.addAttribute("kpis", List.of());
         Periodo.Rango r = analisis.rango(p);
         Analisis.Variacion total = analisis.variacion(r);
         String mapaUrl = "/analista?periodo=" + p.codigo(), reportesUrl = "/analista/reportes?periodo=" + p.codigo();
@@ -674,7 +704,7 @@ public class InicioController {
     }
 
     // ---- Administrador de datos -----------------------------------------------------------------------------------
-    private void admin(Model m, List<Trozo> resumen, List<Accion> acciones, List<Kpi> kpis) throws SQLException {
+    private void admin(Model m, List<Trozo> resumen, List<Kpi> kpis) throws SQLException {
         PanelAdmin.Panel p = panelAdmin.datos();
         resumen.add(new Trozo("El sistema tiene ", false));
         resumen.add(new Trozo(miles(p.oficialesActivos()) + " oficiales activos", true));
