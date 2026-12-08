@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500" viewBox="0 0 400 500">
+  <!-- Retrato propio del proyecto SIGDAE: formas planas, sin marcas, escudos ni logotipos. -->
+  <circle cx="200" cy="238" r="178" fill="#E4EFEA"/>
+  <circle cx="200" cy="238" r="178" fill="none" stroke="#C5A059" stroke-width="3" stroke-dasharray="190 80" stroke-linecap="round"/>
+
+  <!-- cuello y camisa de uniforme -->
+  <path d="M170 262h60v70h-60z" fill="#C98E68"/>
+  <path d="M170 288c18 16 42 16 60 0v10c-18 18-42 18-60 0z" fill="#B27A57"/>
+  <path d="M52 500c2-100 34-164 112-184l36 30 36-30c78 20 110 84 112 184z" fill="#2F6B57"/>
+  <path d="M164 314l36 32-22 22-34-42zM236 314l-36 32 22 22 34-42z" fill="#3D7C67"/>
+  <path d="M200 346v154" stroke="#1F5142" stroke-width="5"/>
+  <g fill="#E8D9AE"><circle cx="200" cy="378" r="5"/><circle cx="200" cy="420" r="5"/><circle cx="200" cy="462" r="5"/></g>
+  <g fill="#3D7C67" stroke="#1F5142" stroke-width="3" stroke-linejoin="round">
+    <path d="M112 394h60v16l-30 12-30-12zM228 394h60v16l-30 12-30-12z"/>
+  </g>
+  <g stroke="#0B382C" stroke-width="18" stroke-linecap="round"><path d="M100 346l46-20M300 346l-46-20"/></g>
+  <g stroke="#C5A059" stroke-width="4"><path d="M115 330l8 18M126 325l8 18M285 330l-8 18M274 325l-8 18"/></g>
+
+  <!-- cabeza -->
+  <circle cx="134" cy="208" r="13" fill="#C98E68"/>
+  <circle cx="266" cy="208" r="13" fill="#C98E68"/>
+  <path d="M136 156h128v58c0 48-30 80-64 80s-64-32-64-80z" fill="#D9A27C"/>
+  <path d="M134 160h18v52l-12-10zM266 160h-18v52l12-10z" fill="#2B201C"/>
+  <path d="M158 191q14-8 28-1M214 190q14-7 28 1" fill="none" stroke="#2B201C" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="172" cy="209" r="6" fill="#2B201C"/>
+  <circle cx="228" cy="209" r="6" fill="#2B201C"/>
+  <path d="M201 214v24q0 6-9 6" fill="none" stroke="#B27A57" stroke-width="5" stroke-linecap="round"/>
+  <path d="M178 261q22 15 44 0" fill="none" stroke="#7E4A35" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- boina -->
+  <path d="M136 158c-26-6-34-34-10-52 28-24 92-30 134-14 30 12 38 38 18 52-10 8-22 12-30 14z" fill="#0F4A3A"/>
+  <path d="M148 118c30-18 78-22 112-10" fill="none" stroke="#1B6450" stroke-width="5" stroke-linecap="round"/>
+  <path d="M135 150q65-14 130 0l-1 16q-64-12-128 0z" fill="#082B22"/>
+  <circle cx="171" cy="132" r="11" fill="#C5A059"/>
+</svg>

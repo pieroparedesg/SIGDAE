@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Inicio · SIGDAE</title>
+<link rel="icon" type="image/png" href="../img/emblema.png">
+<link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="../css/sigdae.css">
+<link rel="stylesheet" href="../estatico/estatico.css">
+<meta name="robots" content="noindex">
+<script>window.ESTATICO_RUTA="/comisario/inicio";</script>
+<script src="../estatico/rutas.js"></script>
+<script src="../estatico/datos-comisario.js"></script>
+<script src="../estatico/filas-comisario.js"></script>
+<script src="../estatico/estatico.js"></script>
+</head>
+<body data-base="/mesa" data-emblema="../img/emblema.png" data-volver="inicio">
+<a class="saltar" href="#main">Saltar al contenido</a>
+<script src="../estatico/iconos.js"></script>
+<div id="app">
+<header class="cab" data-sesion="0"><div class="cab-in">
+<a class="marca" href="../index.html" aria-label="SIGDAE, ir al inicio">
+<img class="escudo" src="../img/emblema.png" alt="" width="34" height="42">
+<span class="txt"><b>SIGDAE</b><small>Policía Nacional del Perú</small></span>
+</a>
+<p class="cab-ctx"><span>Comisario</span><span class="sep" aria-hidden="true"> · </span><span>Comisaría Piloto Centro</span></p>
+<nav class="nav" aria-label="Principal">
+<a href="../comisario/inicio.html" title="Inicio" aria-current="page" class="on">
+<svg class="i s20" aria-hidden="true"><use href="#i-house"/></svg><span class="t">Inicio</span></a>
+<a href="../comisario/index.html" title="Por atender">
+<svg class="i s20" aria-hidden="true"><use href="#i-inbox"/></svg><span class="t">Por atender</span><span class="n" aria-label="83 pendientes">83</span></a>
+<a href="../comisario/detectives.html" title="Detectives">
+<svg class="i s20" aria-hidden="true"><use href="#i-users"/></svg><span class="t">Detectives</span></a>
+</nav>
+<div class="der">
+<span class="reloj" id="reloj" role="timer" title="La sesión se cierra tras 15 minutos sin actividad">
+<svg class="i s16" aria-hidden="true"><use href="#i-clock"/></svg><span class="sr">Tiempo de sesión restante: </span><b id="reloj-t">15:00</b></span>
+<div class="anc">
+<button class="ib" type="button" id="b-notif" aria-haspopup="dialog" aria-expanded="false" aria-controls="m-notif"
+aria-label="Notificaciones, 6 sin atender">
+<svg class="i s20" aria-hidden="true"><use href="#i-bell"/></svg><span class="pt">6</span></button>
+<div class="menu pop pop-n" id="m-notif" role="dialog" aria-label="Notificaciones" tabindex="-1" hidden>
+<div class="menu-h"><span>Notificaciones</span><small>6 sin atender</small></div>
+<div class="menu-l"><a class="notif" href="../comisario/denuncia-400.html">
+<span class="ico"><svg class="i s16" aria-hidden="true"><use href="#i-clock-alert"/></svg></span>
+<span class="notif-c"><span class="notif-t">La denuncia 400 lleva más de 24 h sin validar</span><small>hace 3 años</small></span>
+<span class="notif-pt" aria-hidden="true"></span><span class="sr">Sin atender</span>
+</a><a class="notif" href="../comisario/denuncia-800.html">
+<span class="ico"><svg class="i s16" aria-hidden="true"><use href="#i-clock-alert"/></svg></span>
+<span class="notif-c"><span class="notif-t">La denuncia 800 lleva más de 24 h sin validar</span><small>hace 3 años</small></span>
+<span class="notif-pt" aria-hidden="true"></span><span class="sr">Sin atender</span>
+</a><a class="notif" href="../comisario/denuncia-1200.html">
+<span class="ico"><svg class="i s16" aria-hidden="true"><use href="#i-clock-alert"/></svg></span>
+<span class="notif-c"><span class="notif-t">La denuncia 1200 lleva más de 24 h sin validar</span><small>hace 2 años</small></span>
+<span class="notif-pt" aria-hidden="true"></span><span class="sr">Sin atender</span>
+</a><a class="notif" href="../comisario/denuncia-1600.html">
+<span class="ico"><svg class="i s16" aria-hidden="true"><use href="#i-clock-alert"/></svg></span>
+<span class="notif-c"><span class="notif-t">La denuncia 1600 lleva más de 24 h sin validar</span><small>hace 2 años</small></span>
+<span class="notif-pt" aria-hidden="true"></span><span class="sr">Sin atender</span>
+</a><a class="notif" href="../comisario/denuncia-2000.html">
+<span class="ico"><svg class="i s16" aria-hidden="true"><use href="#i-clock-alert"/></svg></span>
+<span class="notif-c"><span class="notif-t">La denuncia 2000 lleva más de 24 h sin validar</span><small>hace 2 años</small></span>
+<span class="notif-pt" aria-hidden="true"></span><span class="sr">Sin atender</span>
+</a><a class="notif" href="../comisario/index_estado-WAITING_VALIDATION.html?estado=WAITING_VALIDATION">
+<span class="ico"><svg class="i s16" aria-hidden="true"><use href="#i-clock-alert"/></svg></span>
+<span class="notif-c"><span class="notif-t">78 denuncias más llevan más de 24 h sin validar</span><small>Ver la lista</small></span>
+<span class="notif-pt" aria-hidden="true"></span><span class="sr">Sin atender</span>
+</a>
+</div>
+</div>
+</div>
+<button class="yo" type="button" id="b-yo" aria-haspopup="dialog" aria-expanded="false" aria-controls="m-yo" aria-label="Menú de usuario: Cmdte. PNP Raúl Herrera Soto"><span class="av">RH</span><b>Cmdte. PNP Raúl Herrera Soto</b></button>
+<div class="menu pop pop-yo" id="m-yo" role="dialog" aria-label="Cuenta" tabindex="-1" hidden>
+<div class="yo-dato">
+<b>Cmdte. PNP Raúl Herrera Soto</b>
+<span class="solo-chico">Comisario · Comisaría Piloto Centro</span>
+<span>Usuario: comisario01</span>
+</div>
+<form action="#" method="get" data-salir>
+<button class="yo-salir" type="submit"><svg class="i s16" aria-hidden="true"><use href="#i-log-out"/></svg>Cerrar sesión</button>
+</form>
+</div>
+</div>
+</div></header>
+<div id="avisos">
+<div id="franja-ses" aria-live="polite"></div>
+</div>
+<div id="toasts" aria-live="polite"></div>
+<script src="../js/shell.js" defer></script>
+<script src="../js/carga.js" defer></script>
+<main id="main" tabindex="-1"><div class="pag">
+<section class="portada dat cuatro" aria-labelledby="sal">
+<div class="caratula retrato">
+<img src="../img/retratos/oficial_hombre.svg" alt="Ilustración de un oficial de la Policía Nacional del Perú">
+</div>
+<div class="portada-t">
+<p class="fecha"><svg class="i s16" aria-hidden="true"><use href="#i-calendar-days"/></svg><span>Martes, 8 de diciembre</span></p>
+<h1 id="sal">Buenas tardes, Cmdte. PNP Raúl Herrera Soto</h1>
+<p class="resumen-dia"><span>Tiene </span><b>83 denuncias por validar</b><span> (la más antigua espera 3 años)</span><span>.</span></p>
+</div>
+<div class="hx">
+<div class="hx-cifras">
+<a class="ind t-rojo" href="../comisario/index_estado-PENDING_ACTION.html?estado=PENDING_ACTION">
+<span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use href="#i-clipboard-list"/></svg></span><span class="ind-t">Por atender</span></span>
+<b class="ind-v">83</b>
+</a><a class="ind t-oro" href="../comisario/index_estado-UNDER_INVESTIGATION.html?estado=UNDER_INVESTIGATION">
+<span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use href="#i-user-round-search"/></svg></span><span class="ind-t">Casos activos</span></span>
+<b class="ind-v">79</b>
+</a><a class="ind t-azul" href="../comisario/index_estado-INTERVENTION_SCHEDULED.html?estado=INTERVENTION_SCHEDULED">
+<span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use href="#i-calendar-clock"/></svg></span><span class="ind-t">Con intervención</span></span>
+<b class="ind-v">0</b>
+</a>
+</div>
+<ul class="hx-desglose" aria-label="Qué hay por atender">
+<li><a href="../comisario/index_estado-WAITING_VALIDATION.html?estado=WAITING_VALIDATION"><svg class="i s16" aria-hidden="true"><use href="#i-clock"/></svg><b>83</b> <span>por validar</span></a></li>
+<li><a href="../comisario/index_estado-VALIDATED_BY_STATION.html?estado=VALIDATED_BY_STATION"><svg class="i s16" aria-hidden="true"><use href="#i-user-plus"/></svg><b>0</b> <span>sin detective</span></a></li>
+<li><a href="../comisario/index_estado-HAS_REQUEST.html?estado=HAS_REQUEST"><svg class="i s16" aria-hidden="true"><use href="#i-gavel"/></svg><b>0</b> <span>solicitudes</span></a></li>
+</ul>
+<div class="hx-equipo">
+<span class="hx-t"><svg class="i s16" aria-hidden="true"><use href="#i-users"/></svg>Carga de los detectives</span>
+<span class="hx-barra" role="img" aria-label="118 casos activos de 270 cupos"><i style="width:44%"></i></span>
+<span class="hx-n"><b>118/270</b><span>1 sin cupo</span></span>
+</div>
+<p class="hx-linea">
+<svg class="i s16" aria-hidden="true"><use href="#i-triangle-alert"/></svg><span class="hx-t">Prioridad del día</span>
+<a href="../comisario/denuncia-400.html">Exp. 400-2023</a><span>Cobro de cupos a negocios · espera 3 años</span>
+</p>
+</div>
+<div class="portada-x hx-mapa">
+<span class="mini-et"><svg class="i" style="width:14px;height:14px" aria-hidden="true"><use href="#i-map-pinned"/></svg>Denuncias por sector</span>
+<div class="mini" id="mini-mapa" role="region" aria-label="Mapa de la comisaría con las denuncias por sector" data-puntos="[{&quot;nombre&quot;:&quot;Sector 001&quot;,&quot;lat&quot;:-12.04635,&quot;lon&quot;:-77.066635,&quot;total&quot;:82},{&quot;nombre&quot;:&quot;Sector 110&quot;,&quot;lat&quot;:-12.049565,&quot;lon&quot;:-77.04106,&quot;total&quot;:79},{&quot;nombre&quot;:&quot;Sector 219&quot;,&quot;lat&quot;:-12.060407,&quot;lon&quot;:-77.086406,&quot;total&quot;:80},{&quot;nombre&quot;:&quot;Sector 328&quot;,&quot;lat&quot;:-12.063978,&quot;lon&quot;:-77.044353,&quot;total&quot;:79}]" data-sectores="[{&quot;id&quot;:1,&quot;nombre&quot;:&quot;Sector 001&quot;,&quot;geojson&quot;:&quot;{ \&quot;type\&quot;: \&quot;Polygon\&quot;, \&quot;coordinates\&quot;: [ [ [-77.062741, -12.049879], [-77.060611, -12.035576], [-77.062429, -12.035193], [-77.068191, -12.034772], [-77.07023, -12.034328], [-77.071769, -12.034338], [-77.082963, -12.036339], [-77.082595, -12.039195], [-77.083183, -12.039244], [-77.082687, -12.044998], [-77.081795, -12.044927], [-77.081603, -12.04692], [-77.076724, -12.04651], [-77.076949, -12.04747], [-77.077658, -12.048775], [-77.078187, -12.050058], [-77.079329, -12.050258], [-77.062741, -12.049879] ] ] }&quot;},{&quot;id&quot;:110,&quot;nombre&quot;:&quot;Sector 110&quot;,&quot;geojson&quot;:&quot;{ \&quot;type\&quot;: \&quot;Polygon\&quot;, \&quot;coordinates\&quot;: [ [ [-77.042153, -12.053765], [-77.037129, -12.050048], [-77.040285, -12.039003], [-77.042284, -12.038839], [-77.044911, -12.038937], [-77.04558, -12.03881], [-77.04626, -12.03821], [-77.046917, -12.036803], [-77.048172, -12.035674], [-77.049874, -12.035793], [-77.050964, -12.03601], [-77.052995, -12.03691], [-77.055438, -12.036377], [-77.056918, -12.0365], [-77.058827, -12.035952], [-77.060611, -12.035576], [-77.062741, -12.049879], [-77.05788, -12.056851], [-77.057598, -12.055806], [-77.05537, -12.052548], [-77.053701, -12.049103], [-77.046114, -12.050557], [-77.042404, -12.050873], [-77.042153, -12.053765] ] ] }&quot;},{&quot;id&quot;:219,&quot;nombre&quot;:&quot;Sector 219&quot;,&quot;geojson&quot;:&quot;{ \&quot;type\&quot;: \&quot;Polygon\&quot;, \&quot;coordinates\&quot;: [ [ [-77.062741, -12.049879], [-77.079329, -12.050258], [-77.087637, -12.05171], [-77.088455, -12.058831], [-77.08793, -12.059484], [-77.088259, -12.060094], [-77.088171, -12.060812], [-77.087481, -12.061352], [-77.08714, -12.061427], [-77.087173, -12.061435], [-77.087073, -12.061462], [-77.082666, -12.060935], [-77.079144, -12.060223], [-77.077907, -12.066235], [-77.077813, -12.068505], [-77.074955, -12.067922], [-77.061215, -12.067509], [-77.059207, -12.06176], [-77.05788, -12.056851], [-77.062741, -12.049879] ] ] }&quot;},{&quot;id&quot;:328,&quot;nombre&quot;:&quot;Sector 328&quot;,&quot;geojson&quot;:&quot;{ \&quot;type\&quot;: \&quot;Polygon\&quot;, \&quot;coordinates\&quot;: [ [ [-77.037129, -12.050048], [-77.042153, -12.053765], [-77.041586, -12.06028], [-77.045664, -12.065169], [-77.039808, -12.064435], [-77.039203, -12.06459], [-77.03755, -12.064372], [-77.038125, -12.067558], [-77.036285, -12.079766], [-77.028909, -12.078819], [-77.028068, -12.078711], [-77.029962, -12.07437], [-77.03082, -12.072128], [-77.034944, -12.061365], [-77.035626, -12.060509], [-77.035428, -12.060152], [-77.035436, -12.059704], [-77.03519, -12.059775], [-77.03438, -12.059671], [-77.037129, -12.050048] ] ] }&quot;}]"></div>
+</div>
+</section>
+<div class="comp comp-com">
+<div class="pila">
+<div class="metrica">
+<a class="m-enlace" href="../comisario/index_estado-WAITING_VALIDATION.html?estado=WAITING_VALIDATION">
+<span class="m-t"><svg class="i s16" aria-hidden="true"><use href="#i-badge-check"/></svg><span>Por validar</span></span>
+<span class="m-fila"><b class="m-v">83</b>
+<span class="dif igual"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg><span>Igual que ayer</span></span></span>
+<span class="kpi-d">La más antigua espera 3 años · 83 pasaron las 24 h</span>
+</a>
+<span class="gs">
+<span class="gs-t">Registradas · últimas 12 semanas</span>
+<svg role="img" focusable="false" data-valores="2,2,2,2,2,2,0,0,0,0,4,0" data-unidad="semana"></svg>
+<span class="gs-eje"><span></span><span></span><span></span></span>
+</span>
+</div>
+<section class="caja derivacion">
+<div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-gavel"/></svg>Derivación a Fiscalía</h2></div><small>0 derivadas</small></div>
+<figure class="ilu-der mini-ilu"><img src="../img/derivacion-fiscalia.svg" alt="Ilustración de un expediente que pasa a la Fiscalía"></figure>
+<p class="der-nota"><svg class="i s16" aria-hidden="true"><use href="#i-circle-check"/></svg>No hay solicitudes de derivación por resolver.</p>
+</section>
+</div>
+<section class="caja prio-dia">
+<div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-clipboard-list"/></svg><span>Prioridad del día</span></h2></div><small>Por prioridad y tiempo de espera</small></div>
+<ul class="lista-p">
+<li>
+<span class="mod-ico" style="--mc:#8A5300"><svg class="i" aria-hidden="true"><use href="#i-m-cupos"/></svg></span>
+<div class="t">
+<b><a class="nro" href="../comisario/denuncia-400.html"><span class="exp"><small>Exp.</small><span>400-2023</span></span></a> · <span>Cobro de cupos a negocios</span></b>
+<small><span>Av. Ejemplo 500, Mz. 10</span> · <span>espera 3 años</span></small>
+<div style="margin-top:4px;display:flex;gap:14px;flex-wrap:wrap">
+<span class="est" style="--c:#4B5563"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span>Registrada</span></span>
+<span class="prio alta"><svg class="i" aria-hidden="true"><use href="#i-octagon-alert"/></svg>Alta</span>
+</div>
+</div>
+<a class="btn btn-ch btn-p" href="../comisario/denuncia-400.html">Revisar y validar</a>
+</li>
+<li>
+<span class="mod-ico" style="--mc:#8A5300"><svg class="i" aria-hidden="true"><use href="#i-m-cupos"/></svg></span>
+<div class="t">
+<b><a class="nro" href="../comisario/denuncia-800.html"><span class="exp"><small>Exp.</small><span>800-2023</span></span></a> · <span>Cobro de cupos a negocios</span></b>
+<small><span>Av. Ejemplo 900, Mz. 20</span> · <span>espera 3 años</span></small>
+<div style="margin-top:4px;display:flex;gap:14px;flex-wrap:wrap">
+<span class="est" style="--c:#4B5563"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span>Registrada</span></span>
+<span class="prio alta"><svg class="i" aria-hidden="true"><use href="#i-octagon-alert"/></svg>Alta</span>
+</div>
+</div>
+<a class="btn btn-ch btn-p" href="../comisario/denuncia-800.html">Revisar y validar</a>
+</li>
+<li>
+<span class="mod-ico" style="--mc:#8A5300"><svg class="i" aria-hidden="true"><use href="#i-m-cupos"/></svg></span>
+<div class="t">
+<b><a class="nro" href="../comisario/denuncia-1200.html"><span class="exp"><small>Exp.</small><span>1200-2023</span></span></a> · <span>Cobro de cupos a negocios</span></b>
+<small><span>Av. Ejemplo 400, Mz. 0</span> · <span>espera 2 años</span></small>
+<div style="margin-top:4px;display:flex;gap:14px;flex-wrap:wrap">
+<span class="est" style="--c:#4B5563"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span>Registrada</span></span>
+<span class="prio alta"><svg class="i" aria-hidden="true"><use href="#i-octagon-alert"/></svg>Alta</span>
+</div>
+</div>
+<a class="btn btn-ch btn-p" href="../comisario/denuncia-1200.html">Revisar y validar</a>
+</li>
+<li>
+<span class="mod-ico" style="--mc:#8A5300"><svg class="i" aria-hidden="true"><use href="#i-m-cupos"/></svg></span>
+<div class="t">
+<b><a class="nro" href="../comisario/denuncia-1600.html"><span class="exp"><small>Exp.</small><span>1600-2023</span></span></a> · <span>Cobro de cupos a negocios</span></b>
+<small><span>Av. Ejemplo 800, Mz. 10</span> · <span>espera 2 años</span></small>
+<div style="margin-top:4px;display:flex;gap:14px;flex-wrap:wrap">
+<span class="est" style="--c:#4B5563"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span>Registrada</span></span>
+<span class="prio alta"><svg class="i" aria-hidden="true"><use href="#i-octagon-alert"/></svg>Alta</span>
+</div>
+</div>
+<a class="btn btn-ch btn-p" href="../comisario/denuncia-1600.html">Revisar y validar</a>
+</li>
+<li>
+<span class="mod-ico" style="--mc:#8A5300"><svg class="i" aria-hidden="true"><use href="#i-m-cupos"/></svg></span>
+<div class="t">
+<b><a class="nro" href="../comisario/denuncia-2000.html"><span class="exp"><small>Exp.</small><span>2000-2024</span></span></a> · <span>Cobro de cupos a negocios</span></b>
+<small><span>Av. Ejemplo 300, Mz. 20</span> · <span>espera 2 años</span></small>
+<div style="margin-top:4px;display:flex;gap:14px;flex-wrap:wrap">
+<span class="est" style="--c:#4B5563"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span>Registrada</span></span>
+<span class="prio alta"><svg class="i" aria-hidden="true"><use href="#i-octagon-alert"/></svg>Alta</span>
+</div>
+</div>
+<a class="btn btn-ch btn-p" href="../comisario/denuncia-2000.html">Revisar y validar</a>
+</li>
+</ul>
+</section>
+</div>
+<section class="caja">
+<div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>Cuadro de detectives</h2></div>
+<span class="det-h"><small>Los 8 más cargados de 27</small></span></div>
+<div class="det-g">
+<div class="det">
+<span class="quien"><span class="av" aria-hidden="true">MR</span><span><b>Marco Ríos Paz</b><small>Sargento · CIP 00000110</small></span></span>
+<span class="d-carga"><span class="d-barra lleno" aria-hidden="true"><i style="width:100%"></i></span><span class="num">10/10</span></span>
+<span class="cupo lleno">Sin cupo</span>
+</div>
+<div class="det">
+<span class="quien"><span class="av" aria-hidden="true">JC</span><span><b>José Campos Vega</b><small>S2 PNP · CIP 00000328</small></span></span>
+<span class="d-carga"><span class="d-barra" aria-hidden="true"><i style="width:50%"></i></span><span class="num">5/10</span></span>
+<span class="cupo">5 cupos libres</span>
+</div>
+<div class="det">
+<span class="quien"><span class="av" aria-hidden="true">AM</span><span><b>Arturo Mejia Orellana</b><small>Suboficial · CIP 00000982</small></span></span>
+<span class="d-carga"><span class="d-barra" aria-hidden="true"><i style="width:50%"></i></span><span class="num">5/10</span></span>
+<span class="cupo">5 cupos libres</span>
+</div>
+<div class="det">
+<span class="quien"><span class="av" aria-hidden="true">LQ</span><span><b>Luis Quispe Huamán</b><small>S1 PNP · CIP 00001200</small></span></span>
+<span class="d-carga"><span class="d-barra" aria-hidden="true"><i style="width:50%"></i></span><span class="num">5/10</span></span>
+<span class="cupo">5 cupos libres</span>
+</div>
+<div class="det">
+<span class="quien"><span class="av" aria-hidden="true">LT</span><span><b>Liliana Torres Esquivel</b><small>Suboficial · CIP 00000873</small></span></span>
+<span class="d-carga"><span class="d-barra" aria-hidden="true"><i style="width:50%"></i></span><span class="num">5/10</span></span>
+<span class="cupo">5 cupos libres</span>
+</div>
+<div class="det">
+<span class="quien"><span class="av" aria-hidden="true">RD</span><span><b>Rosa Díaz León</b><small>Suboficial · CIP 00000219</small></span></span>
+<span class="d-carga"><span class="d-barra" aria-hidden="true"><i style="width:40%"></i></span><span class="num">4/10</span></span>
+<span class="cupo">6 cupos libres</span>
+</div>
+<div class="det">
+<span class="quien"><span class="av" aria-hidden="true">AA</span><span><b>Alejandra Aguirre Camargo</b><small>Suboficial · CIP 00002835</small></span></span>
+<span class="d-carga"><span class="d-barra" aria-hidden="true"><i style="width:40%"></i></span><span class="num">4/10</span></span>
+<span class="cupo">6 cupos libres</span>
+</div>
+<div class="det">
+<span class="quien"><span class="av" aria-hidden="true">BA</span><span><b>Brenda Alarcon Zarate</b><small>Suboficial · CIP 00001418</small></span></span>
+<span class="d-carga"><span class="d-barra" aria-hidden="true"><i style="width:40%"></i></span><span class="num">4/10</span></span>
+<span class="cupo">6 cupos libres</span>
+</div>
+</div>
+</section>
+</div></main>
+<footer class="pie">
+<div class="pie-capa pie-lejos" aria-hidden="true"></div>
+<div class="pie-capa pie-cerca" aria-hidden="true"></div>
+<svg class="pie-auto" viewBox="0 0 92 44" fill="none" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true">
+<ellipse cx="46" cy="42" rx="43" ry="2.4" fill="#0B2E24" opacity=".2"/>
+<g class="pa-caja">
+<circle class="pa-halo pa-roja" cx="41.5" cy="6" r="6.5" fill="#E0303A"/>
+<circle class="pa-halo pa-azul" cx="50.5" cy="6" r="6.5" fill="#2563EB"/>
+<path d="M4 34V26Q4 22.5 8 22L20 20.5L30 12Q32 10.5 35 10.5H56Q59 10.5 61 12.5L70 20.5L83 22.8Q88 24 88 28V34Q88 35.5 86 35.5H78.5A9.5 9.5 0 0 0 59.5 35.5H33.5A9.5 9.5 0 0 0 14.5 35.5H6Q4 35.5 4 34Z" fill="#fff" stroke="#005643" stroke-width="1.5"/>
+<path d="M23.5 20L32 13H44.5V20Z M47.5 13H56L64.5 20H47.5Z" fill="#BFDCEB" stroke="#005643" stroke-width="1.1"/>
+<rect x="31.5" y="21.5" width="29" height="13.5" rx="1.5" fill="#005643"/>
+<text x="46" y="30.6" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" letter-spacing=".25" fill="#fff">POLICÍA</text>
+<path d="M6 26.5H29.5 M62.5 26.5H86" stroke="#C5A059" stroke-width="2.2"/>
+<path d="M6 30H18 M74 30H86" stroke="#005643" stroke-width="2.2"/>
+<path d="M64 21.5h3.5v-2.4h-2.4" stroke="#005643" stroke-width="1.3"/>
+<path d="M33.5 23.5h4 M50 23.5h4" stroke="#C5A059" stroke-width="1"/>
+<rect x="84" y="23.8" width="4.2" height="3.4" rx="1" fill="#FFD25E" stroke="#8A6A1F" stroke-width=".6"/>
+<rect x="4" y="24" width="2.8" height="4.4" rx=".8" fill="#D91023"/>
+<path d="M2.5 33.5H7 M85 33.5H90" stroke="#1F2A28" stroke-width="2.2"/>
+<rect x="37" y="8.4" width="18" height="2.4" rx="1" fill="#1F2A28"/>
+<rect class="pa-roja" x="38.2" y="3.8" width="7.6" height="4.8" rx="1.6" fill="#E0303A"/>
+<rect class="pa-azul" x="46.2" y="3.8" width="7.6" height="4.8" rx="1.6" fill="#2563EB"/>
+</g>
+<g transform="translate(24,35.5)"><circle r="7" fill="#1F2A28"/><g class="pa-rueda"><circle r="4" fill="#E8ECEA"/><path d="M0 -3.6V3.6 M-3.6 0H3.6" stroke="#4B5F58" stroke-width="1.2"/></g><circle r="1.3" fill="#005643"/></g>
+<g transform="translate(69,35.5)"><circle r="7" fill="#1F2A28"/><g class="pa-rueda"><circle r="4" fill="#E8ECEA"/><path d="M0 -3.6V3.6 M-3.6 0H3.6" stroke="#4B5F58" stroke-width="1.2"/></g><circle r="1.3" fill="#005643"/></g>
+</svg>
+<p class="pie-credito">Límites y mapas © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
+</footer>
+</div>
+<script src="../vendor/leaflet/leaflet.js"></script>
+<script src="../js/mapa-completo.js"></script>
+<script src="../js/inicio-mapa.js"></script>
+<script src="../js/grafica.js"></script>
+</body>
+</html>

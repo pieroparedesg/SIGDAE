@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Inicio · SIGDAE</title>
+<link rel="icon" type="image/png" href="../img/emblema.png">
+<link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="../css/sigdae.css">
+<link rel="stylesheet" href="../estatico/estatico.css">
+<meta name="robots" content="noindex">
+<script>window.ESTATICO_RUTA="/detective/inicio";</script>
+<script src="../estatico/rutas.js"></script>
+<script src="../estatico/datos-detective.js"></script>
+<script src="../estatico/filas-detective.js"></script>
+<script src="../estatico/estatico.js"></script>
+</head>
+<body data-base="/detective" data-emblema="../img/emblema.png" data-volver="inicio">
+<a class="saltar" href="#main">Saltar al contenido</a>
+<script src="../estatico/iconos.js"></script>
+<div id="app">
+<header class="cab" data-sesion="0"><div class="cab-in">
+<a class="marca" href="../index.html" aria-label="SIGDAE, ir al inicio">
+<img class="escudo" src="../img/emblema.png" alt="" width="34" height="42">
+<span class="txt"><b>SIGDAE</b><small>Policía Nacional del Perú</small></span>
+</a>
+<p class="cab-ctx"><span>Detective</span><span class="sep" aria-hidden="true"> · </span><span>Comisaría Piloto Centro</span></p>
+<nav class="nav" aria-label="Principal">
+<a href="../detective/inicio.html" title="Inicio" aria-current="page" class="on">
+<svg class="i s20" aria-hidden="true"><use href="#i-house"/></svg><span class="t">Inicio</span></a>
+<a href="../detective/index.html" title="Mis casos">
+<svg class="i s20" aria-hidden="true"><use href="#i-folder-open"/></svg><span class="t">Mis casos</span></a>
+<a href="../detective/intervenciones.html" title="Intervenciones">
+<svg class="i s20" aria-hidden="true"><use href="#i-calendar-clock"/></svg><span class="t">Intervenciones</span></a>
+</nav>
+<div class="der">
+<span class="reloj" id="reloj" role="timer" title="La sesión se cierra tras 15 minutos sin actividad">
+<svg class="i s16" aria-hidden="true"><use href="#i-clock"/></svg><span class="sr">Tiempo de sesión restante: </span><b id="reloj-t">15:00</b></span>
+<div class="anc">
+<button class="ib" type="button" id="b-notif" aria-haspopup="dialog" aria-expanded="false" aria-controls="m-notif"
+aria-label="Notificaciones">
+<svg class="i s20" aria-hidden="true"><use href="#i-bell"/></svg></button>
+<div class="menu pop pop-n" id="m-notif" role="dialog" aria-label="Notificaciones" tabindex="-1" hidden>
+<div class="menu-h"><span>Notificaciones</span></div>
+<div class="menu-l">
+<div class="vacio-m"><span class="ico"><svg class="i s20" aria-hidden="true"><use href="#i-bell"/></svg></span><p>No hay notificaciones nuevas</p></div>
+</div>
+</div>
+</div>
+<button class="yo" type="button" id="b-yo" aria-haspopup="dialog" aria-expanded="false" aria-controls="m-yo" aria-label="Menú de usuario: S1 PNP Luis Quispe Huamán"><span class="av">LQ</span><b>S1 PNP Luis Quispe Huamán</b></button>
+<div class="menu pop pop-yo" id="m-yo" role="dialog" aria-label="Cuenta" tabindex="-1" hidden>
+<div class="yo-dato">
+<b>S1 PNP Luis Quispe Huamán</b>
+<span class="solo-chico">Detective · Comisaría Piloto Centro</span>
+<span>Usuario: detective01</span>
+</div>
+<form action="#" method="get" data-salir>
+<button class="yo-salir" type="submit"><svg class="i s16" aria-hidden="true"><use href="#i-log-out"/></svg>Cerrar sesión</button>
+</form>
+</div>
+</div>
+</div></header>
+<div id="avisos">
+<div id="franja-ses" aria-live="polite"></div>
+</div>
+<div id="toasts" aria-live="polite"></div>
+<script src="../js/shell.js" defer></script>
+<script src="../js/carga.js" defer></script>
+<main id="main" tabindex="-1"><div class="pag">
+<section class="portada dat cuatro" aria-labelledby="sal">
+<div class="caratula retrato">
+<img src="../img/retratos/oficial_hombre.svg" alt="Ilustración de un oficial de la Policía Nacional del Perú">
+</div>
+<div class="portada-t">
+<p class="fecha"><svg class="i s16" aria-hidden="true"><use href="#i-calendar-days"/></svg><span>Martes, 8 de diciembre</span></p>
+<h1 id="sal">Buenas tardes, S1 PNP Luis Quispe Huamán</h1>
+<p class="resumen-dia"><span>Lleva </span><b>5 de 10 casos activos</b><span> y tiene </span><b>2 casos en estado «Intervención programada»</b><span>. </span></p>
+</div>
+<div class="portada-x con-prox">
+<section class="iprox vacia">
+<div class="iprox-cab"><h2>Próxima intervención</h2></div>
+<p>No tiene intervenciones programadas.</p>
+<img src="../ilustraciones/patrullero_linea.svg" alt="" width="104" height="50">
+</section>
+</div>
+<div class="hx">
+<a class="hx-carga" href="../detective/index.html">
+<span class="hx-t"><svg class="i s16" aria-hidden="true"><use href="#i-folder-open"/></svg>Casos activos</span>
+<b class="hx-g"><span>5</span><small>/10</small></b>
+<span class="medidor grande" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></span>
+<span class="hx-n">5 cupos libres</span>
+</a>
+<p class="hx-linea"><svg class="i s16" aria-hidden="true"><use href="#i-notebook-pen"/></svg><b>0</b><span>casos con anotaciones en los últimos 7 días</span></p>
+</div>
+</section>
+<div class="inds">
+<a class="ind t-oro" href="../detective/index_estado-UNDER_INVESTIGATION.html?estado=UNDER_INVESTIGATION">
+<span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use href="#i-user-round-search"/></svg></span><span class="ind-t">En investigación</span></span>
+<b class="ind-v">2</b>
+</a><a class="ind t-azul" href="../detective/index_estado-REFERRED_TO_PROSECUTOR.html?estado=REFERRED_TO_PROSECUTOR">
+<span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use href="#i-gavel"/></svg></span><span class="ind-t">Derivadas a fiscalía</span></span>
+<b class="ind-v">1</b>
+</a><a class="ind t-ambar" href="../detective/index.html">
+<span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use href="#i-gavel"/></svg></span><span class="ind-t">Solicitudes al comisario</span></span>
+<b class="ind-v texto">Sin solicitudes pendientes</b>
+</a><a class="ind t-azul" href="../detective/index_estado-INTERVENTION_SCHEDULED.html?estado=INTERVENTION_SCHEDULED">
+<span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use href="#i-calendar-clock"/></svg></span><span class="ind-t">Intervención programada</span></span>
+<b class="ind-v">2</b>
+</a>
+</div>
+<div class="comp-det">
+<section class="caja">
+<div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Expedientes a su cargo</h2></div>
+<span class="det-h"><small>Más tiempo sin cambios primero</small></span></div>
+<div class="exp-grid">
+<article class="exp-card" style="--mc:#1D4E89">
+<header>
+<button type="button" class="nro" data-ver="1364" aria-label="Ver expediente 1364-2023"><span class="exp"><small>Exp.</small><span>1364-2023</span></span></button>
+<span class="est" style="--c:#1D4E89"><svg class="i" aria-hidden="true"><use href="#i-calendar-clock"/></svg><span>Intervención programada</span></span>
+</header>
+<span class="td-mod"><span class="mod-ico chico" style="--mc:#1D4E89"><svg class="i" aria-hidden="true"><use href="#i-m-telefono"/></svg></span><b>Extorsión telefónica</b></span>
+<p>Av. Ejemplo 564, Mz. 14 · Sector 133</p>
+<div class="exp-datos">
+<span class="prio baja"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg>Baja</span>
+<span class="espera num tarde">1086 días en este estado</span>
+</div>
+<div class="exp-int">
+<svg class="i s16" aria-hidden="true"><use href="#i-calendar-clock"/></svg><span>Intervención · lun 18/12/2023 · 08:40 · Pendiente de resultado</span></div>
+<p class="exp-mov">Pasó a Intervención programada · hace 1086 días</p>
+<footer>
+<button type="button" class="btn btn-s btn-ch" data-ver="1364">Abrir caso</button>
+<button type="button" class="btn btn-p btn-ch" data-accion="derivacion" data-id="1364">Solicitar derivación</button>
+</footer>
+</article>
+<article class="exp-card" style="--mc:#8A5300">
+<header>
+<button type="button" class="nro" data-ver="5113" aria-label="Ver expediente 5113-2024"><span class="exp"><small>Exp.</small><span>5113-2024</span></span></button>
+<span class="est" style="--c:#005643"><svg class="i" aria-hidden="true"><use href="#i-user-round-search"/></svg><span>En investigación</span></span>
+</header>
+<span class="td-mod"><span class="mod-ico chico" style="--mc:#8A5300"><svg class="i" aria-hidden="true"><use href="#i-m-cupos"/></svg></span><b>Cobro de cupos a negocios</b></span>
+<p>Av. Ejemplo 713, Mz. 13 · Sector 070</p>
+<div class="exp-datos">
+<span class="prio baja"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg>Baja</span>
+<span class="espera num tarde">956 días en este estado</span>
+</div>
+<div class="exp-int">
+<svg class="i s16" aria-hidden="true"><use href="#i-calendar-clock"/></svg><span>Sin intervenciones registradas</span></div>
+<p class="exp-mov">Pasó a En investigación · hace 956 días</p>
+<footer>
+<button type="button" class="btn btn-s btn-ch" data-ver="5113">Abrir caso</button>
+<button type="button" class="btn btn-p btn-ch" data-accion="avance" data-id="5113">Registrar avance</button>
+</footer>
+</article>
+<article class="exp-card" style="--mc:#8A5300">
+<header>
+<button type="button" class="nro" data-ver="8862" aria-label="Ver expediente 8862-2024"><span class="exp"><small>Exp.</small><span>8862-2024</span></span></button>
+<span class="est" style="--c:#005643"><svg class="i" aria-hidden="true"><use href="#i-user-round-search"/></svg><span>En investigación</span></span>
+</header>
+<span class="td-mod"><span class="mod-ico chico" style="--mc:#8A5300"><svg class="i" aria-hidden="true"><use href="#i-m-cupos"/></svg></span><b>Cobro de cupos a negocios</b></span>
+<p>Av. Ejemplo 862, Mz. 12 · Sector 007</p>
+<div class="exp-datos">
+<span class="prio alta"><svg class="i" aria-hidden="true"><use href="#i-octagon-alert"/></svg>Alta</span>
+<span class="espera num tarde">827 días en este estado</span>
+</div>
+<div class="exp-int">
+<svg class="i s16" aria-hidden="true"><use href="#i-calendar-clock"/></svg><span>Sin intervenciones registradas</span></div>
+<p class="exp-mov">Pasó a En investigación · hace 827 días</p>
+<footer>
+<button type="button" class="btn btn-s btn-ch" data-ver="8862">Abrir caso</button>
+<button type="button" class="btn btn-p btn-ch" data-accion="avance" data-id="8862">Registrar avance</button>
+</footer>
+</article>
+<article class="exp-card" style="--mc:#1D4E89">
+<header>
+<button type="button" class="nro" data-ver="27605" aria-label="Ver expediente 27605-2026"><span class="exp"><small>Exp.</small><span>27605-2026</span></span></button>
+<span class="est" style="--c:#4338CA"><svg class="i" aria-hidden="true"><use href="#i-gavel"/></svg><span>Derivada a fiscalía</span></span>
+</header>
+<span class="td-mod"><span class="mod-ico chico" style="--mc:#1D4E89"><svg class="i" aria-hidden="true"><use href="#i-m-telefono"/></svg></span><b>Extorsión telefónica</b></span>
+<p>Av. Ejemplo 705, Mz. 5 · Sector 066</p>
+<div class="exp-datos">
+<span class="prio media"><svg class="i" aria-hidden="true"><use href="#i-triangle-alert"/></svg>Media</span>
+<span class="espera num tarde">179 días en este estado</span>
+</div>
+<div class="exp-int">
+<svg class="i s16" aria-hidden="true"><use href="#i-calendar-clock"/></svg><span>Intervención · jue 11/06/2026 · 17:00 · Realizada sin hallazgos</span></div>
+<p class="exp-mov">Pasó a Derivada a fiscalía · hace 179 días</p>
+<footer>
+<button type="button" class="btn btn-s btn-ch" data-ver="27605">Abrir caso</button>
+</footer>
+</article>
+<article class="exp-card" style="--mc:#1D4E89">
+<header>
+<button type="button" class="nro" data-ver="31354" aria-label="Ver expediente 31354-2026"><span class="exp"><small>Exp.</small><span>31354-2026</span></span></button>
+<span class="est" style="--c:#1D4E89"><svg class="i" aria-hidden="true"><use href="#i-calendar-clock"/></svg><span>Intervención programada</span></span>
+</header>
+<span class="td-mod"><span class="mod-ico chico" style="--mc:#1D4E89"><svg class="i" aria-hidden="true"><use href="#i-m-telefono"/></svg></span><b>Extorsión telefónica</b></span>
+<p>Av. Ejemplo 854, Mz. 4 · Sector 003</p>
+<div class="exp-datos">
+<span class="prio baja"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg>Baja</span>
+<span class="espera num tarde">50 días en este estado</span>
+</div>
+<div class="exp-int">
+<svg class="i s16" aria-hidden="true"><use href="#i-calendar-clock"/></svg><span>Intervención · lun 19/10/2026 · 04:43 · Pendiente de resultado</span></div>
+<p class="exp-mov">Pasó a Intervención programada · hace 50 días</p>
+<footer>
+<button type="button" class="btn btn-s btn-ch" data-ver="31354">Abrir caso</button>
+<button type="button" class="btn btn-p btn-ch" data-accion="derivacion" data-id="31354">Solicitar derivación</button>
+</footer>
+</article>
+</div>
+</section>
+<div class="pila">
+<section class="caja mapa-det">
+<div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-map-pinned"/></svg>Mis casos en el mapa</h2></div><small>Casos activos</small></div>
+<div class="mini" id="mapa-casos" role="region" aria-label="Mapa con sus casos activos y los sectores de su comisaría" data-casos="[]" data-sectores="[{&quot;id&quot;:1,&quot;nombre&quot;:&quot;Sector 001&quot;,&quot;geojson&quot;:&quot;{ \&quot;type\&quot;: \&quot;Polygon\&quot;, \&quot;coordinates\&quot;: [ [ [-77.062741, -12.049879], [-77.060611, -12.035576], [-77.062429, -12.035193], [-77.068191, -12.034772], [-77.07023, -12.034328], [-77.071769, -12.034338], [-77.082963, -12.036339], [-77.082595, -12.039195], [-77.083183, -12.039244], [-77.082687, -12.044998], [-77.081795, -12.044927], [-77.081603, -12.04692], [-77.076724, -12.04651], [-77.076949, -12.04747], [-77.077658, -12.048775], [-77.078187, -12.050058], [-77.079329, -12.050258], [-77.062741, -12.049879] ] ] }&quot;},{&quot;id&quot;:110,&quot;nombre&quot;:&quot;Sector 110&quot;,&quot;geojson&quot;:&quot;{ \&quot;type\&quot;: \&quot;Polygon\&quot;, \&quot;coordinates\&quot;: [ [ [-77.042153, -12.053765], [-77.037129, -12.050048], [-77.040285, -12.039003], [-77.042284, -12.038839], [-77.044911, -12.038937], [-77.04558, -12.03881], [-77.04626, -12.03821], [-77.046917, -12.036803], [-77.048172, -12.035674], [-77.049874, -12.035793], [-77.050964, -12.03601], [-77.052995, -12.03691], [-77.055438, -12.036377], [-77.056918, -12.0365], [-77.058827, -12.035952], [-77.060611, -12.035576], [-77.062741, -12.049879], [-77.05788, -12.056851], [-77.057598, -12.055806], [-77.05537, -12.052548], [-77.053701, -12.049103], [-77.046114, -12.050557], [-77.042404, -12.050873], [-77.042153, -12.053765] ] ] }&quot;},{&quot;id&quot;:219,&quot;nombre&quot;:&quot;Sector 219&quot;,&quot;geojson&quot;:&quot;{ \&quot;type\&quot;: \&quot;Polygon\&quot;, \&quot;coordinates\&quot;: [ [ [-77.062741, -12.049879], [-77.079329, -12.050258], [-77.087637, -12.05171], [-77.088455, -12.058831], [-77.08793, -12.059484], [-77.088259, -12.060094], [-77.088171, -12.060812], [-77.087481, -12.061352], [-77.08714, -12.061427], [-77.087173, -12.061435], [-77.087073, -12.061462], [-77.082666, -12.060935], [-77.079144, -12.060223], [-77.077907, -12.066235], [-77.077813, -12.068505], [-77.074955, -12.067922], [-77.061215, -12.067509], [-77.059207, -12.06176], [-77.05788, -12.056851], [-77.062741, -12.049879] ] ] }&quot;},{&quot;id&quot;:328,&quot;nombre&quot;:&quot;Sector 328&quot;,&quot;geojson&quot;:&quot;{ \&quot;type\&quot;: \&quot;Polygon\&quot;, \&quot;coordinates\&quot;: [ [ [-77.037129, -12.050048], [-77.042153, -12.053765], [-77.041586, -12.06028], [-77.045664, -12.065169], [-77.039808, -12.064435], [-77.039203, -12.06459], [-77.03755, -12.064372], [-77.038125, -12.067558], [-77.036285, -12.079766], [-77.028909, -12.078819], [-77.028068, -12.078711], [-77.029962, -12.07437], [-77.03082, -12.072128], [-77.034944, -12.061365], [-77.035626, -12.060509], [-77.035428, -12.060152], [-77.035436, -12.059704], [-77.03519, -12.059775], [-77.03438, -12.059671], [-77.037129, -12.050048] ] ] }&quot;}]"></div>
+<div class="det-ley">
+<small>Mostrando 0 de 5 casos; los otros 5 pertenecen a otras jurisdicciones</small>
+</div>
+</section>
+<section class="caja">
+<div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-gavel"/></svg>Solicitudes enviadas al comisario</h2></div></div>
+<div class="vacio"><b>Sin solicitudes</b><p>Aquí verá sus pedidos de archivo y de derivación, con la respuesta del comisario.</p></div>
+</section>
+</div>
+</div>
+</div></main>
+<footer class="pie">
+<div class="pie-capa pie-lejos" aria-hidden="true"></div>
+<div class="pie-capa pie-cerca" aria-hidden="true"></div>
+<svg class="pie-auto" viewBox="0 0 92 44" fill="none" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true">
+<ellipse cx="46" cy="42" rx="43" ry="2.4" fill="#0B2E24" opacity=".2"/>
+<g class="pa-caja">
+<circle class="pa-halo pa-roja" cx="41.5" cy="6" r="6.5" fill="#E0303A"/>
+<circle class="pa-halo pa-azul" cx="50.5" cy="6" r="6.5" fill="#2563EB"/>
+<path d="M4 34V26Q4 22.5 8 22L20 20.5L30 12Q32 10.5 35 10.5H56Q59 10.5 61 12.5L70 20.5L83 22.8Q88 24 88 28V34Q88 35.5 86 35.5H78.5A9.5 9.5 0 0 0 59.5 35.5H33.5A9.5 9.5 0 0 0 14.5 35.5H6Q4 35.5 4 34Z" fill="#fff" stroke="#005643" stroke-width="1.5"/>
+<path d="M23.5 20L32 13H44.5V20Z M47.5 13H56L64.5 20H47.5Z" fill="#BFDCEB" stroke="#005643" stroke-width="1.1"/>
+<rect x="31.5" y="21.5" width="29" height="13.5" rx="1.5" fill="#005643"/>
+<text x="46" y="30.6" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" letter-spacing=".25" fill="#fff">POLICÍA</text>
+<path d="M6 26.5H29.5 M62.5 26.5H86" stroke="#C5A059" stroke-width="2.2"/>
+<path d="M6 30H18 M74 30H86" stroke="#005643" stroke-width="2.2"/>
+<path d="M64 21.5h3.5v-2.4h-2.4" stroke="#005643" stroke-width="1.3"/>
+<path d="M33.5 23.5h4 M50 23.5h4" stroke="#C5A059" stroke-width="1"/>
+<rect x="84" y="23.8" width="4.2" height="3.4" rx="1" fill="#FFD25E" stroke="#8A6A1F" stroke-width=".6"/>
+<rect x="4" y="24" width="2.8" height="4.4" rx=".8" fill="#D91023"/>
+<path d="M2.5 33.5H7 M85 33.5H90" stroke="#1F2A28" stroke-width="2.2"/>
+<rect x="37" y="8.4" width="18" height="2.4" rx="1" fill="#1F2A28"/>
+<rect class="pa-roja" x="38.2" y="3.8" width="7.6" height="4.8" rx="1.6" fill="#E0303A"/>
+<rect class="pa-azul" x="46.2" y="3.8" width="7.6" height="4.8" rx="1.6" fill="#2563EB"/>
+</g>
+<g transform="translate(24,35.5)"><circle r="7" fill="#1F2A28"/><g class="pa-rueda"><circle r="4" fill="#E8ECEA"/><path d="M0 -3.6V3.6 M-3.6 0H3.6" stroke="#4B5F58" stroke-width="1.2"/></g><circle r="1.3" fill="#005643"/></g>
+<g transform="translate(69,35.5)"><circle r="7" fill="#1F2A28"/><g class="pa-rueda"><circle r="4" fill="#E8ECEA"/><path d="M0 -3.6V3.6 M-3.6 0H3.6" stroke="#4B5F58" stroke-width="1.2"/></g><circle r="1.3" fill="#005643"/></g>
+</svg>
+<p class="pie-credito">Límites y mapas © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
+</footer>
+</div>
+<script src="../vendor/leaflet/leaflet.js"></script>
+<script src="../js/capas.js"></script>
+<script src="../js/mapa-completo.js"></script>
+<script src="../js/detective-mapa.js"></script>
+</body>
+</html>

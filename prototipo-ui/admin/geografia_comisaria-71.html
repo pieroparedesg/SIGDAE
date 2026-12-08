@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>SIGDAE · Geografía</title>
+<link rel="icon" type="image/png" href="../img/emblema.png">
+<link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="../css/sigdae.css">
+<link rel="stylesheet" href="../estatico/estatico.css">
+<meta name="robots" content="noindex">
+<script>window.ESTATICO_RUTA="/admin/geografia?comisaria=71";</script>
+<script src="../estatico/rutas.js"></script>
+<script src="../estatico/datos-admin.js"></script>
+<script src="../estatico/estatico.js"></script>
+</head>
+<body data-api="/admin/api" data-editar="/admin/geografia/comisarias/" data-personal="/admin/personal" data-oficial="/admin/personal/">
+<a class="saltar" href="#main">Saltar al contenido</a>
+<script src="../estatico/iconos.js"></script>
+<div id="app">
+<header class="cab" data-sesion="0"><div class="cab-in">
+<a class="marca" href="../index.html" aria-label="SIGDAE, ir al inicio">
+<img class="escudo" src="../img/emblema.png" alt="" width="34" height="42">
+<span class="txt"><b>SIGDAE</b><small>Policía Nacional del Perú</small></span>
+</a>
+<p class="cab-ctx"><span>Administrador de datos</span><span class="sep" aria-hidden="true"> · </span><span>Unidad de TI</span></p>
+<nav class="nav" aria-label="Principal">
+<a href="../admin/inicio.html" title="Inicio">
+<svg class="i s20" aria-hidden="true"><use href="#i-house"/></svg><span class="t">Inicio</span></a>
+<a href="../admin/index.html" title="Catálogos"><svg class="i s20" aria-hidden="true"><use href="#i-database"/></svg><span class="t">Catálogos</span></a>
+<a href="../admin/personal.html" title="Personal"><svg class="i s20" aria-hidden="true"><use href="#i-users"/></svg><span class="t">Personal</span></a>
+<a href="../admin/geografia.html" title="Geografía" aria-current="page" class="on"><svg class="i s20" aria-hidden="true"><use href="#i-map-pinned"/></svg><span class="t">Geografía</span></a>
+</nav>
+<div class="der">
+<span class="reloj" id="reloj" role="timer" title="La sesión se cierra tras 15 minutos sin actividad">
+<svg class="i s16" aria-hidden="true"><use href="#i-clock"/></svg><span class="sr">Tiempo de sesión restante: </span><b id="reloj-t">15:00</b></span>
+<div class="anc">
+<button class="ib" type="button" id="b-notif" aria-haspopup="dialog" aria-expanded="false" aria-controls="m-notif"
+aria-label="Notificaciones">
+<svg class="i s20" aria-hidden="true"><use href="#i-bell"/></svg></button>
+<div class="menu pop pop-n" id="m-notif" role="dialog" aria-label="Notificaciones" tabindex="-1" hidden>
+<div class="menu-h"><span>Notificaciones</span></div>
+<div class="menu-l">
+<div class="vacio-m"><span class="ico"><svg class="i s20" aria-hidden="true"><use href="#i-bell"/></svg></span><p>No hay notificaciones nuevas</p></div>
+</div>
+</div>
+</div>
+<button class="yo" type="button" id="b-yo" aria-haspopup="dialog" aria-expanded="false" aria-controls="m-yo" aria-label="Menú de usuario: Téc. Jorge Ramos Vidal"><span class="av">JR</span><b>Téc. Jorge Ramos Vidal</b></button>
+<div class="menu pop pop-yo" id="m-yo" role="dialog" aria-label="Cuenta" tabindex="-1" hidden>
+<div class="yo-dato">
+<b>Téc. Jorge Ramos Vidal</b>
+<span class="solo-chico">Administrador de datos · Unidad de TI</span>
+<span>Usuario: admin01</span>
+</div>
+<form action="#" method="get" data-salir>
+<button class="yo-salir" type="submit"><svg class="i s16" aria-hidden="true"><use href="#i-log-out"/></svg>Cerrar sesión</button>
+</form>
+</div>
+</div>
+</div></header>
+<div id="avisos">
+<div id="franja-ses" aria-live="polite"></div>
+</div>
+<div id="toasts" aria-live="polite"></div>
+<script src="../js/shell.js" defer></script>
+<script src="../js/carga.js" defer></script>
+<main id="main" tabindex="-1"><div class="pag">
+<header class="enc">
+<span class="enc-ico" aria-hidden="true"><svg class="i"><use href="#i-map-pinned"/></svg></span>
+<div class="enc-t">
+<h1>Geografía</h1>
+<p>El contorno de un sector no se modifica desde aquí.</p>
+</div>
+<div class="enc-acc"><a class="btn btn-p enc-btn" href="../admin/geografia-comisarias-nueva.html"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Nueva comisaría</a></div>
+</header>
+<nav class="inds filtro ad-vistas" aria-label="Resumen y vista">
+<a class="ind t-oro" href="../admin/geografia_vista-comisarias.html?vista=comisarias">
+<span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use href="#i-shield-user"/></svg></span><span class="ind-t">Comisarías</span></span><b class="ind-v">109</b></a>
+<a class="ind t-azul" href="../admin/geografia_vista-sectores.html?vista=sectores">
+<span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use href="#i-map-pin"/></svg></span><span class="ind-t">Sectores</span></span><b class="ind-v">400</b></a>
+<div class="ind t-verde">
+<span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use href="#i-landmark"/></svg></span><span class="ind-t">Divisiones</span></span><b class="ind-v">11</b></div>
+<a class="ind t-gris" href="../admin/personal.html">
+<span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use href="#i-users"/></svg></span><span class="ind-t">Oficiales</span></span><b class="ind-v">13.000</b></a>
+</nav>
+<div class="selector" role="tablist" aria-label="Forma de ver">
+<a role="tab" id="geo-panel-a" href="../admin/geografia.html" aria-selected="true" aria-controls="geo-panel" tabindex="0"><svg class="i s20" aria-hidden="true"><use href="#i-map"/></svg><span>Mapa</span></a>
+<a role="tab" id="geo-panel-b" href="../admin/geografia_vista-comisarias.html?vista=comisarias" aria-selected="false" aria-controls="geo-panel" tabindex="-1"><svg class="i s20" aria-hidden="true"><use href="#i-list"/></svg><span>Lista</span></a>
+</div>
+<div id="geo-panel" class="selector-panel" role="tabpanel" aria-labelledby="geo-panel-a">
+<div class="caja filtros ad-mapa-filtros">
+<div class="buscar"><svg class="i s16" aria-hidden="true"><use href="#i-search"/></svg><label class="sr" for="q">Buscar comisaría</label><input class="ctrl" id="q" type="search" autocomplete="off" maxlength="100" placeholder="Buscar comisaría por nombre" aria-keyshortcuts="/" list="ad-nombres"><kbd aria-hidden="true">/</kbd></div>
+<datalist id="ad-nombres"><option value="Comisaría Piloto Centro"></option><option value="Comisaría Piloto Norte"></option><option value="Comisaría Piloto Este"></option><option value="Comisaría Piloto Sur"></option><option value="Comisaría 005"></option><option value="Comisaría 006"></option><option value="Comisaría 007"></option><option value="Comisaría 008"></option><option value="Comisaría 009"></option><option value="Comisaría 010"></option><option value="Comisaría 011"></option><option value="Comisaría 012"></option><option value="Comisaría 013"></option><option value="Comisaría 014"></option><option value="Comisaría 015"></option><option value="Comisaría 016"></option><option value="Comisaría 017"></option><option value="Comisaría 018"></option><option value="Comisaría 019"></option><option value="Comisaría 020"></option><option value="Comisaría 021"></option><option value="Comisaría 022"></option><option value="Comisaría 023"></option><option value="Comisaría 024"></option><option value="Comisaría 025"></option><option value="Comisaría 026"></option><option value="Comisaría 027"></option><option value="Comisaría 028"></option><option value="Comisaría 029"></option><option value="Comisaría 030"></option><option value="Comisaría 031"></option><option value="Comisaría 032"></option><option value="Comisaría 033"></option><option value="Comisaría 034"></option><option value="Comisaría 035"></option><option value="Comisaría 036"></option><option value="Comisaría 037"></option><option value="Comisaría 038"></option><option value="Comisaría 039"></option><option value="Comisaría 040"></option><option value="Comisaría 041"></option><option value="Comisaría 042"></option><option value="Comisaría 043"></option><option value="Comisaría 044"></option><option value="Comisaría 045"></option><option value="Comisaría 046"></option><option value="Comisaría 047"></option><option value="Comisaría 048"></option><option value="Comisaría 049"></option><option value="Comisaría 050"></option><option value="Comisaría 051"></option><option value="Comisaría 052"></option><option value="Comisaría 053"></option><option value="Comisaría 054"></option><option value="Comisaría 055"></option><option value="Comisaría 056"></option><option value="Comisaría 057"></option><option value="Comisaría 058"></option><option value="Comisaría 059"></option><option value="Comisaría 060"></option><option value="Comisaría 061"></option><option value="Comisaría 062"></option><option value="Comisaría 063"></option><option value="Comisaría 064"></option><option value="Comisaría 065"></option><option value="Comisaría 066"></option><option value="Comisaría 067"></option><option value="Comisaría 068"></option><option value="Comisaría 069"></option><option value="Comisaría 070"></option><option value="Comisaría 071"></option><option value="Comisaría 072"></option><option value="Comisaría 073"></option><option value="Comisaría 074"></option><option value="Comisaría 075"></option><option value="Comisaría 076"></option><option value="Comisaría 077"></option><option value="Comisaría 078"></option><option value="Comisaría 079"></option><option value="Comisaría 080"></option><option value="Comisaría 081"></option><option value="Comisaría 082"></option><option value="Comisaría 083"></option><option value="Comisaría 084"></option><option value="Comisaría 085"></option><option value="Comisaría 086"></option><option value="Comisaría 087"></option><option value="Comisaría 088"></option><option value="Comisaría 089"></option><option value="Comisaría 090"></option><option value="Comisaría 091"></option><option value="Comisaría 092"></option><option value="Comisaría 093"></option><option value="Comisaría 094"></option><option value="Comisaría 095"></option><option value="Comisaría 096"></option><option value="Comisaría 097"></option><option value="Comisaría 098"></option><option value="Comisaría 099"></option><option value="Comisaría 100"></option><option value="Comisaría 101"></option><option value="Comisaría 102"></option><option value="Comisaría 103"></option><option value="Comisaría 104"></option><option value="Comisaría 105"></option><option value="Comisaría 106"></option><option value="Comisaría 107"></option><option value="Comisaría 108"></option><option value="Comisaría 109"></option></datalist>
+<label class="sr" for="division">División</label><select class="ctrl" id="division"><option value="">Todas las divisiones</option>
+<option value="1">División Policial 01</option>
+<option value="2">División Policial 02</option>
+<option value="3">División Policial 03</option>
+<option value="4">División Policial 04</option>
+<option value="5">División Policial 05</option>
+<option value="6">División Policial 06</option>
+<option value="7">División Policial 07</option>
+<option value="8">División Policial 08</option>
+<option value="9">División Policial 09</option>
+<option value="10">División Policial 10</option>
+<option value="11">División Policial 11</option></select>
+<span class="cnt" id="ad-cnt" aria-live="polite">Cargando…</span>
+</div>
+<div class="ad-mapa-caja" id="ad-mapa-caja">
+<div class="ad-lienzo"><div id="ad-mapa" role="application" aria-label="Mapa de comisarías. Use Tab para recorrer las marcas y Entrar para abrirlas."></div></div>
+<aside class="ad-ficha" id="ad-ficha" aria-live="polite" tabindex="-1" aria-label="Ficha de la comisaría">
+<div class="ad-ficha-vacia"><svg class="i" aria-hidden="true"><use href="#i-map-pin"/></svg><b>Elija una comisaría</b><p>Pulse un punto del mapa, o escriba su nombre arriba y pulse Entrar. Los números agrupan varias comisarías: púlselos para acercar.</p></div>
+</aside>
+</div>
+<div class="caja ad-ley" role="group" aria-label="Leyenda: divisiones">
+<button type="button" data-division="1" data-color="#1F6FB2" data-numero="01" aria-pressed="false">
+<span class="ad-div" style="--c:#1F6FB2">01</span><span>División Policial 01</span></button><button type="button" data-division="2" data-color="#C2410C" data-numero="02" aria-pressed="false">
+<span class="ad-div" style="--c:#C2410C">02</span><span>División Policial 02</span></button><button type="button" data-division="3" data-color="#13805F" data-numero="03" aria-pressed="false">
+<span class="ad-div" style="--c:#13805F">03</span><span>División Policial 03</span></button><button type="button" data-division="4" data-color="#7B3FA0" data-numero="04" aria-pressed="false">
+<span class="ad-div" style="--c:#7B3FA0">04</span><span>División Policial 04</span></button><button type="button" data-division="5" data-color="#8A5C00" data-numero="05" aria-pressed="false">
+<span class="ad-div" style="--c:#8A5C00">05</span><span>División Policial 05</span></button><button type="button" data-division="6" data-color="#B4235A" data-numero="06" aria-pressed="false">
+<span class="ad-div" style="--c:#B4235A">06</span><span>División Policial 06</span></button><button type="button" data-division="7" data-color="#0E7490" data-numero="07" aria-pressed="false">
+<span class="ad-div" style="--c:#0E7490">07</span><span>División Policial 07</span></button><button type="button" data-division="8" data-color="#4D6B12" data-numero="08" aria-pressed="false">
+<span class="ad-div" style="--c:#4D6B12">08</span><span>División Policial 08</span></button><button type="button" data-division="9" data-color="#4C51BF" data-numero="09" aria-pressed="false">
+<span class="ad-div" style="--c:#4C51BF">09</span><span>División Policial 09</span></button><button type="button" data-division="10" data-color="#8B4A2B" data-numero="10" aria-pressed="false">
+<span class="ad-div" style="--c:#8B4A2B">10</span><span>División Policial 10</span></button><button type="button" data-division="11" data-color="#475569" data-numero="11" aria-pressed="false">
+<span class="ad-div" style="--c:#475569">11</span><span>División Policial 11</span></button>
+</div>
+</div>
+</div></main>
+<footer class="pie">
+<div class="pie-capa pie-lejos" aria-hidden="true"></div>
+<div class="pie-capa pie-cerca" aria-hidden="true"></div>
+<svg class="pie-auto" viewBox="0 0 92 44" fill="none" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true">
+<ellipse cx="46" cy="42" rx="43" ry="2.4" fill="#0B2E24" opacity=".2"/>
+<g class="pa-caja">
+<circle class="pa-halo pa-roja" cx="41.5" cy="6" r="6.5" fill="#E0303A"/>
+<circle class="pa-halo pa-azul" cx="50.5" cy="6" r="6.5" fill="#2563EB"/>
+<path d="M4 34V26Q4 22.5 8 22L20 20.5L30 12Q32 10.5 35 10.5H56Q59 10.5 61 12.5L70 20.5L83 22.8Q88 24 88 28V34Q88 35.5 86 35.5H78.5A9.5 9.5 0 0 0 59.5 35.5H33.5A9.5 9.5 0 0 0 14.5 35.5H6Q4 35.5 4 34Z" fill="#fff" stroke="#005643" stroke-width="1.5"/>
+<path d="M23.5 20L32 13H44.5V20Z M47.5 13H56L64.5 20H47.5Z" fill="#BFDCEB" stroke="#005643" stroke-width="1.1"/>
+<rect x="31.5" y="21.5" width="29" height="13.5" rx="1.5" fill="#005643"/>
+<text x="46" y="30.6" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" letter-spacing=".25" fill="#fff">POLICÍA</text>
+<path d="M6 26.5H29.5 M62.5 26.5H86" stroke="#C5A059" stroke-width="2.2"/>
+<path d="M6 30H18 M74 30H86" stroke="#005643" stroke-width="2.2"/>
+<path d="M64 21.5h3.5v-2.4h-2.4" stroke="#005643" stroke-width="1.3"/>
+<path d="M33.5 23.5h4 M50 23.5h4" stroke="#C5A059" stroke-width="1"/>
+<rect x="84" y="23.8" width="4.2" height="3.4" rx="1" fill="#FFD25E" stroke="#8A6A1F" stroke-width=".6"/>
+<rect x="4" y="24" width="2.8" height="4.4" rx=".8" fill="#D91023"/>
+<path d="M2.5 33.5H7 M85 33.5H90" stroke="#1F2A28" stroke-width="2.2"/>
+<rect x="37" y="8.4" width="18" height="2.4" rx="1" fill="#1F2A28"/>
+<rect class="pa-roja" x="38.2" y="3.8" width="7.6" height="4.8" rx="1.6" fill="#E0303A"/>
+<rect class="pa-azul" x="46.2" y="3.8" width="7.6" height="4.8" rx="1.6" fill="#2563EB"/>
+</g>
+<g transform="translate(24,35.5)"><circle r="7" fill="#1F2A28"/><g class="pa-rueda"><circle r="4" fill="#E8ECEA"/><path d="M0 -3.6V3.6 M-3.6 0H3.6" stroke="#4B5F58" stroke-width="1.2"/></g><circle r="1.3" fill="#005643"/></g>
+<g transform="translate(69,35.5)"><circle r="7" fill="#1F2A28"/><g class="pa-rueda"><circle r="4" fill="#E8ECEA"/><path d="M0 -3.6V3.6 M-3.6 0H3.6" stroke="#4B5F58" stroke-width="1.2"/></g><circle r="1.3" fill="#005643"/></g>
+</svg>
+<p class="pie-credito">Límites y mapas © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
+</footer>
+</div>
+<script src="../js/admin.js"></script>
+<script src="../vendor/leaflet/leaflet.js"></script>
+<script src="../js/mapa-completo.js"></script>
+<script src="../js/admin-mapa.js"></script>
+</body>
+</html>

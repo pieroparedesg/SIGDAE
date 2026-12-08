@@ -1,0 +1,1127 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>SIGDAE · Personal</title>
+<link rel="icon" type="image/png" href="../img/emblema.png">
+<link rel="stylesheet" href="../css/sigdae.css">
+<link rel="stylesheet" href="../estatico/estatico.css">
+<meta name="robots" content="noindex">
+<script>window.ESTATICO_RUTA="/admin/personal?comisaria=55";</script>
+<script src="../estatico/rutas.js"></script>
+<script src="../estatico/datos-admin.js"></script>
+<script src="../estatico/estatico.js"></script>
+</head>
+<body>
+<a class="saltar" href="#main">Saltar al contenido</a>
+<script src="../estatico/iconos.js"></script>
+<div id="app">
+<header class="cab" data-sesion="0"><div class="cab-in">
+<a class="marca" href="../index.html" aria-label="SIGDAE, ir al inicio">
+<img class="escudo" src="../img/emblema.png" alt="" width="34" height="42">
+<span class="txt"><b>SIGDAE</b><small>Policía Nacional del Perú</small></span>
+</a>
+<p class="cab-ctx"><span>Administrador de datos</span><span class="sep" aria-hidden="true"> · </span><span>Unidad de TI</span></p>
+<nav class="nav" aria-label="Principal">
+<a href="../admin/inicio.html" title="Inicio">
+<svg class="i s20" aria-hidden="true"><use href="#i-house"/></svg><span class="t">Inicio</span></a>
+<a href="../admin/index.html" title="Catálogos"><svg class="i s20" aria-hidden="true"><use href="#i-database"/></svg><span class="t">Catálogos</span></a>
+<a href="../admin/personal.html" title="Personal" aria-current="page" class="on"><svg class="i s20" aria-hidden="true"><use href="#i-users"/></svg><span class="t">Personal</span></a>
+<a href="../admin/geografia.html" title="Geografía"><svg class="i s20" aria-hidden="true"><use href="#i-map-pinned"/></svg><span class="t">Geografía</span></a>
+</nav>
+<div class="der">
+<span class="reloj" id="reloj" role="timer" title="La sesión se cierra tras 15 minutos sin actividad">
+<svg class="i s16" aria-hidden="true"><use href="#i-clock"/></svg><span class="sr">Tiempo de sesión restante: </span><b id="reloj-t">15:00</b></span>
+<div class="anc">
+<button class="ib" type="button" id="b-notif" aria-haspopup="dialog" aria-expanded="false" aria-controls="m-notif"
+aria-label="Notificaciones">
+<svg class="i s20" aria-hidden="true"><use href="#i-bell"/></svg></button>
+<div class="menu pop pop-n" id="m-notif" role="dialog" aria-label="Notificaciones" tabindex="-1" hidden>
+<div class="menu-h"><span>Notificaciones</span></div>
+<div class="menu-l">
+<div class="vacio-m"><span class="ico"><svg class="i s20" aria-hidden="true"><use href="#i-bell"/></svg></span><p>No hay notificaciones nuevas</p></div>
+</div>
+</div>
+</div>
+<button class="yo" type="button" id="b-yo" aria-haspopup="dialog" aria-expanded="false" aria-controls="m-yo" aria-label="Menú de usuario: Téc. Jorge Ramos Vidal"><span class="av">JR</span><b>Téc. Jorge Ramos Vidal</b></button>
+<div class="menu pop pop-yo" id="m-yo" role="dialog" aria-label="Cuenta" tabindex="-1" hidden>
+<div class="yo-dato">
+<b>Téc. Jorge Ramos Vidal</b>
+<span class="solo-chico">Administrador de datos · Unidad de TI</span>
+<span>Usuario: admin01</span>
+</div>
+<form action="#" method="get" data-salir>
+<button class="yo-salir" type="submit"><svg class="i s16" aria-hidden="true"><use href="#i-log-out"/></svg>Cerrar sesión</button>
+</form>
+</div>
+</div>
+</div></header>
+<div id="avisos">
+<div id="franja-ses" aria-live="polite"></div>
+</div>
+<div id="toasts" aria-live="polite"></div>
+<script src="../js/shell.js" defer></script>
+<script src="../js/carga.js" defer></script>
+<main id="main" tabindex="-1"><div class="pag">
+<header class="enc">
+<span class="enc-ico" aria-hidden="true"><svg class="i"><use href="#i-users"/></svg></span>
+<div class="enc-t">
+<h1>Personal</h1>
+</div>
+<div class="enc-acc"><a class="btn btn-p enc-btn" href="../admin/personal-nuevo.html"><svg class="i" aria-hidden="true"><use href="#i-user-plus"/></svg>Nuevo oficial</a></div>
+</header>
+<section class="caja ad-busca" aria-label="Buscar oficiales">
+<form class="filtros" id="f-busca" role="search" action="#" method="get" data-get="/admin/personal">
+<input type="hidden" name="comisaria" value="55"><input type="hidden" name="ver" value="">
+<div class="buscar"><svg class="i s16" aria-hidden="true"><use href="#i-search"/></svg><label class="sr" for="q">Buscar un oficial por CIP exacto o nombre</label><input class="ctrl" id="q" name="q" type="search" autocomplete="off" maxlength="100" placeholder="Buscar oficial por CIP exacto o nombre" aria-keyshortcuts="/" value=""><kbd aria-hidden="true">/</kbd></div>
+<label class="sr" for="rango">Rango</label><select class="ctrl" id="rango" name="rango"><option value="">Todos los rangos</option>
+<option value="1">Suboficial</option>
+<option value="2">Teniente</option>
+<option value="3">Capitán</option>
+<option value="4">Comandante</option>
+<option value="5">S1 PNP</option>
+<option value="6">S2 PNP</option>
+<option value="7">Sargento</option>
+<option value="base">Suboficiales y demás rangos</option></select>
+<label class="sr" for="especialidad">Especialidad</label><select class="ctrl" id="especialidad" name="especialidad"><option value="">Todas las especialidades</option>
+<option value="1">Investigación</option>
+<option value="2">Patrullaje</option>
+<option value="3">Inteligencia</option>
+<option value="4">Tránsito</option>
+<option value="5">Policía comunitaria</option>
+<option value="6">Criminalística</option>
+<option value="7">Administración</option>
+<option value="8">Antiextorsión</option>
+<option value="109">Mesa de denuncias</option>
+<option value="110">Comisario</option></select>
+<label class="sr" for="estado">Estado</label><select class="ctrl" id="estado" name="estado"><option value="">Cualquier estado</option>
+<option value="ACTIVE">Activo</option>
+<option value="INACTIVE">Inactivo</option></select>
+<noscript><button class="btn btn-p" type="submit">Buscar</button></noscript>
+<a class="btn btn-s btn-ch" id="limpiar" href="../admin/personal_comisaria-55.html?comisaria=55" hidden="hidden"><svg class="i s16" aria-hidden="true"><use href="#i-x"/></svg>Limpiar</a>
+</form>
+<div id="resultados" aria-live="polite" data-url="/admin/personal/buscar"></div>
+</section>
+<div class="ad-maestro">
+<section class="caja ad-lista-com" data-maestro="12" aria-label="Comisarías">
+<div class="filtros"><div class="buscar"><svg class="i s16" aria-hidden="true"><use href="#i-search"/></svg><label class="sr" for="qc">Buscar comisaría</label><input class="ctrl" id="qc" type="search" autocomplete="off" maxlength="100" placeholder="Buscar comisaría"></div></div>
+<ul>
+<li data-t="Comisaría Piloto Centro División Policial 01">
+<a href="../admin/personal_comisaria-1.html?comisaria=1">
+<span class="ad-com-n"><b>Comisaría Piloto Centro</b><small>División Policial 01</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría Piloto Norte División Policial 02">
+<a href="../admin/personal_comisaria-2.html?comisaria=2">
+<span class="ad-com-n"><b>Comisaría Piloto Norte</b><small>División Policial 02</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría Piloto Este División Policial 03">
+<a href="../admin/personal_comisaria-3.html?comisaria=3">
+<span class="ad-com-n"><b>Comisaría Piloto Este</b><small>División Policial 03</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría Piloto Sur División Policial 04">
+<a href="../admin/personal_comisaria-4.html?comisaria=4">
+<span class="ad-com-n"><b>Comisaría Piloto Sur</b><small>División Policial 04</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 005 División Policial 05">
+<a href="../admin/personal_comisaria-5.html?comisaria=5">
+<span class="ad-com-n"><b>Comisaría 005</b><small>División Policial 05</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 006 División Policial 06">
+<a href="../admin/personal_comisaria-6.html?comisaria=6">
+<span class="ad-com-n"><b>Comisaría 006</b><small>División Policial 06</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 007 División Policial 07">
+<a href="../admin/personal_comisaria-7.html?comisaria=7">
+<span class="ad-com-n"><b>Comisaría 007</b><small>División Policial 07</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 008 División Policial 08">
+<a href="../admin/personal_comisaria-8.html?comisaria=8">
+<span class="ad-com-n"><b>Comisaría 008</b><small>División Policial 08</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 009 División Policial 09">
+<a href="../admin/personal_comisaria-9.html?comisaria=9">
+<span class="ad-com-n"><b>Comisaría 009</b><small>División Policial 09</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 010 División Policial 10">
+<a href="../admin/personal_comisaria-10.html?comisaria=10">
+<span class="ad-com-n"><b>Comisaría 010</b><small>División Policial 10</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 011 División Policial 11">
+<a href="../admin/personal_comisaria-11.html?comisaria=11">
+<span class="ad-com-n"><b>Comisaría 011</b><small>División Policial 11</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 012 División Policial 01">
+<a href="../admin/personal_comisaria-12.html?comisaria=12">
+<span class="ad-com-n"><b>Comisaría 012</b><small>División Policial 01</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 013 División Policial 02">
+<a href="../admin/personal_comisaria-13.html?comisaria=13">
+<span class="ad-com-n"><b>Comisaría 013</b><small>División Policial 02</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 014 División Policial 03">
+<a href="../admin/personal_comisaria-14.html?comisaria=14">
+<span class="ad-com-n"><b>Comisaría 014</b><small>División Policial 03</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 015 División Policial 04">
+<a href="../admin/personal_comisaria-15.html?comisaria=15">
+<span class="ad-com-n"><b>Comisaría 015</b><small>División Policial 04</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 016 División Policial 05">
+<a href="../admin/personal_comisaria-16.html?comisaria=16">
+<span class="ad-com-n"><b>Comisaría 016</b><small>División Policial 05</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 017 División Policial 06">
+<a href="../admin/personal_comisaria-17.html?comisaria=17">
+<span class="ad-com-n"><b>Comisaría 017</b><small>División Policial 06</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 018 División Policial 07">
+<a href="../admin/personal_comisaria-18.html?comisaria=18">
+<span class="ad-com-n"><b>Comisaría 018</b><small>División Policial 07</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 019 División Policial 08">
+<a href="../admin/personal_comisaria-19.html?comisaria=19">
+<span class="ad-com-n"><b>Comisaría 019</b><small>División Policial 08</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 020 División Policial 09">
+<a href="../admin/personal_comisaria-20.html?comisaria=20">
+<span class="ad-com-n"><b>Comisaría 020</b><small>División Policial 09</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 021 División Policial 10">
+<a href="../admin/personal_comisaria-21.html?comisaria=21">
+<span class="ad-com-n"><b>Comisaría 021</b><small>División Policial 10</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 022 División Policial 11">
+<a href="../admin/personal_comisaria-22.html?comisaria=22">
+<span class="ad-com-n"><b>Comisaría 022</b><small>División Policial 11</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 023 División Policial 01">
+<a href="../admin/personal_comisaria-23.html?comisaria=23">
+<span class="ad-com-n"><b>Comisaría 023</b><small>División Policial 01</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 024 División Policial 02">
+<a href="../admin/personal_comisaria-24.html?comisaria=24">
+<span class="ad-com-n"><b>Comisaría 024</b><small>División Policial 02</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 025 División Policial 03">
+<a href="../admin/personal_comisaria-25.html?comisaria=25">
+<span class="ad-com-n"><b>Comisaría 025</b><small>División Policial 03</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 026 División Policial 04">
+<a href="../admin/personal_comisaria-26.html?comisaria=26">
+<span class="ad-com-n"><b>Comisaría 026</b><small>División Policial 04</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 027 División Policial 05">
+<a href="../admin/personal_comisaria-27.html?comisaria=27">
+<span class="ad-com-n"><b>Comisaría 027</b><small>División Policial 05</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 028 División Policial 06">
+<a href="../admin/personal_comisaria-28.html?comisaria=28">
+<span class="ad-com-n"><b>Comisaría 028</b><small>División Policial 06</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 029 División Policial 07">
+<a href="../admin/personal_comisaria-29.html?comisaria=29">
+<span class="ad-com-n"><b>Comisaría 029</b><small>División Policial 07</small></span>
+<span class="ad-com-d"><span class="ad-com-t">120 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 030 División Policial 08">
+<a href="../admin/personal_comisaria-30.html?comisaria=30">
+<span class="ad-com-n"><b>Comisaría 030</b><small>División Policial 08</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 031 División Policial 09">
+<a href="../admin/personal_comisaria-31.html?comisaria=31">
+<span class="ad-com-n"><b>Comisaría 031</b><small>División Policial 09</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 032 División Policial 10">
+<a href="../admin/personal_comisaria-32.html?comisaria=32">
+<span class="ad-com-n"><b>Comisaría 032</b><small>División Policial 10</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 033 División Policial 11">
+<a href="../admin/personal_comisaria-33.html?comisaria=33">
+<span class="ad-com-n"><b>Comisaría 033</b><small>División Policial 11</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 034 División Policial 01">
+<a href="../admin/personal_comisaria-34.html?comisaria=34">
+<span class="ad-com-n"><b>Comisaría 034</b><small>División Policial 01</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 035 División Policial 02">
+<a href="../admin/personal_comisaria-35.html?comisaria=35">
+<span class="ad-com-n"><b>Comisaría 035</b><small>División Policial 02</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 036 División Policial 03">
+<a href="../admin/personal_comisaria-36.html?comisaria=36">
+<span class="ad-com-n"><b>Comisaría 036</b><small>División Policial 03</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 037 División Policial 04">
+<a href="../admin/personal_comisaria-37.html?comisaria=37">
+<span class="ad-com-n"><b>Comisaría 037</b><small>División Policial 04</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 038 División Policial 05">
+<a href="../admin/personal_comisaria-38.html?comisaria=38">
+<span class="ad-com-n"><b>Comisaría 038</b><small>División Policial 05</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 039 División Policial 06">
+<a href="../admin/personal_comisaria-39.html?comisaria=39">
+<span class="ad-com-n"><b>Comisaría 039</b><small>División Policial 06</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 040 División Policial 07">
+<a href="../admin/personal_comisaria-40.html?comisaria=40">
+<span class="ad-com-n"><b>Comisaría 040</b><small>División Policial 07</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 041 División Policial 08">
+<a href="../admin/personal_comisaria-41.html?comisaria=41">
+<span class="ad-com-n"><b>Comisaría 041</b><small>División Policial 08</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 042 División Policial 09">
+<a href="../admin/personal_comisaria-42.html?comisaria=42">
+<span class="ad-com-n"><b>Comisaría 042</b><small>División Policial 09</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 043 División Policial 10">
+<a href="../admin/personal_comisaria-43.html?comisaria=43">
+<span class="ad-com-n"><b>Comisaría 043</b><small>División Policial 10</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 044 División Policial 11">
+<a href="../admin/personal_comisaria-44.html?comisaria=44">
+<span class="ad-com-n"><b>Comisaría 044</b><small>División Policial 11</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 045 División Policial 01">
+<a href="../admin/personal_comisaria-45.html?comisaria=45">
+<span class="ad-com-n"><b>Comisaría 045</b><small>División Policial 01</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 046 División Policial 02">
+<a href="../admin/personal_comisaria-46.html?comisaria=46">
+<span class="ad-com-n"><b>Comisaría 046</b><small>División Policial 02</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 047 División Policial 03">
+<a href="../admin/personal_comisaria-47.html?comisaria=47">
+<span class="ad-com-n"><b>Comisaría 047</b><small>División Policial 03</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 048 División Policial 04">
+<a href="../admin/personal_comisaria-48.html?comisaria=48">
+<span class="ad-com-n"><b>Comisaría 048</b><small>División Policial 04</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 049 División Policial 05">
+<a href="../admin/personal_comisaria-49.html?comisaria=49">
+<span class="ad-com-n"><b>Comisaría 049</b><small>División Policial 05</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 050 División Policial 06">
+<a href="../admin/personal_comisaria-50.html?comisaria=50">
+<span class="ad-com-n"><b>Comisaría 050</b><small>División Policial 06</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 051 División Policial 07">
+<a href="../admin/personal_comisaria-51.html?comisaria=51">
+<span class="ad-com-n"><b>Comisaría 051</b><small>División Policial 07</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 052 División Policial 08">
+<a href="../admin/personal_comisaria-52.html?comisaria=52">
+<span class="ad-com-n"><b>Comisaría 052</b><small>División Policial 08</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 053 División Policial 09">
+<a href="../admin/personal_comisaria-53.html?comisaria=53">
+<span class="ad-com-n"><b>Comisaría 053</b><small>División Policial 09</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 054 División Policial 10">
+<a href="../admin/personal_comisaria-54.html?comisaria=54">
+<span class="ad-com-n"><b>Comisaría 054</b><small>División Policial 10</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 055 División Policial 11">
+<a href="../admin/personal_comisaria-55.html?comisaria=55" aria-current="true">
+<span class="ad-com-n"><b>Comisaría 055</b><small>División Policial 11</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 056 División Policial 01">
+<a href="../admin/personal_comisaria-56.html?comisaria=56">
+<span class="ad-com-n"><b>Comisaría 056</b><small>División Policial 01</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 057 División Policial 02">
+<a href="../admin/personal_comisaria-57.html?comisaria=57">
+<span class="ad-com-n"><b>Comisaría 057</b><small>División Policial 02</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 058 División Policial 03">
+<a href="../admin/personal_comisaria-58.html?comisaria=58">
+<span class="ad-com-n"><b>Comisaría 058</b><small>División Policial 03</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 059 División Policial 04">
+<a href="../admin/personal_comisaria-59.html?comisaria=59">
+<span class="ad-com-n"><b>Comisaría 059</b><small>División Policial 04</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 060 División Policial 05">
+<a href="../admin/personal_comisaria-60.html?comisaria=60">
+<span class="ad-com-n"><b>Comisaría 060</b><small>División Policial 05</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 061 División Policial 06">
+<a href="../admin/personal_comisaria-61.html?comisaria=61">
+<span class="ad-com-n"><b>Comisaría 061</b><small>División Policial 06</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 062 División Policial 07">
+<a href="../admin/personal_comisaria-62.html?comisaria=62">
+<span class="ad-com-n"><b>Comisaría 062</b><small>División Policial 07</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 063 División Policial 08">
+<a href="../admin/personal_comisaria-63.html?comisaria=63">
+<span class="ad-com-n"><b>Comisaría 063</b><small>División Policial 08</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 064 División Policial 09">
+<a href="../admin/personal_comisaria-64.html?comisaria=64">
+<span class="ad-com-n"><b>Comisaría 064</b><small>División Policial 09</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 065 División Policial 10">
+<a href="../admin/personal_comisaria-65.html?comisaria=65">
+<span class="ad-com-n"><b>Comisaría 065</b><small>División Policial 10</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 066 División Policial 11">
+<a href="../admin/personal_comisaria-66.html?comisaria=66">
+<span class="ad-com-n"><b>Comisaría 066</b><small>División Policial 11</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 067 División Policial 01">
+<a href="../admin/personal_comisaria-67.html?comisaria=67">
+<span class="ad-com-n"><b>Comisaría 067</b><small>División Policial 01</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 068 División Policial 02">
+<a href="../admin/personal_comisaria-68.html?comisaria=68">
+<span class="ad-com-n"><b>Comisaría 068</b><small>División Policial 02</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 069 División Policial 03">
+<a href="../admin/personal_comisaria-69.html?comisaria=69">
+<span class="ad-com-n"><b>Comisaría 069</b><small>División Policial 03</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 070 División Policial 04">
+<a href="../admin/personal_comisaria-70.html?comisaria=70">
+<span class="ad-com-n"><b>Comisaría 070</b><small>División Policial 04</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 071 División Policial 05">
+<a href="../admin/personal_comisaria-71.html?comisaria=71">
+<span class="ad-com-n"><b>Comisaría 071</b><small>División Policial 05</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 072 División Policial 06">
+<a href="../admin/personal_comisaria-72.html?comisaria=72">
+<span class="ad-com-n"><b>Comisaría 072</b><small>División Policial 06</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 073 División Policial 07">
+<a href="../admin/personal_comisaria-73.html?comisaria=73">
+<span class="ad-com-n"><b>Comisaría 073</b><small>División Policial 07</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 074 División Policial 08">
+<a href="../admin/personal_comisaria-74.html?comisaria=74">
+<span class="ad-com-n"><b>Comisaría 074</b><small>División Policial 08</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 075 División Policial 09">
+<a href="../admin/personal_comisaria-75.html?comisaria=75">
+<span class="ad-com-n"><b>Comisaría 075</b><small>División Policial 09</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 076 División Policial 10">
+<a href="../admin/personal_comisaria-76.html?comisaria=76">
+<span class="ad-com-n"><b>Comisaría 076</b><small>División Policial 10</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 077 División Policial 11">
+<a href="../admin/personal_comisaria-77.html?comisaria=77">
+<span class="ad-com-n"><b>Comisaría 077</b><small>División Policial 11</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 078 División Policial 01">
+<a href="../admin/personal_comisaria-78.html?comisaria=78">
+<span class="ad-com-n"><b>Comisaría 078</b><small>División Policial 01</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 079 División Policial 02">
+<a href="../admin/personal_comisaria-79.html?comisaria=79">
+<span class="ad-com-n"><b>Comisaría 079</b><small>División Policial 02</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 080 División Policial 03">
+<a href="../admin/personal_comisaria-80.html?comisaria=80">
+<span class="ad-com-n"><b>Comisaría 080</b><small>División Policial 03</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 081 División Policial 04">
+<a href="../admin/personal_comisaria-81.html?comisaria=81">
+<span class="ad-com-n"><b>Comisaría 081</b><small>División Policial 04</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 082 División Policial 05">
+<a href="../admin/personal_comisaria-82.html?comisaria=82">
+<span class="ad-com-n"><b>Comisaría 082</b><small>División Policial 05</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 083 División Policial 06">
+<a href="../admin/personal_comisaria-83.html?comisaria=83">
+<span class="ad-com-n"><b>Comisaría 083</b><small>División Policial 06</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 084 División Policial 07">
+<a href="../admin/personal_comisaria-84.html?comisaria=84">
+<span class="ad-com-n"><b>Comisaría 084</b><small>División Policial 07</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 085 División Policial 08">
+<a href="../admin/personal_comisaria-85.html?comisaria=85">
+<span class="ad-com-n"><b>Comisaría 085</b><small>División Policial 08</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 086 División Policial 09">
+<a href="../admin/personal_comisaria-86.html?comisaria=86">
+<span class="ad-com-n"><b>Comisaría 086</b><small>División Policial 09</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 087 División Policial 10">
+<a href="../admin/personal_comisaria-87.html?comisaria=87">
+<span class="ad-com-n"><b>Comisaría 087</b><small>División Policial 10</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 088 División Policial 11">
+<a href="../admin/personal_comisaria-88.html?comisaria=88">
+<span class="ad-com-n"><b>Comisaría 088</b><small>División Policial 11</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 089 División Policial 01">
+<a href="../admin/personal_comisaria-89.html?comisaria=89">
+<span class="ad-com-n"><b>Comisaría 089</b><small>División Policial 01</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 090 División Policial 02">
+<a href="../admin/personal_comisaria-90.html?comisaria=90">
+<span class="ad-com-n"><b>Comisaría 090</b><small>División Policial 02</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 091 División Policial 03">
+<a href="../admin/personal_comisaria-91.html?comisaria=91">
+<span class="ad-com-n"><b>Comisaría 091</b><small>División Policial 03</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 092 División Policial 04">
+<a href="../admin/personal_comisaria-92.html?comisaria=92">
+<span class="ad-com-n"><b>Comisaría 092</b><small>División Policial 04</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 093 División Policial 05">
+<a href="../admin/personal_comisaria-93.html?comisaria=93">
+<span class="ad-com-n"><b>Comisaría 093</b><small>División Policial 05</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 094 División Policial 06">
+<a href="../admin/personal_comisaria-94.html?comisaria=94">
+<span class="ad-com-n"><b>Comisaría 094</b><small>División Policial 06</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 095 División Policial 07">
+<a href="../admin/personal_comisaria-95.html?comisaria=95">
+<span class="ad-com-n"><b>Comisaría 095</b><small>División Policial 07</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 096 División Policial 08">
+<a href="../admin/personal_comisaria-96.html?comisaria=96">
+<span class="ad-com-n"><b>Comisaría 096</b><small>División Policial 08</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 097 División Policial 09">
+<a href="../admin/personal_comisaria-97.html?comisaria=97">
+<span class="ad-com-n"><b>Comisaría 097</b><small>División Policial 09</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 098 División Policial 10">
+<a href="../admin/personal_comisaria-98.html?comisaria=98">
+<span class="ad-com-n"><b>Comisaría 098</b><small>División Policial 10</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 099 División Policial 11">
+<a href="../admin/personal_comisaria-99.html?comisaria=99">
+<span class="ad-com-n"><b>Comisaría 099</b><small>División Policial 11</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 100 División Policial 01">
+<a href="../admin/personal_comisaria-100.html?comisaria=100">
+<span class="ad-com-n"><b>Comisaría 100</b><small>División Policial 01</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 101 División Policial 02">
+<a href="../admin/personal_comisaria-101.html?comisaria=101">
+<span class="ad-com-n"><b>Comisaría 101</b><small>División Policial 02</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 102 División Policial 03">
+<a href="../admin/personal_comisaria-102.html?comisaria=102">
+<span class="ad-com-n"><b>Comisaría 102</b><small>División Policial 03</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 103 División Policial 04">
+<a href="../admin/personal_comisaria-103.html?comisaria=103">
+<span class="ad-com-n"><b>Comisaría 103</b><small>División Policial 04</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 104 División Policial 05">
+<a href="../admin/personal_comisaria-104.html?comisaria=104">
+<span class="ad-com-n"><b>Comisaría 104</b><small>División Policial 05</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 105 División Policial 06">
+<a href="../admin/personal_comisaria-105.html?comisaria=105">
+<span class="ad-com-n"><b>Comisaría 105</b><small>División Policial 06</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 106 División Policial 07">
+<a href="../admin/personal_comisaria-106.html?comisaria=106">
+<span class="ad-com-n"><b>Comisaría 106</b><small>División Policial 07</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 107 División Policial 08">
+<a href="../admin/personal_comisaria-107.html?comisaria=107">
+<span class="ad-com-n"><b>Comisaría 107</b><small>División Policial 08</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 108 División Policial 09">
+<a href="../admin/personal_comisaria-108.html?comisaria=108">
+<span class="ad-com-n"><b>Comisaría 108</b><small>División Policial 09</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+<li data-t="Comisaría 109 División Policial 10">
+<a href="../admin/personal_comisaria-109.html?comisaria=109">
+<span class="ad-com-n"><b>Comisaría 109</b><small>División Policial 10</small></span>
+<span class="ad-com-d"><span class="ad-com-t">119 of.</span>
+</span>
+</a>
+</li>
+</ul>
+<p class="ad-lista-vacia" data-vacio hidden>Ninguna comisaría coincide.</p>
+<div class="pie-t" data-pie hidden><span data-num></span>
+<span class="ad-pag"><button class="btn btn-s btn-ch" type="button" data-ant aria-label="Comisarías anteriores"><svg class="i s16" aria-hidden="true"><use href="#i-chevron-left"/></svg></button><button class="btn btn-s btn-ch" type="button" data-sig aria-label="Más comisarías"><svg class="i s16" aria-hidden="true"><use href="#i-chevron-right"/></svg></button></span></div>
+</section>
+<div class="ad-detalle">
+<section class="caja ad-cab-com">
+<div><h2>Comisaría 055</h2><p>División Policial 11 · Av. Principal 485 · 000-0100</p></div>
+<div class="ad-cab-acc">
+<a class="btn btn-s btn-ch" href="../admin/geografia_comisaria-55.html?comisaria=55"><svg class="i s16" aria-hidden="true"><use href="#i-map"/></svg>Ver en el mapa</a>
+<a class="btn btn-s btn-ch" href="../admin/geografia-comisarias-55.html"><svg class="i s16" aria-hidden="true"><use href="#i-file-pen"/></svg>Editar comisaría</a>
+</div>
+</section>
+<div class="inds ad-kpi3" role="group" aria-label="Filtrar el personal de la comisaría por estado">
+<button type="button" class="ind t-azul" data-estado="" aria-controls="per-sec" aria-pressed="true"><span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use href="#i-users"/></svg></span><span class="ind-t">Oficiales</span></span><b class="ind-v">119</b></button>
+<button type="button" class="ind t-verde" data-estado="ACTIVE" aria-controls="per-sec" aria-pressed="false"><span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use href="#i-circle-check"/></svg></span><span class="ind-t">Activos</span></span><b class="ind-v">116</b></button>
+<button type="button" class="ind t-gris" data-estado="INACTIVE" aria-controls="per-sec" aria-pressed="false"><span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use href="#i-circle-x"/></svg></span><span class="ind-t">Inactivos</span></span><b class="ind-v">3</b></button>
+</div>
+<section class="caja" aria-labelledby="org-t">
+<div class="caja-h"><div class="caja-t"><h2 id="org-t"><svg class="i" aria-hidden="true"><use href="#i-users-round"/></svg>Organigrama</h2></div><small>Personal activo</small></div>
+<div class="ad-org">
+<div class="ad-org-n jefe">
+<h3><button type="button" class="ad-org-b" aria-controls="per-sec" title="Filtrar el listado por este rango" data-rango="4" aria-pressed="false">Comandante</button></h3>
+<span class="ad-persona"><a href="#" data-sin-copia>Leslie Nunez Vidal</a><span class="ad-cip">CIP 00000055</span></span><small>Supervisa a 115</small>
+</div>
+<div class="ad-org-sup">
+<div class="ad-org-n">
+<h3><button type="button" class="ad-org-b" aria-controls="per-sec" title="Filtrar el listado por este rango" data-rango="3" aria-pressed="false">Capitán</button></h3>
+<span class="ad-persona"><a href="#" data-sin-copia>Jessica Aguirre Blanco</a><span class="ad-cip">CIP 00000273</span></span>
+</div>
+<div class="ad-org-n">
+<h3><button type="button" class="ad-org-b" aria-controls="per-sec" title="Filtrar el listado por este rango" data-rango="3" aria-pressed="false">Capitán</button></h3>
+<span class="ad-persona"><a href="#" data-sin-copia>Cinthya Montoya Larrea</a><span class="ad-cip">CIP 00000491</span></span>
+</div>
+<div class="ad-org-n">
+<h3><button type="button" class="ad-org-b" aria-controls="per-sec" title="Filtrar el listado por este rango" data-rango="2" aria-pressed="false">Teniente</button></h3>
+<span class="ad-persona"><a href="#" data-sin-copia>Bruno Castillo Larrea</a><span class="ad-cip">CIP 00000600</span></span>
+</div>
+<div class="ad-org-n">
+<h3><button type="button" class="ad-org-b" aria-controls="per-sec" title="Filtrar el listado por este rango" data-rango="2" aria-pressed="false">Teniente</button></h3>
+<span class="ad-persona"><a href="#" data-sin-copia>German Castro Vidal</a><span class="ad-cip">CIP 00000164</span></span>
+</div>
+<div class="ad-org-n">
+<h3><button type="button" class="ad-org-b" aria-controls="per-sec" title="Filtrar el listado por este rango" data-rango="2" aria-pressed="false">Teniente</button></h3>
+<span class="ad-persona"><a href="#" data-sin-copia>Eduardo Hurtado Blanco</a><span class="ad-cip">CIP 00000382</span></span>
+</div>
+</div>
+<div class="ad-org-n base">
+<h3><button type="button" class="ad-org-b" aria-controls="per-sec" title="Filtrar el listado por suboficiales y demás rangos" data-rango="base" aria-pressed="false">Personal</button></h3>
+<b>110</b>
+<small>Todos tienen supervisor</small>
+</div>
+</div>
+</section>
+<div class="ad-dos">
+<section class="caja">
+<div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-badge-check"/></svg>Rangos</h2></div></div>
+<ul class="ad-barras chicas">
+<li><div class="f" style="--c:#2B63A6" title="Comandante: 1 (0,8 %)"><span>Comandante</span><span class="ad-riel" aria-hidden="true"><i style="width:0.9%"></i></span><b>1</b><small>0,8 %</small></div></li>
+<li><div class="f" style="--c:#2B63A6" title="Capitán: 2 (1,7 %)"><span>Capitán</span><span class="ad-riel" aria-hidden="true"><i style="width:1.8%"></i></span><b>2</b><small>1,7 %</small></div></li>
+<li><div class="f" style="--c:#2B63A6" title="Teniente: 3 (2,5 %)"><span>Teniente</span><span class="ad-riel" aria-hidden="true"><i style="width:2.7%"></i></span><b>3</b><small>2,5 %</small></div></li>
+<li><div class="f" style="--c:#2B63A6" title="Suboficial: 113 (95,0 %)"><span>Suboficial</span><span class="ad-riel" aria-hidden="true"><i style="width:100.0%"></i></span><b>113</b><small>95,0 %</small></div></li>
+</ul>
+</section>
+<section class="caja">
+<div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg>Especialidades</h2></div></div>
+<ul class="ad-barras chicas">
+<li><div class="f" style="--c:#B45309" title="Investigación: 28 (23,5 %)"><span>Investigación</span><span class="ad-riel" aria-hidden="true"><i style="width:100.0%"></i></span><b>28</b><small>23,5 %</small></div></li>
+<li><div class="f" style="--c:#B45309" title="Administración: 14 (11,8 %)"><span>Administración</span><span class="ad-riel" aria-hidden="true"><i style="width:50.0%"></i></span><b>14</b><small>11,8 %</small></div></li>
+<li><div class="f" style="--c:#B45309" title="Policía comunitaria: 13 (10,9 %)"><span>Policía comunitaria</span><span class="ad-riel" aria-hidden="true"><i style="width:46.4%"></i></span><b>13</b><small>10,9 %</small></div></li>
+<li><div class="f" style="--c:#B45309" title="Criminalística: 13 (10,9 %)"><span>Criminalística</span><span class="ad-riel" aria-hidden="true"><i style="width:46.4%"></i></span><b>13</b><small>10,9 %</small></div></li>
+<li><div class="f" style="--c:#B45309" title="Inteligencia: 13 (10,9 %)"><span>Inteligencia</span><span class="ad-riel" aria-hidden="true"><i style="width:46.4%"></i></span><b>13</b><small>10,9 %</small></div></li>
+<li><div class="f" style="--c:#B45309" title="Patrullaje: 13 (10,9 %)"><span>Patrullaje</span><span class="ad-riel" aria-hidden="true"><i style="width:46.4%"></i></span><b>13</b><small>10,9 %</small></div></li>
+<li><div class="f" style="--c:#B45309" title="Tránsito: 13 (10,9 %)"><span>Tránsito</span><span class="ad-riel" aria-hidden="true"><i style="width:46.4%"></i></span><b>13</b><small>10,9 %</small></div></li>
+<li><div class="f" style="--c:#B45309" title="Antiextorsión: 12 (10,1 %)"><span>Antiextorsión</span><span class="ad-riel" aria-hidden="true"><i style="width:42.9%"></i></span><b>12</b><small>10,1 %</small></div></li>
+</ul>
+</section>
+</div>
+<p class="sr" id="per-aviso" role="status"></p>
+<section class="caja" id="per-sec" aria-labelledby="per-t">
+<div class="caja-h"><div class="caja-t"><h2 id="per-t" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-contact-round"/></svg>Personal de la comisaría</h2></div><small>Agrupado por especialidad</small></div>
+<div class="ad-grupo-esp">
+<h3><span>Investigación</span><small>28 oficiales</small></h3>
+<ul>
+<li>
+<span class="ad-persona"><a href="#" data-sin-copia>Jessica Aguirre Blanco</a><span class="ad-cip">CIP 00000273</span></span>
+<span class="ad-meta"><span>Capitán</span>
+<span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>5 casos</span></span></span>
+</li>
+<li>
+<span class="ad-persona"><a href="#" data-sin-copia>Cinthya Montoya Larrea</a><span class="ad-cip">CIP 00000491</span></span>
+<span class="ad-meta"><span>Capitán</span>
+<span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>4 casos</span></span></span>
+</li>
+<li>
+<span class="ad-persona"><a href="#" data-sin-copia>Bruno Castillo Larrea</a><span class="ad-cip">CIP 00000600</span></span>
+<span class="ad-meta"><span>Teniente</span>
+<span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>5 casos</span></span></span>
+</li>
+<li>
+<span class="ad-persona"><a href="#" data-sin-copia>German Castro Vidal</a><span class="ad-cip">CIP 00000164</span></span>
+<span class="ad-meta"><span>Teniente</span>
+<span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>4 casos</span></span></span>
+</li>
+<li>
+<span class="ad-persona"><a href="#" data-sin-copia>Eduardo Hurtado Blanco</a><span class="ad-cip">CIP 00000382</span></span>
+<span class="ad-meta"><span>Teniente</span>
+<span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>5 casos</span></span></span>
+</li>
+<li>
+<span class="ad-persona"><a href="#" data-sin-copia>Erika Aguirre Angulo</a><span class="ad-cip">CIP 00002235</span></span>
+<span class="ad-meta"><span>Suboficial</span>
+<span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>4 casos</span></span></span>
+</li>
+<li>
+<span class="ad-persona"><a href="#" data-sin-copia>Camila Ayala Cotrina</a><span class="ad-cip">CIP 00002562</span></span>
+<span class="ad-meta"><span>Suboficial</span>
+<span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>4 casos</span></span></span>
+</li>
+<li>
+<span class="ad-persona"><a href="#" data-sin-copia>Hernan Bautista Quiroz</a><span class="ad-cip">CIP 00000927</span></span>
+<span class="ad-meta"><span>Suboficial</span>
+<span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>5 casos</span></span></span>
+</li>
+<li>
+<span class="ad-persona"><a href="#" data-sin-copia>Antonio Calderon Sarmiento</a><span class="ad-cip">CIP 00002889</span></span>
+<span class="ad-meta"><span>Suboficial</span>
+<span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>4 casos</span></span></span>
+</li>
+<li>
+<span class="ad-persona"><a href="#" data-sin-copia>Alessandra Camacho Gil</a><span class="ad-cip">CIP 00001472</span></span>
+<span class="ad-meta"><span>Suboficial</span>
+<span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>5 casos</span></span></span>
+</li>
+<li>
+<span class="ad-persona"><a href="#" data-sin-copia>Brenda Cisneros Pariona</a><span class="ad-cip">CIP 00001799</span></span>
+<span class="ad-meta"><span>Suboficial</span>
+<span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>4 casos</span></span></span>
+</li>
+<li>
+<span class="ad-persona"><a href="#" data-sin-copia>Fabian Diaz Tello</a><span class="ad-cip">CIP 00002126</span></span>
+<span class="ad-meta"><span>Suboficial</span>
+<span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>4 casos</span></span></span>
+</li>
+<li>
+<span class="ad-persona"><a href="#" data-sin-copia>Gabriel Gallegos Cotrina</a><span class="ad-cip">CIP 00002453</span></span>
+<span class="ad-meta"><span>Suboficial</span>
+<span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>4 casos</span></span></span>
+</li>
+<li>
+<span class="ad-persona"><a href="#" data-sin-copia>Erika Gamarra Quiroz</a><span class="ad-cip">CIP 00000818</span></span>
+<span class="ad-meta"><span>Suboficial</span>
+<span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>4 casos</span></span></span>
+</li>
+<li>
+<span class="ad-persona"><a href="#" data-sin-copia>Ana Guzman Ocampo</a><span class="ad-cip">CIP 00002780</span></span>
+<span class="ad-meta"><span>Suboficial</span>
+<span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>4 casos</span></span></span>
+</li>
+<li>
+<span class="ad-persona"><a href="#" data-sin-copia>Benjamin Hernandez Baca</a><span class="ad-cip">CIP 00001363</span></span>
+<span class="ad-meta"><span>Suboficial</span>
+<span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>4 casos</span></span></span>
+</li>
+<li>
+<span class="ad-persona"><a href="#" data-sin-copia>Felipe Herrera Valle</a><span class="ad-cip">CIP 00001145</span></span>
+<span class="ad-meta"><span>Suboficial</span>
+<span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>5 casos</span></span></span>
+</li>
+<li>
+<span class="ad-persona"><a href="#" data-sin-copia>Joaquin Juarez Sarmiento</a><span class="ad-cip">CIP 00003107</span></span>
+<span class="ad-meta"><span>Suboficial</span>
+<span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>4 casos</span></span></span>
+</li>
+<li>
+<span class="ad-persona"><a href="#" data-sin-copia>Adriana Lazo Paucar</a><span class="ad-cip">CIP 00001690</span></span>
+<span class="ad-meta"><span>Suboficial</span>
+<span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>4 casos</span></span></span>
+</li>
+<li>
+<span class="ad-persona"><a href="#" data-sin-copia>Gabriela Martinez Tello</a><span class="ad-cip">CIP 00002017</span></span>
+<span class="ad-meta"><span>Suboficial</span>
+<span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>4 casos</span></span></span>
+</li>
+<li>
+<span class="ad-persona"><a href="#" data-sin-copia>Elena Montoya Angulo</a><span class="ad-cip">CIP 00002344</span></span>
+<span class="ad-meta"><span>Suboficial</span>
+<span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>4 casos</span></span></span>
+</li>
+<li>
+<span class="ad-persona"><a href="#" data-sin-copia>Gustavo Moreno Quiroz</a><span class="ad-cip">CIP 00000709</span></span>
+<span class="ad-meta"><span>Suboficial</span>
+<span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>4 casos</span></span></span>
+</li>
+<li>
+<span class="ad-persona"><a href="#" data-sin-copia>Hernan Ortiz Ocampo</a><span class="ad-cip">CIP 00002671</span></span>
+<span class="ad-meta"><span>Suboficial</span>
+<span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>4 casos</span></span></span>
+</li>
+<li>
+<span class="ad-persona"><a href="#" data-sin-copia>Fiorella Pacheco Baca</a><span class="ad-cip">CIP 00001254</span></span>
+<span class="ad-meta"><span>Suboficial</span>
+<span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>5 casos</span></span></span>
+</li>
+<li>
+<span class="ad-persona"><a href="#" data-sin-copia>Kelly Palacios Valle</a><span class="ad-cip">CIP 00001036</span></span>
+<span class="ad-meta"><span>Suboficial</span>
+<span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span>4 casos</span></span></span>
+</li>
+</ul>
+</div>
+<div class="pie-t">
+<span>Mostrando 1–25 de 119</span>
+<span class="ad-pag">
+<span>Página 1 de 5</span>
+<a class="btn btn-s btn-ch" href="#" data-sin-copia>Siguiente<svg class="i s16" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+</span>
+</div>
+</section>
+</div>
+</div>
+</div></main>
+<footer class="pie">
+<div class="pie-capa pie-lejos" aria-hidden="true"></div>
+<div class="pie-capa pie-cerca" aria-hidden="true"></div>
+<svg class="pie-auto" viewBox="0 0 92 44" fill="none" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true">
+<ellipse cx="46" cy="42" rx="43" ry="2.4" fill="#0B2E24" opacity=".2"/>
+<g class="pa-caja">
+<circle class="pa-halo pa-roja" cx="41.5" cy="6" r="6.5" fill="#E0303A"/>
+<circle class="pa-halo pa-azul" cx="50.5" cy="6" r="6.5" fill="#2563EB"/>
+<path d="M4 34V26Q4 22.5 8 22L20 20.5L30 12Q32 10.5 35 10.5H56Q59 10.5 61 12.5L70 20.5L83 22.8Q88 24 88 28V34Q88 35.5 86 35.5H78.5A9.5 9.5 0 0 0 59.5 35.5H33.5A9.5 9.5 0 0 0 14.5 35.5H6Q4 35.5 4 34Z" fill="#fff" stroke="#005643" stroke-width="1.5"/>
+<path d="M23.5 20L32 13H44.5V20Z M47.5 13H56L64.5 20H47.5Z" fill="#BFDCEB" stroke="#005643" stroke-width="1.1"/>
+<rect x="31.5" y="21.5" width="29" height="13.5" rx="1.5" fill="#005643"/>
+<text x="46" y="30.6" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" letter-spacing=".25" fill="#fff">POLICÍA</text>
+<path d="M6 26.5H29.5 M62.5 26.5H86" stroke="#C5A059" stroke-width="2.2"/>
+<path d="M6 30H18 M74 30H86" stroke="#005643" stroke-width="2.2"/>
+<path d="M64 21.5h3.5v-2.4h-2.4" stroke="#005643" stroke-width="1.3"/>
+<path d="M33.5 23.5h4 M50 23.5h4" stroke="#C5A059" stroke-width="1"/>
+<rect x="84" y="23.8" width="4.2" height="3.4" rx="1" fill="#FFD25E" stroke="#8A6A1F" stroke-width=".6"/>
+<rect x="4" y="24" width="2.8" height="4.4" rx=".8" fill="#D91023"/>
+<path d="M2.5 33.5H7 M85 33.5H90" stroke="#1F2A28" stroke-width="2.2"/>
+<rect x="37" y="8.4" width="18" height="2.4" rx="1" fill="#1F2A28"/>
+<rect class="pa-roja" x="38.2" y="3.8" width="7.6" height="4.8" rx="1.6" fill="#E0303A"/>
+<rect class="pa-azul" x="46.2" y="3.8" width="7.6" height="4.8" rx="1.6" fill="#2563EB"/>
+</g>
+<g transform="translate(24,35.5)"><circle r="7" fill="#1F2A28"/><g class="pa-rueda"><circle r="4" fill="#E8ECEA"/><path d="M0 -3.6V3.6 M-3.6 0H3.6" stroke="#4B5F58" stroke-width="1.2"/></g><circle r="1.3" fill="#005643"/></g>
+<g transform="translate(69,35.5)"><circle r="7" fill="#1F2A28"/><g class="pa-rueda"><circle r="4" fill="#E8ECEA"/><path d="M0 -3.6V3.6 M-3.6 0H3.6" stroke="#4B5F58" stroke-width="1.2"/></g><circle r="1.3" fill="#005643"/></g>
+</svg>
+<p class="pie-credito">Límites y mapas © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
+</footer>
+</div>
+<script src="../js/admin.js"></script>
+</body>
+</html>
