@@ -832,3 +832,9 @@ Mapa tenue a la izquierda y foto a la derecha sobre un mismo verde; tarjeta de 4
 - Resultados, ids de prueba y filas nuevas: `docs/PRUEBAS_E2E.md`.
 - Textos demasiado largos (ORA-12899) en las acciones: ahora se explica que las tildes y la «ñ» ocupan el doble (`AccionesRepository`, `RegistroRepository`, `AdminRepository`).
 - `sigdae.db.pool-max` baja de 4 a 3, igual que `SESSIONS_PER_USER` del perfil.
+
+## Auditoria final (scripts 50 y 51, 08/12/2026)
+
+- `50_auditoria_final.sql`: solo lectura; lo ejecuta el usuario como SIGDAE y su salida va al informe.
+- `51_pruebas_reglas.sql`: pruebas de -20081, -20082, -20084, -20085 y -20014; cada bloque termina con ROLLBACK.
+- Ninguno se ha ejecutado; solo se compilo cada bloque sin ejecutarlo (DBMS_SQL.PARSE).
