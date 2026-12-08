@@ -52,6 +52,30 @@
     pintar();
   });
 
+  // personal por comisaría: la lista de la izquierda se busca y se pagina en la página
+  $$('[data-maestro]').forEach(caja => {
+    const items = $$('li', caja), tam = +caja.dataset.maestro, pie = $('[data-pie]', caja);
+    const actual = items.findIndex(li => $('[aria-current]', li));
+    let pagina = actual < 0 ? 1 : Math.floor(actual / tam) + 1;
+    const pintar = () => {
+      const texto = sinTildes(q ? q.value.trim() : '');
+      const ver = items.filter(li => sinTildes(li.dataset.t).includes(texto));
+      const paginas = Math.max(1, Math.ceil(ver.length / tam));
+      pagina = Math.min(pagina, paginas);
+      const aqui = new Set(ver.slice((pagina - 1) * tam, pagina * tam));
+      items.forEach(li => { li.hidden = !aqui.has(li); });
+      $('[data-vacio]', caja).hidden = !!ver.length;
+      pie.hidden = paginas === 1;
+      $('[data-num]', caja).textContent = 'Página ' + pagina + ' de ' + paginas;
+      $('[data-ant]', caja).disabled = pagina === 1;
+      $('[data-sig]', caja).disabled = pagina === paginas;
+    };
+    q && q.addEventListener('input', () => { pagina = 1; pintar(); });
+    $('[data-ant]', caja).addEventListener('click', () => { pagina--; pintar(); });
+    $('[data-sig]', caja).addEventListener('click', () => { pagina++; pintar(); });
+    pintar();
+  });
+
   // confirmación antes de escribir
   const campos = f => $$('input:not([type=hidden]), select, textarea', f);
   const mostrado = c => c.tagName === 'SELECT' ? (c.value && c.selectedOptions[0] ? c.selectedOptions[0].textContent.trim() : '') : c.value.trim();

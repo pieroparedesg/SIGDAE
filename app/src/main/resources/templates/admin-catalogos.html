@@ -29,6 +29,14 @@
 
   <div class="aviso info" th:if="${!catalogo.editable()}"><svg class="i s16" aria-hidden="true"><use href="#i-lock-keyhole"/></svg><span>Los estados de denuncia son de solo lectura: los usan las reglas del sistema.</span></div>
 
+  <section class="caja" th:if="${uso != null and !uso.isEmpty()}" aria-labelledby="uso-t">
+    <div class="caja-h"><div class="caja-t"><h2 id="uso-t"><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg><span th:text="'Uso: ' + ${catalogo.titulo()}">Uso</span></h2></div>
+      <small th:text="${catalogo.name() == 'FISCALIAS'} ? 'Derivaciones por fiscalía' : (${catalogo.name() == 'RANGOS'} ? 'Oficiales por rango, en orden jerárquico' : (${catalogo.name() == 'ESPECIALIDADES'} ? 'Oficiales por especialidad' : 'Denuncias que usan cada valor'))">Uso</small></div>
+    <ul class="ad-barras dos">
+      <li th:each="b : ${uso}"><div class="f" th:style="'--c:' + ${b.color()}" th:title="${b.texto()} + ': ' + ${catalogo.uso(b.total())} + ' (' + ${b.porcentaje()} + ')'"><span th:text="${b.texto()}">Nombre</span><span class="ad-riel" aria-hidden="true"><i th:style="'width:' + ${b.ancho()} + '%'"></i></span><b th:text="${b.valor()}">0</b><small th:text="${b.porcentaje()}">0 %</small></div></li>
+    </ul>
+  </section>
+
   <section class="caja" th:if="${items != null}" data-lista="15">
     <div class="filtros"><div class="buscar"><svg class="i s16" aria-hidden="true"><use href="#i-search"/></svg><label class="sr" for="q">Buscar</label><input class="ctrl" id="q" type="search" autocomplete="off" maxlength="100" placeholder="Buscar en este catálogo" aria-keyshortcuts="/" data-local><kbd aria-hidden="true">/</kbd></div>
       <span class="cnt" data-cnt th:text="${items.size()} + (${items.size() == 1} ? ' registro' : ' registros')">0</span></div>

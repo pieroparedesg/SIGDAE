@@ -2,6 +2,9 @@ package pe.edu.unmsm.sigdae.web;
 
 import jakarta.servlet.http.HttpSession;
 import java.sql.SQLException;
+import java.util.Map;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -58,7 +61,9 @@ public class AdminCatalogosController {
         try {
             PanelAdmin.Panel p = panel.datos();
             m.addAttribute("pestanas", Arrays.stream(Catalogo.values()).map(x -> new Pestana(x, p.catalogos().get(x).size())).toList());
-            m.addAttribute("items", vistas(c, repo.catalogo(c)));
+            List<Item> items = repo.catalogo(c);
+            m.addAttribute("items", vistas(c, items));
+            m.addAttribute("uso", grafico(c, items));
         } catch (SQLException e) {
             log.warn("No se pudo leer el catálogo {} (ORA-{})", c.slug(), String.format("%05d", e.getErrorCode()));
             m.addAttribute("error", MSG_BD);
@@ -190,6 +195,16 @@ public class AdminCatalogosController {
             r.add(new ItemVista(i.id(), etiqueta, i.nombre(), i.simbolo(), i.enUso(), prot, candado == null, candado));
         }
         return r;
+    }
+
+    /** Barras de uso: rangos por jerarquia y lo demas de mayor a menor; las modalidades con su color de siempre. */
+    private List<AnalisisAdmin.Barra> grafico(Catalogo c, List<Item> items) {
+        Map<Long, String> texto = new HashMap<>();
+        vistas(c, items).forEach(v -> texto.put(v.id(), v.etiqueta()));
+        Comparator<Item> mayor = Comparator.comparingLong(Item::enUso).reversed().thenComparingLong(Item::id);
+        return AnalisisAdmin.barras(items, i -> texto.get(i.id()),
+                i -> c == Catalogo.MODALIDADES ? etiquetas.modalidad(i.nombre()).color() : c.color(), null,
+                c == Catalogo.RANGOS ? Comparator.comparingInt(i -> etiquetas.ordenRango(i.nombre())) : mayor);
     }
 
     private ItemVista buscar(Catalogo c, long id) throws SQLException, AdminException {

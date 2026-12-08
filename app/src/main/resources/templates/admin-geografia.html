@@ -6,16 +6,17 @@
   <meta name="color-scheme" content="light">
   <title>SIGDAE · Geografía</title>
   <link rel="icon" type="image/png" th:href="@{/img/emblema.png}">
+  <link rel="stylesheet" th:href="@{/vendor/leaflet/leaflet.css}" th:if="${vista == 'mapa'}">
   <link rel="stylesheet" th:href="${assets.url('/css/sigdae.css')}">
 </head>
-<body>
+<body th:attr="data-api=@{/admin/api}, data-editar=@{/admin/geografia/comisarias/}, data-personal=@{/admin/personal}, data-oficial=@{/admin/personal/}">
 <a class="saltar" href="#main">Saltar al contenido</a>
 <th:block th:replace="~{fragments/sprite :: sprite}"></th:block>
 <div id="app">
 <th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'geografia')}"></th:block>
 <main id="main" tabindex="-1"><div class="pag">
   <div th:replace="~{fragments/encabezado :: encabezado('map-pinned', 'Geografía', 'Comisarías y sectores. El contorno de un sector no se modifica desde aquí.', ~{}, ~{::.enc-btn})}">
-    <a class="btn btn-p enc-btn" th:if="${vista == 'comisarias'}" th:href="@{/admin/geografia/comisarias/nueva}"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Nueva comisaría</a>
+    <a class="btn btn-p enc-btn" th:if="${vista != 'sectores'}" th:href="@{/admin/geografia/comisarias/nueva}"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Nueva comisaría</a>
   </div>
   <div class="aviso ok" role="status" th:if="${exito != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-check"/></svg><span th:text="${exito}"></span></div>
   <div class="aviso mal" role="alert" tabindex="-1" th:if="${error != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${error}"></span></div>
@@ -31,14 +32,50 @@
       <span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use href="#i-users"/></svg></span><span class="ind-t">Oficiales</span></span><b class="ind-v" th:text="${#numbers.formatInteger(totalOficiales, 1, 'POINT')}">0</b></a>
   </nav>
 
-  <section class="caja">
+  <nav class="ad-tabs" aria-label="Forma de ver">
+    <a th:href="@{/admin/geografia}" th:attr="aria-current=${vista == 'mapa'} ? 'page'"><svg class="i s16" aria-hidden="true"><use href="#i-map"/></svg>Mapa</a>
+    <a th:href="@{/admin/geografia(vista='comisarias')}" th:attr="aria-current=${vista != 'mapa'} ? 'page'"><svg class="i s16" aria-hidden="true"><use href="#i-list"/></svg>Lista</a>
+    <span class="ad-tabs-sub" th:if="${vista != 'mapa'}">
+      <a th:href="@{/admin/geografia(vista='comisarias')}" th:attr="aria-current=${vista == 'comisarias'} ? 'true'">Comisarías</a>
+      <a th:href="@{/admin/geografia(vista='sectores')}" th:attr="aria-current=${vista == 'sectores'} ? 'true'">Sectores</a>
+    </span>
+  </nav>
+
+  <div class="caja vacio ad-sin-mapa" th:if="${vista == 'mapa' and mapaDisponible == false}">
+    <img th:src="@{/ilustraciones/estado_mapa_vacio.svg}" alt="" width="160" height="130">
+    <b>El mapa se activará al ejecutar el script</b>
+    <p>Ejecute <code>48_ui_geography.sql</code> como SIGDAE y recargue esta página. La lista de comisarías y sectores funciona con normalidad.</p>
+    <a class="btn btn-p" th:href="@{/admin/geografia(vista='comisarias')}"><svg class="i s16" aria-hidden="true"><use href="#i-list"/></svg>Ver la lista</a>
+  </div>
+
+  <th:block th:if="${vista == 'mapa' and mapaDisponible == true}">
+    <div class="caja filtros ad-mapa-filtros">
+      <div class="buscar"><svg class="i s16" aria-hidden="true"><use href="#i-search"/></svg><label class="sr" for="q">Buscar comisaría</label><input class="ctrl" id="q" type="search" autocomplete="off" maxlength="100" placeholder="Buscar comisaría por nombre" aria-keyshortcuts="/" list="ad-nombres"><kbd aria-hidden="true">/</kbd></div>
+      <datalist id="ad-nombres"><option th:each="c : ${nombres}" th:value="${c.nombre()}"></option></datalist>
+      <label class="sr" for="division">División</label><select class="ctrl" id="division"><option value="">Todas las divisiones</option>
+        <option th:each="d : ${divisiones}" th:value="${d.id()}" th:text="${d.nombre()}"></option></select>
+      <span class="cnt" id="ad-cnt" aria-live="polite">Cargando…</span>
+    </div>
+    <div class="ad-mapa-caja" id="ad-mapa-caja">
+      <div class="ad-lienzo"><div id="ad-mapa" role="application" aria-label="Mapa de comisarías. Use Tab para recorrer las marcas y Entrar para abrirlas."></div></div>
+      <aside class="ad-ficha" id="ad-ficha" aria-live="polite" tabindex="-1" aria-label="Ficha de la comisaría">
+        <div class="ad-ficha-vacia"><svg class="i" aria-hidden="true"><use href="#i-map-pin"/></svg><b>Elija una comisaría</b><p>Pulse un punto del mapa, o escriba su nombre arriba y pulse Entrar. Los números agrupan varias comisarías: púlselos para acercar.</p></div>
+      </aside>
+    </div>
+    <div class="caja ad-ley" role="group" aria-label="Leyenda: divisiones">
+      <button type="button" th:each="d : ${divisiones}" th:attr="data-division=${d.id()}, data-color=${d.color()}, data-numero=${d.numero()}, aria-pressed='false'">
+        <span class="ad-div" th:style="'--c:' + ${d.color()}" th:text="${d.numero()}">01</span><span th:text="${d.nombre()}">División</span></button>
+    </div>
+  </th:block>
+
+  <section class="caja" th:if="${vista != 'mapa'}">
     <div class="filtros" th:if="${revision != null}">
       <span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-triangle-alert"/></svg><span th:text="${revision}">Revisión</span></span>
-      <a class="btn btn-s btn-ch" th:href="@{/admin/geografia}"><svg class="i s16" aria-hidden="true"><use href="#i-x"/></svg>Ver todas</a>
+      <a class="btn btn-s btn-ch" th:href="@{/admin/geografia(vista='comisarias')}"><svg class="i s16" aria-hidden="true"><use href="#i-x"/></svg>Ver todas</a>
       <span class="cnt" th:if="${pag != null}" th:text="${pag.total()} + (${pag.total() == 1} ? ' comisaría' : ' comisarías')">0</span>
     </div>
     <form class="filtros" method="get" th:action="@{/admin/geografia}" aria-label="Filtros" data-vivo th:if="${revision == null}">
-      <input type="hidden" name="vista" th:value="${vista}">
+      <input type="hidden" name="vista" th:value="${vista}"><input type="hidden" name="orden" th:value="${filtros['orden']}"><input type="hidden" name="dir" th:value="${filtros['dir']}">
       <div class="buscar"><svg class="i s16" aria-hidden="true"><use href="#i-search"/></svg><label class="sr" for="q">Buscar</label><input class="ctrl" id="q" type="search" autocomplete="off" maxlength="100" placeholder="Buscar por nombre" aria-keyshortcuts="/" name="q" th:value="${filtros['q']}"><kbd aria-hidden="true">/</kbd></div>
       <th:block th:if="${vista == 'comisarias' and divisiones != null}"><label class="sr" for="division">División</label><select class="ctrl" id="division" name="division"><option value="">Todas las divisiones</option>
         <option th:each="o : ${divisiones}" th:value="${o.id()}" th:text="${o.nombre()}" th:selected="${filtros['division'] == '' + o.id()}"></option></select></th:block>
@@ -50,7 +87,8 @@
     </form>
     <th:block th:if="${pag != null}">
     <div class="tw ad-tw" th:if="${!pag.filas().isEmpty() and vista == 'comisarias'}"><table>
-      <thead><tr><th>Comisaría</th><th>División</th><th>Dirección</th><th>Teléfono</th><th>Sectores</th><th>Oficiales</th><th class="c-acc"><span class="sr">Acción</span></th></tr></thead>
+      <thead th:if="${revision != null}"><tr><th>Comisaría</th><th>División</th><th>Dirección</th><th>Teléfono</th><th>Sectores</th><th>Oficiales</th><th class="c-acc"><span class="sr">Acción</span></th></tr></thead>
+      <thead th:if="${revision == null}"><tr th:if="${revision == null}"><th th:with="c=${cols[0]}" th:attr="aria-sort=${c.aria()}"><a class="ad-orden" th:href="@{/admin/geografia(vista=${vista}, q=${filtros['q']}, division=${filtros['division']}, comisaria=${filtros['comisaria']}, orden=${c.clave()}, dir=${c.dir()})}"><span th:text="${c.texto()}">Columna</span><svg class="i" aria-hidden="true"><use th:href="${c.aria() == null} ? '#i-arrow-up-down' : '#i-chevron-down'"/></svg></a></th><th th:with="c=${cols[1]}" th:attr="aria-sort=${c.aria()}"><a class="ad-orden" th:href="@{/admin/geografia(vista=${vista}, q=${filtros['q']}, division=${filtros['division']}, comisaria=${filtros['comisaria']}, orden=${c.clave()}, dir=${c.dir()})}"><span th:text="${c.texto()}">Columna</span><svg class="i" aria-hidden="true"><use th:href="${c.aria() == null} ? '#i-arrow-up-down' : '#i-chevron-down'"/></svg></a></th><th>Dirección</th><th>Teléfono</th><th th:with="c=${cols[2]}" th:attr="aria-sort=${c.aria()}"><a class="ad-orden" th:href="@{/admin/geografia(vista=${vista}, q=${filtros['q']}, division=${filtros['division']}, comisaria=${filtros['comisaria']}, orden=${c.clave()}, dir=${c.dir()})}"><span th:text="${c.texto()}">Columna</span><svg class="i" aria-hidden="true"><use th:href="${c.aria() == null} ? '#i-arrow-up-down' : '#i-chevron-down'"/></svg></a></th><th th:with="c=${cols[3]}" th:attr="aria-sort=${c.aria()}"><a class="ad-orden" th:href="@{/admin/geografia(vista=${vista}, q=${filtros['q']}, division=${filtros['division']}, comisaria=${filtros['comisaria']}, orden=${c.clave()}, dir=${c.dir()})}"><span th:text="${c.texto()}">Columna</span><svg class="i" aria-hidden="true"><use th:href="${c.aria() == null} ? '#i-arrow-up-down' : '#i-chevron-down'"/></svg></a></th><th class="c-acc"><span class="sr">Acción</span></th></tr></thead>
       <tbody><tr th:each="c : ${pag.filas()}">
         <td><div class="ad-nom"><span class="mod-ico" style="--mc:#8A6A1F"><svg class="i s16" aria-hidden="true"><use href="#i-shield-user"/></svg></span><span><b th:text="${c.nombre()}">Nombre</b><span class="s num" th:text="'N.° ' + ${c.id()}">N</span></span></div></td>
         <td th:text="${c.division()}">División</td>
@@ -61,7 +99,7 @@
       </tr></tbody>
     </table></div>
     <div class="tw ad-tw" th:if="${!pag.filas().isEmpty() and vista == 'sectores'}"><table>
-      <thead><tr><th>Sector</th><th>Comisaría</th><th>Denuncias</th><th class="c-acc"><span class="sr">Acción</span></th></tr></thead>
+      <thead><tr><th th:with="c=${cols[0]}" th:attr="aria-sort=${c.aria()}"><a class="ad-orden" th:href="@{/admin/geografia(vista=${vista}, q=${filtros['q']}, division=${filtros['division']}, comisaria=${filtros['comisaria']}, orden=${c.clave()}, dir=${c.dir()})}"><span th:text="${c.texto()}">Columna</span><svg class="i" aria-hidden="true"><use th:href="${c.aria() == null} ? '#i-arrow-up-down' : '#i-chevron-down'"/></svg></a></th><th th:with="c=${cols[1]}" th:attr="aria-sort=${c.aria()}"><a class="ad-orden" th:href="@{/admin/geografia(vista=${vista}, q=${filtros['q']}, division=${filtros['division']}, comisaria=${filtros['comisaria']}, orden=${c.clave()}, dir=${c.dir()})}"><span th:text="${c.texto()}">Columna</span><svg class="i" aria-hidden="true"><use th:href="${c.aria() == null} ? '#i-arrow-up-down' : '#i-chevron-down'"/></svg></a></th><th th:with="c=${cols[2]}" th:attr="aria-sort=${c.aria()}"><a class="ad-orden" th:href="@{/admin/geografia(vista=${vista}, q=${filtros['q']}, division=${filtros['division']}, comisaria=${filtros['comisaria']}, orden=${c.clave()}, dir=${c.dir()})}"><span th:text="${c.texto()}">Columna</span><svg class="i" aria-hidden="true"><use th:href="${c.aria() == null} ? '#i-arrow-up-down' : '#i-chevron-down'"/></svg></a></th><th class="c-acc"><span class="sr">Acción</span></th></tr></thead>
       <tbody><tr th:each="s : ${pag.filas()}">
         <td><div class="ad-nom"><span class="mod-ico" style="--mc:#2B63A6"><svg class="i s16" aria-hidden="true"><use href="#i-map-pin"/></svg></span><span><b th:text="${s.nombre()}">Sector</b><span class="s num" th:text="'N.° ' + ${s.id()}">N</span></span></div></td>
         <td th:text="${s.comisaria()}">Comisaría</td>
@@ -77,9 +115,9 @@
     <div class="pie-t" th:if="${!pag.filas().isEmpty()}">
       <span th:text="'Mostrando ' + ${pag.desde()} + '–' + ${pag.hasta()} + ' de ' + ${#numbers.formatInteger(pag.total(), 1, 'POINT')}">Mostrando</span>
       <span class="ad-pag">
-        <a class="btn btn-s btn-ch" th:if="${pag.hayAnterior()}" th:href="@{/admin/geografia(vista=${vista}, ver=${ver}, q=${filtros['q']}, division=${filtros['division']}, comisaria=${filtros['comisaria']}, pagina=${pag.pagina() - 1})}"><svg class="i s16" aria-hidden="true"><use href="#i-chevron-left"/></svg>Anterior</a>
+        <a class="btn btn-s btn-ch" th:if="${pag.hayAnterior()}" th:href="@{/admin/geografia(vista=${vista}, ver=${ver}, q=${filtros['q']}, division=${filtros['division']}, comisaria=${filtros['comisaria']}, orden=${filtros['orden']}, dir=${filtros['dir']}, pagina=${pag.pagina() - 1})}"><svg class="i s16" aria-hidden="true"><use href="#i-chevron-left"/></svg>Anterior</a>
         <span th:text="'Página ' + ${pag.pagina()} + ' de ' + ${pag.paginas()}">Página 1 de 1</span>
-        <a class="btn btn-s btn-ch" th:if="${pag.haySiguiente()}" th:href="@{/admin/geografia(vista=${vista}, ver=${ver}, q=${filtros['q']}, division=${filtros['division']}, comisaria=${filtros['comisaria']}, pagina=${pag.pagina() + 1})}">Siguiente<svg class="i s16" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+        <a class="btn btn-s btn-ch" th:if="${pag.haySiguiente()}" th:href="@{/admin/geografia(vista=${vista}, ver=${ver}, q=${filtros['q']}, division=${filtros['division']}, comisaria=${filtros['comisaria']}, orden=${filtros['orden']}, dir=${filtros['dir']}, pagina=${pag.pagina() + 1})}">Siguiente<svg class="i s16" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
       </span>
     </div>
     </th:block>
@@ -88,5 +126,10 @@
 <th:block th:replace="~{fragments/pie :: pie}"></th:block>
 </div>
 <script th:src="${assets.url('/js/admin.js')}"></script>
+<th:block th:if="${vista == 'mapa' and mapaDisponible == true}">
+<script th:src="@{/vendor/leaflet/leaflet.js}"></script>
+<script th:src="${assets.url('/js/mapa-completo.js')}"></script>
+<script th:src="${assets.url('/js/admin-mapa.js')}"></script>
+</th:block>
 </body>
 </html>

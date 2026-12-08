@@ -22,6 +22,9 @@ import pe.edu.unmsm.sigdae.admin.Datos.Comisaria;
 import pe.edu.unmsm.sigdae.admin.Datos.Division;
 import pe.edu.unmsm.sigdae.admin.Datos.Pagina;
 import pe.edu.unmsm.sigdae.admin.Datos.Sector;
+import pe.edu.unmsm.sigdae.admin.GeografiaRepository;
+import java.util.ArrayList;
+import java.util.Comparator;
 import pe.edu.unmsm.sigdae.auth.SesionUsuario;
 import pe.edu.unmsm.sigdae.inbox.Opcion;
 
@@ -47,53 +50,102 @@ public class AdminGeografiaController {
     private final AdminRepository repo;
 
     private final PanelAdmin panel;
+    private final GeografiaRepository geografia;
 
-    public AdminGeografiaController(AdminRepository repo, PanelAdmin panel) {
+    public AdminGeografiaController(AdminRepository repo, PanelAdmin panel, GeografiaRepository geografia) {
+        this.geografia = geografia;
         this.repo = repo;
         this.panel = panel;
     }
 
-    // ---- lista -------------------------------------------------------------------------------------------------------
+    // ---- mapa y lista ------------------------------------------------------------------------------------------------
+    public record Columna(String clave, String texto, String dir, String aria) { }
+
     @GetMapping("/admin/geografia")
-    public String lista(@RequestParam(defaultValue = "comisarias") String vista, @RequestParam(required = false) String division,
+    public String lista(@RequestParam(required = false) String vista, @RequestParam(required = false) String division,
                         @RequestParam(required = false) String comisaria, @RequestParam(required = false) String q,
-                        @RequestParam(required = false) String ver,
+                        @RequestParam(required = false) String ver, @RequestParam(required = false) String orden,
+                        @RequestParam(required = false) String dir,
                         @RequestParam(defaultValue = "1") int pagina, HttpSession s, Model m) {
         boolean sectores = "sectores".equals(vista);
+        boolean mapa = !sectores && !"comisarias".equals(vista) && titulo(ver) == null;
+        boolean desc = "desc".equals(dir);
+        String[][] columnas = sectores
+                ? new String[][] {{"nombre", "Sector"}, {"comisaria", "Comisaría"}, {"denuncias", "Denuncias"}}
+                : new String[][] {{"nombre", "Comisaría"}, {"division", "División"}, {"sectores", "Sectores"}, {"oficiales", "Oficiales"}};
+        String clave = java.util.Arrays.stream(columnas).map(c -> c[0]).filter(c -> c.equals(orden)).findFirst().orElse("");
         m.addAttribute("u", sesion(s));
-        m.addAttribute("vista", sectores ? "sectores" : "comisarias");
-        m.addAttribute("filtros", Map.of("division", nz(division), "comisaria", nz(comisaria), "q", nz(q)));
+        m.addAttribute("vista", mapa ? "mapa" : sectores ? "sectores" : "comisarias");
+        m.addAttribute("filtros", Map.of("division", nz(division), "comisaria", nz(comisaria), "q", nz(q),
+                "orden", clave, "dir", desc ? "desc" : ""));
+        m.addAttribute("cols", java.util.Arrays.stream(columnas).map(c -> {
+            boolean activa = c[0].equals(clave);
+            return new Columna(c[0], c[1], activa && !desc ? "desc" : "", activa ? (desc ? "descending" : "ascending") : null);
+        }).toList());
         try {
+            PanelAdmin.Panel p = panel.datos();
+            m.addAttribute("totalComisarias", p.comisarias().size());
+            m.addAttribute("totalSectores", p.sectores());
+            m.addAttribute("totalDivisiones", p.divisiones().size());
+            m.addAttribute("totalOficiales", p.oficialesActivos() + p.oficialesInactivos());
+            m.addAttribute("divisiones", AnalisisAdmin.divisiones(p.divisiones()));
+            if (mapa) {
+                m.addAttribute("mapaDisponible", geografia.puntos().isPresent());
+                m.addAttribute("nombres", p.comisarias());
+                return "admin-geografia";
+            }
             String revision = sectores ? null : titulo(ver);
-            m.addAttribute("totalComisarias", panel.datos().comisarias().size());
-            m.addAttribute("totalSectores", panel.datos().sectores());
-            m.addAttribute("totalDivisiones", panel.datos().divisiones().size());
-            m.addAttribute("totalOficiales", panel.datos().oficialesActivos() + panel.datos().oficialesInactivos());
+            String texto = Nomina.plano(nz(q).trim());
             if (revision != null) {
-                PanelAdmin.Panel p = panel.datos();
-                List<Comisaria> filas = "sin-sectores".equals(ver) ? p.sinSectores()
-                        : "sin-oficiales".equals(ver) ? p.sinOficiales() : p.sinComandante();
-                int paginas = Math.max(1, (filas.size() + TAMANO - 1) / TAMANO);
-                int actual = Math.min(Math.max(1, pagina), paginas);
                 m.addAttribute("ver", ver);
                 m.addAttribute("revision", revision);
-                m.addAttribute("pag", new Pagina<>(filas.subList((actual - 1) * TAMANO, Math.min(filas.size(), actual * TAMANO)),
-                        filas.size(), actual, TAMANO));
-                m.addAttribute("divisiones", repo.divisiones());
+                m.addAttribute("pag", pagina("sin-sectores".equals(ver) ? p.sinSectores()
+                        : "sin-oficiales".equals(ver) ? p.sinOficiales() : p.sinComandante(), pagina));
             } else if (sectores) {
-                Pagina<Sector> pag = repo.sectores(largo(comisaria), q, Math.max(1, pagina), TAMANO);
-                m.addAttribute("pag", pag);
+                Long c = largo(comisaria);
+                List<Sector> filas = new ArrayList<>(p.listaSectores().stream()
+                        .filter(x -> c == null || x.comisariaId() == c)
+                        .filter(x -> texto.isEmpty() || Nomina.plano(x.nombre()).contains(texto)).toList());
+                Comparator<Sector> por = switch (clave) {
+                    case "nombre" -> Comparator.comparing(x -> Nomina.plano(x.nombre()));
+                    case "comisaria" -> Comparator.comparing(x -> Nomina.plano(x.comisaria()));
+                    case "denuncias" -> Comparator.comparingLong(Sector::denuncias);
+                    default -> null;
+                };
+                if (por != null) {
+                    filas.sort(desc ? por.reversed() : por);
+                }
+                m.addAttribute("pag", pagina(filas, pagina));
                 m.addAttribute("comisarias", repo.opcionesComisarias());
             } else {
-                Pagina<Comisaria> pag = repo.comisarias(largo(division), q, Math.max(1, pagina), TAMANO);
-                m.addAttribute("pag", pag);
-                m.addAttribute("divisiones", repo.divisiones());
+                Long d = largo(division);
+                List<Comisaria> filas = new ArrayList<>(p.comisarias().stream()
+                        .filter(x -> d == null || x.divisionId() == d)
+                        .filter(x -> texto.isEmpty() || Nomina.plano(x.nombre() + " " + x.direccion()).contains(texto)).toList());
+                Comparator<Comisaria> por = switch (clave) {
+                    case "nombre" -> Comparator.comparing(x -> Nomina.plano(x.nombre()));
+                    case "division" -> Comparator.comparing(Comisaria::division);
+                    case "sectores" -> Comparator.comparingLong(Comisaria::sectores);
+                    case "oficiales" -> Comparator.comparingLong(Comisaria::oficiales);
+                    default -> null;
+                };
+                if (por != null) {
+                    filas.sort(desc ? por.reversed() : por);
+                }
+                m.addAttribute("pag", pagina(filas, pagina));
             }
         } catch (SQLException e) {
             log.warn("No se pudo leer la geografía (ORA-{})", String.format("%05d", e.getErrorCode()));
             m.addAttribute("error", AdminCatalogosController.MSG_BD);
         }
         return "admin-geografia";
+    }
+
+    private static <T> Pagina<T> pagina(List<T> filas, int pagina) {
+        int paginas = Math.max(1, (filas.size() + TAMANO - 1) / TAMANO);
+        int actual = Math.min(Math.max(1, pagina), paginas);
+        return new Pagina<>(filas.subList((actual - 1) * TAMANO, Math.min(filas.size(), actual * TAMANO)),
+                filas.size(), actual, TAMANO);
     }
 
     private static String titulo(String ver) {

@@ -120,16 +120,12 @@ public class InicioController {
     /** Ficha de un catalogo en el inicio del administrador. */
     public record CatalogoResumen(String titulo, int valores, String href, String icono, String color, String nota) { }
 
-    /** Barra de un reparto (personal por rango, comisarias por division...): {@code ancho} en porcentaje. */
-    public record Reparto(String texto, String valor, String porcentaje, int ancho, String href) { }
-
-    /** Resumen compacto de las divisiones policiales. */
-    public record Divisiones(int total, String comisarias, String comisariasPromedio, String oficiales, String oficialesPromedio) { }
-
     /** Un asunto por revisar. */
     public record Revision(String icono, String texto, int total, String href) { }
 
     private final PanelAdmin panelAdmin;
+    private final Nomina nomina;
+    private final pe.edu.unmsm.sigdae.admin.GeografiaRepository geografia;
     private final BandejaRepository bandeja;
     private final SeguimientoRepository seguimiento;
     private final DetalleRepository detalles;
@@ -153,7 +149,10 @@ public class InicioController {
                             AdminRepository admin, Etiquetas etiquetas, Relativo relativo, ObjectMapper json,
                             UiQueryRepository uiq, Textos textos, ColaComisario cola, CasosDelDetective casosDet,
                             IntervencionRepository intervencionRepo, Analisis analisis,
-                            PanelAdmin panelAdmin) {
+                            PanelAdmin panelAdmin, Nomina nomina,
+                            pe.edu.unmsm.sigdae.admin.GeografiaRepository geografia) {
+        this.nomina = nomina;
+        this.geografia = geografia;
         this.panelAdmin = panelAdmin;
         this.analisis = analisis;
         this.intervencionRepo = intervencionRepo;
@@ -715,35 +714,35 @@ public class InicioController {
             cats.add(new CatalogoResumen(c.titulo(), items.size(), "/admin?tipo=" + c.slug(), c.icono(), c.color(), nota));
         });
         m.addAttribute("catalogos", cats);
-        m.addAttribute("porRango", reparto(p.catalogos().get(Catalogo.RANGOS), etiquetas::rango, "rango",
-                java.util.Comparator.comparingInt(i -> etiquetas.ordenRango(i.nombre()))));
-        m.addAttribute("porEspecialidad", reparto(p.catalogos().get(Catalogo.ESPECIALIDADES), etiquetas::especialidad,
-                "especialidad", (x, y) -> Long.compare(y.enUso(), x.enUso())));
-        var porDivision = p.divisiones().stream().mapToLong(d -> d.comisarias()).summaryStatistics();
-        var porComisaria = p.comisarias().stream().mapToLong(c -> c.oficiales()).summaryStatistics();
-        m.addAttribute("divisiones", new Divisiones(p.divisiones().size(), rango(porDivision), decimal(porDivision.getAverage()),
-                rango(porComisaria), decimal(porComisaria.getAverage())));
+        Nomina.Datos n = nomina.datos();
+        var divisiones = AnalisisAdmin.divisiones(p.divisiones());
+        m.addAttribute("piramide", AnalisisAdmin.piramide(p.catalogos().get(Catalogo.RANGOS), etiquetas::rango, etiquetas::ordenRango));
+        m.addAttribute("actividad", AnalisisAdmin.anillo(p.oficialesActivos(), p.oficialesInactivos()));
+        m.addAttribute("calor", AnalisisAdmin.calor(n.oficiales(), p.comisarias(), divisiones,
+                p.catalogos().get(Catalogo.ESPECIALIDADES), etiquetas::especialidad));
+        m.addAttribute("histograma", AnalisisAdmin.histograma(n.oficiales()));
+        long verdes = revisar.stream().filter(r -> r.total() == 0).count();
+        m.addAttribute("salud", AnalisisAdmin.anillo(verdes, revisar.size() - verdes));
+        miniMapa(m, divisiones);
     }
 
-    private static String rango(java.util.LongSummaryStatistics s) {
-        return s.getCount() == 0 ? "—" : s.getMin() == s.getMax() ? miles(s.getMin()) : miles(s.getMin()) + " a " + miles(s.getMax());
-    }
-
-    private static String decimal(double v) {
-        return String.format(java.util.Locale.US, "%.1f", v).replace('.', ',');
-    }
-
-    private static List<Reparto> reparto(List<pe.edu.unmsm.sigdae.admin.Datos.Item> items,
-                                         java.util.function.Function<String, String> nombre, String filtro,
-                                         java.util.Comparator<pe.edu.unmsm.sigdae.admin.Datos.Item> orden) {
-        long max = items.stream().mapToLong(i -> i.enUso()).max().orElse(1);
-        long total = items.stream().mapToLong(i -> i.enUso()).sum();
-        return items.stream().sorted(orden).map(i -> {
-            double pct = 100.0 * i.enUso() / Math.max(1, total);
-            return new Reparto(nombre.apply(i.nombre()), miles(i.enUso()),
-                    i.enUso() > 0 && pct < 0.1 ? "<0,1 %" : decimal(pct) + " %",
-                    (int) Math.round(100.0 * i.enUso() / Math.max(1, max)), "/admin/personal?" + filtro + "=" + i.id());
-        }).toList();
+    /** Puntos para el mini mapa del hero; si el script 48 no se ejecuto, no hay atributo y se muestra la tarjeta. */
+    private void miniMapa(Model m, List<AnalisisAdmin.DivisionColor> divisiones) throws SQLException {
+        try {
+            var puntos = geografia.puntos();
+            if (puntos.isEmpty()) {
+                return;
+            }
+            var color = divisiones.stream().collect(java.util.stream.Collectors.toMap(AnalisisAdmin.DivisionColor::id,
+                    AnalisisAdmin.DivisionColor::color));
+            m.addAttribute("comisariasJson", json.writeValueAsString(puntos.get().stream()
+                    .filter(x -> x.lat() != null && x.lon() != null)
+                    .map(x -> java.util.Map.of("n", x.nombre(), "lat", x.lat(), "lon", x.lon(),
+                            "c", color.getOrDefault(x.divisionId(), "#475569")))
+                    .toList()));
+        } catch (JsonProcessingException e) {
+            log.warn("No se pudo preparar el mini mapa");
+        }
     }
 
     private static String miles(long n) {

@@ -15,6 +15,7 @@ import pe.edu.unmsm.sigdae.admin.Datos.Division;
 import pe.edu.unmsm.sigdae.admin.Datos.Item;
 import pe.edu.unmsm.sigdae.admin.Datos.Oficial;
 import pe.edu.unmsm.sigdae.admin.Datos.Pagina;
+import pe.edu.unmsm.sigdae.admin.Datos.Sector;
 
 /**
  * Resumen del administrador de datos (inicio, campana y vistas «por revisar»). Solo usa las funciones de lectura de
@@ -29,7 +30,7 @@ public class PanelAdmin {
     public record Panel(Map<Catalogo, List<Item>> catalogos, List<Comisaria> comisarias, List<Division> divisiones,
                         int oficialesActivos, int oficialesInactivos, int sectores, List<Comisaria> sinSectores,
                         List<Comisaria> sinOficiales, List<Comisaria> sinComandante, List<Oficial> inactivosConCasos,
-                        int repetidos) {
+                        int repetidos, List<Sector> listaSectores) {
         public int valores() {
             return catalogos.values().stream().mapToInt(List::size).sum();
         }
@@ -74,18 +75,19 @@ public class PanelAdmin {
             catalogos.put(c, repo.catalogo(c));
         }
         List<Comisaria> comisarias = todas(p -> repo.comisarias(null, null, p, PAGINA));
+        List<Sector> sectores = todas(p -> repo.sectores(null, null, p, PAGINA));
         Nomina.Datos n = nomina.datos();
         Set<Long> conComandante = n.oficiales().stream()
                 .filter(o -> "COMMANDER".equals(o.rango()) && "ACTIVE".equals(o.estado()))
                 .map(Oficial::comisariaId).collect(Collectors.toSet());
         int activos = (int) n.oficiales().stream().filter(o -> "ACTIVE".equals(o.estado())).count();
         return new Panel(catalogos, comisarias, repo.divisiones(), activos, n.oficiales().size() - activos,
-                repo.sectores(null, null, 1, 1).total(),
+                sectores.size(),
                 comisarias.stream().filter(c -> c.sectores() == 0).toList(),
                 comisarias.stream().filter(c -> c.oficiales() == 0).toList(),
                 comisarias.stream().filter(c -> !conComandante.contains(c.id())).toList(),
                 n.oficiales().stream().filter(o -> !"ACTIVE".equals(o.estado()) && o.casosActivos() > 0).toList(),
-                n.repetidos().size());
+                n.repetidos().size(), sectores);
     }
 
     private static <T> List<T> todas(Lector<T> lector) throws SQLException {

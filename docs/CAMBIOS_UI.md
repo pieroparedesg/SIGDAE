@@ -766,3 +766,10 @@ Verificado con datos reales el 07/12/2026: detective (Próximas 2, Pendientes 2,
 **Script `47_unique_officer_names.sql` (sin ejecutar).** Por defecto hace la prueba y termina en `ROLLBACK`; para aplicar, `c_apply := TRUE`. Simulado en memoria: 10.813 renombrados, 0 repetidos por comisaría, 1.627 nombres distintos (cada nombre original queda una vez por comisaría, hasta 109 homónimos en todo el sistema).
 
 **Interfaz.** Tablas sin scroll interno y con encabezado fijo; nómina en memoria (`Nomina`, unos 2 s la primera vez) para ordenar columnas, buscar CIP exacto y contar homónimos; alta de catálogos en modal; candado con motivo; «Fiscalía NN» en pantalla; cuatro KPIs en Geografía; formularios por secciones con validación en línea; rangos por jerarquía (orden fijado en la aplicación: la base no lo guarda); divisiones en tabla resumen.
+
+## Administrador: rediseño visual (07/12/2026)
+
+**Script `48_ui_geography.sql` (sin ejecutar).** Paquete `pkg_ui_geography` (`list_station_points`, `list_station_sectors`) y `GRANT EXECUTE` a `role_data_admin`. Añade 1 paquete (2 objetos en `USER_OBJECTS`); ninguna tabla, vista, índice ni tipo. Hasta ejecutarlo, Geografía muestra «El mapa se activará al ejecutar el script» y el inicio una tarjeta en lugar del mini mapa. Las pruebas de la parte 2 no se han corrido.
+**Capturas `-SIMULADO`.** Se tomaron con una instancia de prueba fuera del proyecto que sustituye solo `GeografiaRepository`: contornos del archivo con que se generó el script 42; nombres, oficiales y denuncias, de la base. Falta comprobar el mapa contra el paquete real.
+**Pantallas.** Geografía con pestañas Mapa y Lista (ordenable); Personal por comisaría (alertas, organigrama, gráficos, listado por especialidad) y «Todo el personal» ordenado por jerarquía; Inicio con pirámide de rangos, anillo de actividad, división × especialidad, casos por detective y salud de datos; Catálogos con gráfico de uso. Todo se calcula en la aplicación con lo que ya leía.
+**Observación del dato.** Las comisarías están repartidas en las divisiones de forma rotativa (la división 01 tiene la 1, la 12, la 23…), así que los colores del mapa no forman zonas.
