@@ -34,9 +34,10 @@ public class CasosDelDetective {
     private static final int MAX_LLAMADAS = 20;
     private static final int DIAS_ALERTA = 15;
 
-    /** Un caso con lo que sale de su historial. {@code principal} es la acción propia de su estado, o nulo. */
+    /** Un caso con lo que sale de su historial. {@code principal} es la acción propia de su estado, o nulo;
+     *  sin {@code conHistorial}, {@code dias} cuenta desde la asignación y no es un cambio de estado. */
     public record Ficha(Caso c, String prioridad, long dias, boolean demorado, LocalDateTime ultimoCambio,
-                        String nota, LocalDateTime notaFecha, List<String> acciones, String principal) { }
+                        String nota, LocalDateTime notaFecha, List<String> acciones, String principal, boolean conHistorial) { }
 
     public record Pedido(long denunciaId, int anio, Solicitud s) { }
 
@@ -102,7 +103,7 @@ public class CasosDelDetective {
         List<String> acciones = acciones(c.estado(), c.solicitudPendiente() != null);
         String principal = acciones.contains("derivacion") ? "derivacion" : acciones.contains("avance") ? "avance" : null;
         return new Ficha(c, Prioridad.de(c.estado(), c.registrada(), c.monto(), c.moneda(), ahora), dias,
-                activo(c.estado()) && dias >= DIAS_ALERTA, ultimo, nota, notaFecha, acciones, principal);
+                activo(c.estado()) && dias >= DIAS_ALERTA, ultimo, nota, notaFecha, acciones, principal, !eventos.isEmpty());
     }
 
     public List<Ficha> fichas(SesionUsuario u, List<Caso> casos) throws SQLException {

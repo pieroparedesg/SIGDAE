@@ -183,10 +183,8 @@
           </div>
           <div class="exp-int" th:if="${intDeCaso != null}" th:with="in=${intDeCaso.get(k.id())}">
             <svg class="i s16" aria-hidden="true"><use href="#i-calendar-clock"/></svg><span th:text="${in != null} ? ${in.tipoTexto() + ' · ' + in.cuando() + ' · ' + in.estadoTexto()} : 'Sin intervenciones registradas'">intervención</span></div>
-          <div class="exp-nota" th:classappend="${f.nota() == null} ? 'vacia'">
-            <th:block th:if="${f.nota() != null}"><span class="nota2" th:text="${f.nota()}" th:title="${f.nota()}">nota</span><small th:text="'Última anotación · ' + ${@relativo.hace(f.notaFecha())}">cuándo</small></th:block>
-            <span th:if="${f.nota() == null}">Sin anotaciones todavía</span>
-          </div>
+          <div class="exp-nota" th:if="${f.nota() != null}"><span class="nota2" th:text="${f.nota()}" th:title="${f.nota()}">nota</span><small th:text="'Última anotación · ' + ${@relativo.hace(f.notaFecha())}">cuándo</small></div>
+          <p class="exp-mov" th:if="${f.nota() == null and f.conHistorial()}" th:text="'Pasó a ' + ${es.texto()} + ' · ' + (${f.dias() == 0} ? 'hoy' : 'hace ' + ${f.dias()} + (${f.dias() == 1} ? ' día' : ' días'))">movimiento</p>
           <small class="pide" th:if="${k.solicitudPendiente() != null}" th:text="'Pidió ' + (${k.solicitudPendiente() == 'ARCHIVE'} ? 'archivo' : 'derivación') + ' · espera al comisario'">Solicitud</small>
           <footer>
             <button type="button" class="btn btn-s btn-ch" th:attr="data-ver=${k.id()}">Abrir caso</button>

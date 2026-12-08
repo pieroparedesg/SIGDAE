@@ -719,3 +719,5 @@ Verificado con datos reales el 07/12/2026: detective (Próximas 2, Pendientes 2,
 **Pulidos (07/12/2026):** referencia relativa junto a la fecha («mañana», «en N días»; «hace N días» en ámbar en las pendientes); tarjetas de expedientes con la misma estructura (intervención y anotación, o su ausencia) para que no queden huecos; nota del mapa «Mostrando N de M casos; los otros K pertenecen a otras jurisdicciones».
 
 **Rediseño visual (07/12/2026):** tarjeta verde oscura «Próxima intervención» en el hero (la más cercana en grande, hasta dos más en filas y enlace al resto); filas con insignia de calendario y patrullero (`ilustraciones/patrullero_linea.svg`, el del pie) o icono de recorrido en los patrullajes; ámbar en las pendientes y tono sobrio en las realizadas. La función no devuelve distrito ni jefe operativo: se muestra la dirección del caso.
+
+**Sin anotación (07/12/2026):** en lugar del recuadro «Sin anotaciones todavía», la tarjeta muestra el último cambio de estado («Pasó a En investigación · hace N días»), tomado del historial que ya se consultaba.
