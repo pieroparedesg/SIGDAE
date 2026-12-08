@@ -15,9 +15,9 @@ public class Retratos {
     /** {@code ruta} bajo static/ y texto alternativo. */
     public record Retrato(String ruta, String alt) { }
 
-    private static final Retrato MUJER = new Retrato("/img/retratos/poli_mujer.png",
+    private static final Retrato MUJER = new Retrato("/img/retratos/oficial_mujer.svg",
             "Ilustración de una oficial de la Policía Nacional del Perú");
-    private static final Retrato HOMBRE = new Retrato("/img/retratos/poli_hombre.png",
+    private static final Retrato HOMBRE = new Retrato("/img/retratos/oficial_hombre.svg",
             "Ilustración de un oficial de la Policía Nacional del Perú");
 
     private static final Map<String, Retrato> POR_CUENTA = Map.of(

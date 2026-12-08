@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500" viewBox="0 0 400 500">
+  <!-- Retrato propio del proyecto SIGDAE: formas planas, sin marcas, escudos ni logotipos. -->
+  <circle cx="200" cy="238" r="178" fill="#E4EFEA"/>
+  <circle cx="200" cy="238" r="178" fill="none" stroke="#C5A059" stroke-width="3" stroke-dasharray="190 80" stroke-linecap="round"/>
+
+  <!-- cola de caballo -->
+  <path d="M258 170c52 6 66 52 56 100-6 30 6 46 18 56-42 8-70-22-66-62 3-34-4-60-22-70z" fill="#33231D"/>
+
+  <!-- cuello y casaca -->
+  <path d="M174 262h52v70h-52z" fill="#B9805C"/>
+  <path d="M174 286c16 15 36 15 52 0v10c-16 17-36 17-52 0z" fill="#A36C4B"/>
+  <path d="M68 500c2-98 34-158 104-180l28 24 28-24c70 22 102 82 104 180z" fill="#15594A"/>
+  <path d="M172 306l28 38-14 12-28-42zM228 306l-28 38 14 12 28-42z" fill="#0F4A3A"/>
+  <path d="M200 346v154" stroke="#0B382C" stroke-width="6"/>
+  <path d="M196 356h8v26h-8z" fill="#C5A059"/>
+  <path d="M96 414q104 22 208 0" fill="none" stroke="#C5A059" stroke-width="8"/>
+  <g stroke="#0B382C" stroke-width="16" stroke-linecap="round"><path d="M108 350l44-20M292 350l-44-20"/></g>
+  <g stroke="#C5A059" stroke-width="4"><path d="M124 335l7 17M276 335l-7 17"/></g>
+
+  <!-- cabeza -->
+  <circle cx="137" cy="212" r="11" fill="#B9805C"/>
+  <circle cx="263" cy="212" r="11" fill="#B9805C"/>
+  <path d="M138 166h124v48c0 46-29 78-62 78s-62-32-62-78z" fill="#CC956F"/>
+  <path d="M134 160c20 6 66 4 96-16 6 14 18 22 36 28v34l-12-26c-40 10-80 8-108-2l-12 40z" fill="#33231D"/>
+  <circle cx="139" cy="231" r="5" fill="#C5A059"/>
+  <circle cx="261" cy="231" r="5" fill="#C5A059"/>
+  <path d="M160 196q13-7 25-1M215 195q12-6 25 1" fill="none" stroke="#33231D" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="173" cy="212" r="6" fill="#2B201C"/>
+  <circle cx="227" cy="212" r="6" fill="#2B201C"/>
+  <path d="M164 206l-7-4M236 206l7-4" stroke="#2B201C" stroke-width="3" stroke-linecap="round"/>
+  <path d="M200 220v18q0 5-7 5" fill="none" stroke="#A36C4B" stroke-width="4" stroke-linecap="round"/>
+  <path d="M181 259q19 16 38 0z" fill="#9B4A45"/>
+
+  <!-- boina -->
+  <path d="M136 158c-26-6-34-34-10-52 28-24 92-30 134-14 30 12 38 38 18 52-10 8-22 12-30 14z" fill="#0F4A3A"/>
+  <path d="M148 118c30-18 78-22 112-10" fill="none" stroke="#1B6450" stroke-width="5" stroke-linecap="round"/>
+  <path d="M135 150q65-14 130 0l-1 16q-64-12-128 0z" fill="#082B22"/>
+  <circle cx="171" cy="132" r="11" fill="#C5A059"/>
+</svg>

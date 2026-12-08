@@ -123,4 +123,4 @@ Cada rol se conecta con su propio usuario Oracle y solo tiene los permisos de su
 
 **Fotografías e ilustraciones**
 
-Las fotografías, ilustraciones, escudos y portadas incluidos en este repositorio se usan únicamente con fines académicos. Los derechos pertenecen a sus respectivos titulares. Las ilustraciones de las carpetas `ilustraciones/` y `derivacion-fiscalia.svg` se hicieron para SIGDAE.
+Las fotografías, ilustraciones, escudos y portadas incluidos en este repositorio se usan únicamente con fines académicos. Los derechos pertenecen a sus respectivos titulares. Las ilustraciones de las carpetas `ilustraciones/`, los retratos del saludo (`img/retratos/`) y `derivacion-fiscalia.svg` se hicieron para SIGDAE.

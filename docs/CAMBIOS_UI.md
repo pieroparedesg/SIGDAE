@@ -848,3 +848,4 @@ Mapa tenue a la izquierda y foto a la derecha sobre un mismo verde; tarjeta de 4
 - «Derivacion a Fiscalia» usa una ilustracion propia (`img/derivacion-fiscalia.svg`); se retiro la imagen de terceros.
 - El repositorio ya no incluye el volcado `.dmp`; `.gitignore` excluye volcados, archivos de entorno, wallets y credenciales.
 - README con aviso de proyecto academico, scripts hasta el 51 y creditos; credito ODbL dentro de `mapa-lima.svg`.
+- Retratos del saludo propios en SVG (`img/retratos/oficial_hombre.svg` y `oficial_mujer.svg`); sustituyen a los PNG anteriores, que venian de una grafica de terceros.
