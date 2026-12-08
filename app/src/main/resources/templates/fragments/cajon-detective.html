@@ -16,6 +16,19 @@
   <button type="button" class="btn btn-p btn-ch" th:if="${f.principal() == 'derivacion'}" th:attr="data-accion='derivacion', data-id=${f.c().id()}">Solicitar derivación</button>
 </th:block>
 
+<!-- Intervenciones de un caso (cajón del detective y del comisario). -->
+<th:block th:fragment="intervenciones(lista)">
+    <div th:if="${lista != null and !lista.isEmpty()}">
+      <p class="st">Intervenciones</p>
+      <ul class="ped">
+        <li th:each="in : ${lista}">
+          <div class="ped-cab"><b th:text="${in.tipoTexto()} + ' · ' + ${in.cuando()}">fecha</b><span class="int-est" th:classappend="${in.estado()}" th:text="${in.estadoTexto()}">estado</span></div>
+          <small th:text="${in.sector()} + (${in.efectivos() > 0} ? ' · ' + ${in.efectivos()} + (${in.efectivos() == 1} ? ' efectivo asignado' : ' efectivos asignados') : '')">sector</small>
+        </li>
+      </ul>
+    </div>
+</th:block>
+
 <!-- Contenido del cajón del detective (capas.js lo inserta en .cj-b). Datos reales; nada de ejemplo. -->
 <th:block th:fragment="cuerpo">
   <div th:if="${sinAcceso == true}" class="aviso mal" role="alert" data-sin-acceso>
@@ -74,15 +87,7 @@
       <p style="margin:0;color:var(--tx2)" th:text="${@textos.descripcion(d.descripcion())}">Descripción</p>
     </div>
 
-    <div th:if="${intervenciones != null and !intervenciones.isEmpty()}">
-      <p class="st">Intervenciones</p>
-      <ul class="ped">
-        <li th:each="in : ${intervenciones}">
-          <div class="ped-cab"><b th:text="${in.tipoTexto()} + ' · ' + ${in.cuando()}">fecha</b><span class="int-est" th:classappend="${in.estado()}" th:text="${in.estadoTexto()}">estado</span></div>
-          <small th:text="${in.sector()} + (${in.efectivos() > 0} ? ' · ' + ${in.efectivos()} + (${in.efectivos() == 1} ? ' efectivo asignado' : ' efectivos asignados') : '')">sector</small>
-        </li>
-      </ul>
-    </div>
+    <th:block th:replace="~{fragments/cajon-detective :: intervenciones(${intervenciones})}"></th:block>
 
     <div th:if="${!solicitudes.isEmpty()}">
       <p class="st">Solicitudes al comisario</p>

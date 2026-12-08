@@ -38,6 +38,12 @@ public record Intervencion(long id, long denunciaId, String tipo, LocalDateTime 
         return todas.stream().filter(Intervencion::programada).sorted(Comparator.comparing(Intervencion::fecha)).toList();
     }
 
+    /** Las programadas del día más cercano que tenga alguna. */
+    public static List<Intervencion> delProximoDia(List<Intervencion> todas) {
+        List<Intervencion> p = proximas(todas);
+        return p.stream().filter(i -> i.fecha().toLocalDate().equals(p.get(0).fecha().toLocalDate())).toList();
+    }
+
     /** Las programadas para el día siguiente a {@code hoy} (hora de Lima). */
     public static List<Intervencion> deManana(List<Intervencion> todas, LocalDate hoy) {
         return proximas(todas).stream().filter(i -> i.fecha().toLocalDate().equals(hoy.plusDays(1))).toList();

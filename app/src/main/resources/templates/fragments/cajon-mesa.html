@@ -77,6 +77,8 @@
       <p style="margin:0;color:var(--tx2)" th:text="${@textos.descripcion(d.descripcion())}">Descripción</p>
     </div>
 
+    <th:block th:replace="~{fragments/cajon-detective :: intervenciones(${intervenciones})}"></th:block>
+
     <div>
       <p class="st">Línea de tiempo del caso</p>
       <ol class="linea">

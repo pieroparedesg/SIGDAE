@@ -30,6 +30,13 @@ class IntervencionTest {
     }
 
     @Test
+    void delProximoDiaJuntaLasDeEsaFecha() {
+        Intervencion otra = i(5, "SCHEDULED", "2026-12-08T08:00");
+        assertEquals(List.of(otra, manana), Intervencion.delProximoDia(List.of(lejana, manana, otra, hecha)));
+        assertEquals(List.of(), Intervencion.delProximoDia(List.of(hecha, sinResultado)));
+    }
+
+    @Test
     void laDestacadaPrefiereLaProximaYLuegoLaSinResultado() {
         assertEquals(manana, Intervencion.destacada(List.of(hecha, sinResultado, lejana, manana)).orElseThrow());
         assertEquals(sinResultado, Intervencion.destacada(List.of(hecha, sinResultado)).orElseThrow());

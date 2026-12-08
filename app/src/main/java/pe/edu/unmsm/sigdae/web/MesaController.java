@@ -52,9 +52,12 @@ public class MesaController {
     private final RegistroRepository registro;
     private final Relativo relativo;
     private final ObjectMapper json;
+    private final pe.edu.unmsm.sigdae.inbox.IntervencionRepository intervencionRepo;
 
     public MesaController(UiQueryRepository uiq, DetalleRepository detalles, AccionesRepository acciones,
-                          RegistroRepository registro, Relativo relativo, ObjectMapper json) {
+                          RegistroRepository registro, Relativo relativo, ObjectMapper json,
+                          pe.edu.unmsm.sigdae.inbox.IntervencionRepository intervencionRepo) {
+        this.intervencionRepo = intervencionRepo;
         this.uiq = uiq;
         this.detalles = detalles;
         this.acciones = acciones;
@@ -148,6 +151,7 @@ public class MesaController {
             m.addAttribute("pasos", pasos(f.get(), d.get(), eventos, u));
             if (u.rol() == pe.edu.unmsm.sigdae.auth.Rol.COMISARIO) {
                 m.addAttribute("decision", BandejaController.decision(f.get()));
+                m.addAttribute("intervenciones", intervencionRepo.deCaso(u.rol(), u.oficialId(), id));
             }
             mapaDelCaso(u, f.get(), id, m);
         } catch (SQLException e) {

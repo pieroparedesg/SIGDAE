@@ -546,7 +546,7 @@ public class InicioController {
         resumen.add(new Trozo(carga.activos() + " de " + carga.limite() + " casos activos", true));
         if (programadas > 0) {
             resumen.add(new Trozo(" y tiene ", false));
-            resumen.add(new Trozo(programadas + (programadas == 1 ? " intervención programada" : " intervenciones programadas"), true));
+            resumen.add(new Trozo(programadas + (programadas == 1 ? " caso" : " casos") + " en estado «Intervención programada»", true));
         }
         resumen.add(new Trozo(". ", false));
         if (pendientes > 0) {
@@ -575,7 +575,8 @@ public class InicioController {
         m.addAttribute("fichasTotal", fichas.size());
 
         List<Intervencion> intervenciones = intervencionRepo.mias(u.rol(), u.oficialId()).orElse(List.of());
-        Intervencion.proximas(intervenciones).stream().findFirst().ifPresent(i -> m.addAttribute("proximaInt", i));
+        List<Intervencion> proximas = Intervencion.delProximoDia(intervenciones);
+        if (!proximas.isEmpty()) m.addAttribute("proximasInt", proximas);
         m.addAttribute("intDeCaso", intervenciones.stream().collect(java.util.stream.Collectors.groupingBy(Intervencion::denunciaId))
                 .entrySet().stream().collect(java.util.stream.Collectors.toMap(Map.Entry::getKey,
                         e -> Intervencion.destacada(e.getValue()).orElseThrow())));

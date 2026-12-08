@@ -704,12 +704,14 @@ Solo interfaz: sin scripts, sin consultas nuevas y sin cambios en la base.
 
 ## U. Intervenciones del detective (script 45, solo lectura)
 
-**Script:** `database/45_ui_intervention.sql` (40, 41 y 44 siguen reservados). **No se ha ejecutado**: lo corre el usuario en SQL Developer como SIGDAE, por partes: diagnóstico (solo SELECT), paquete y GRANT, pruebas con ROLLBACK. La prueba 7 (rol sin permiso) se corre a mano con `u_desk01`.
+**Script:** `database/45_ui_intervention.sql` (40, 41 y 44 siguen reservados). **Ejecutado por el usuario el 07/12/2026** (14 de 14 pruebas). Lo corrió el usuario en SQL Developer como SIGDAE, por partes: diagnóstico (solo SELECT), paquete y GRANT, pruebas con ROLLBACK. La prueba 7 (rol sin permiso) se corre a mano con `u_desk01`.
 
 **Objetos nuevos:** 1 paquete, `pkg_ui_intervention` (especificación y cuerpo), con `list_my_interventions` y `list_case_interventions`; 2 GRANT EXECUTE (`role_investigator`, `role_commissioner`). Ninguna tabla, vista, índice, disparador ni secuencia.
 
 - La base no distingue entre detectives (comparten `u_detective01`): la aplicación pasa el `officer_id` de la sesión web, como en `pkg_case_followup`.
 - La fecha sale de la base ya en hora de Lima; la aplicación no la vuelve a convertir.
-- El comisario recibe solo la lectura (la usará al decidir una derivación); su interfaz no cambia.
+- El comisario ve las intervenciones en el cajón de una denuncia de su comisaría; la de otra comisaría no se abre.
 
-**Interfaz (aparece sola al instalar el paquete):** enlace «Intervenciones» y página con Próximas, Pendientes de resultado y Realizadas (sin próximas, las pendientes van primero); «Próxima intervención» en el hero solo si hay una futura; fecha en la tarjeta y en el cajón; aviso en la campana si hay una mañana. Mientras no exista, no se muestra nada. No se puede programar ni registrar resultados.
+**Interfaz (aparece sola al instalar el paquete):** enlace «Intervenciones» y página con Próximas, Pendientes de resultado y Realizadas (sin próximas, las pendientes van primero); en el hero, todas las del día futuro más cercano (solo si hay); fecha en la tarjeta y en el cajón; aviso en la campana si hay una mañana. Mientras no exista, no se muestra nada. No se puede programar ni registrar resultados.
+
+Verificado con datos reales el 07/12/2026: detective (Próximas 2, Pendientes 2, Realizadas 4, dos avisos para el 08/12) y comisario, sin errores de consola ni respuestas 4xx/5xx en el recorrido. La página de Intervenciones muestra además el estado del caso.

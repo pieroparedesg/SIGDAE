@@ -27,7 +27,8 @@
         <div class="td-mod" th:with="mo=${@etiquetas.modalidad(k != null ? k.modalidad() : null)}">
           <th:block th:replace="~{fragments/modalidad :: ico(${mo.icono()}, true)}"></th:block>
           <span><button type="button" class="nro" th:attr="data-ver=${in.denunciaId()}, aria-label='Ver expediente ' + ${in.denunciaId()}" th:text="'Denuncia ' + ${in.denunciaId()} + (${k != null} ? '-' + ${k.anio()} : '')">Denuncia</button>
-            <small th:text="${mo.texto()} + (${k != null} ? ' · ' + ${@textos.direccion(k.direccion())} : '')">lugar</small></span>
+            <small th:text="${mo.texto()} + (${k != null} ? ' · ' + ${@textos.direccion(k.direccion())} : '')">lugar</small>
+            <th:block th:if="${k != null}" th:with="es=${@etiquetas.estado(k.estado())}"><span class="est" th:style="'--c:' + ${es.color()}"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${es.icono()}"/></svg><span th:text="${es.texto()}">Estado del caso</span></span></th:block></span>
         </div>
         <div><span th:text="${in.sector()}">Sector</span><small th:if="${in.efectivos() > 0}" th:text="${in.efectivos()} + (${in.efectivos() == 1} ? ' efectivo asignado' : ' efectivos asignados')">efectivos</small></div>
         <span class="int-est" th:classappend="${in.estado()}" th:text="${in.estadoTexto()}">estado</span>

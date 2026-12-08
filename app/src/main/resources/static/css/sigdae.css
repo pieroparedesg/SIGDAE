@@ -1306,7 +1306,9 @@ body[data-base="/detective"] .inds.filtro .ind-t{white-space:normal}
 .portada-x.con-prox{display:flex;flex-direction:column}
 .prox-int{display:flex;flex-direction:column;gap:2px;padding:12px 24px;border-top:1px solid var(--ln2);text-decoration:none;color:inherit;background:var(--oro50)}
 .prox-int .m-t{display:flex;gap:8px;align-items:center;font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--tx3)}
-.prox-int b{font-size:18px;font-variant-numeric:tabular-nums}
+.prox-int b{font-size:16px;font-variant-numeric:tabular-nums}
+.prox-fila{display:flex;flex-direction:column;margin-top:4px}
+.int-lista .est{margin-top:4px}
 .prox-int small{color:var(--tx2);font-size:12.5px}
 .exp-int{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--tx2)}
 .exp-int svg{flex:0 0 16px;color:var(--oro700)}
