@@ -43,6 +43,42 @@ public final class PersonalComisaria {
         return "CAPTAIN".equals(o.rango()) || "LIEUTENANT".equals(o.rango());
     }
 
+    /** Valor del selector «Rango» para la tarjeta «Personal»: suboficiales y demas rangos sin mando. */
+    static final String BASE = "base";
+
+    static boolean deBase(Oficial o) {
+        return !comandante(o) && !supervisor(o);
+    }
+
+    private static final Map<String, String> PLURALES = Map.of("COMMANDER", "Comandantes", "CAPTAIN", "Capitanes",
+            "LIEUTENANT", "Tenientes", "SERGEANT", "Sargentos", "SUBOFFICER_1", "S1 PNP", "SUBOFFICER_2", "S2 PNP",
+            "SUBOFFICER", "Suboficiales");
+
+    static String plural(String codigo, String nombre) {
+        return PLURALES.getOrDefault(codigo, nombre);
+    }
+
+    /**
+     * Encabezado del filtro activo: «Inactivos», «Capitanes», «Inactivos y capitanes», «Capitanes de Patrullaje».
+     *
+     * @param rango plural del rango, {@link #BASE} o null
+     */
+    static String titulo(String estado, String rango, String especialidad) {
+        String e = "ACTIVE".equals(estado) ? "Activos" : "INACTIVE".equals(estado) ? "Inactivos" : null;
+        String r = BASE.equals(rango) ? "Suboficiales y demás rangos" : rango;
+        String t = e == null ? r : r == null ? e
+                : e + (BASE.equals(rango) ? " de " : " y ") + minuscula(r);
+        if (especialidad == null) {
+            return t == null ? "" : t;
+        }
+        return t == null ? especialidad : t + " · " + especialidad;
+    }
+
+    private static String minuscula(String s) {
+        // las siglas (S1 PNP) no cambian
+        return s.length() > 1 && Character.isLowerCase(s.charAt(1)) ? Character.toLowerCase(s.charAt(0)) + s.substring(1) : s;
+    }
+
     public static List<Renglon> renglones(List<Comisaria> comisarias, List<Oficial> oficiales) {
         Map<Long, List<Oficial>> por = oficiales.stream().collect(Collectors.groupingBy(Oficial::comisariaId));
         return comisarias.stream().map(c -> {
@@ -70,7 +106,7 @@ public final class PersonalComisaria {
                 .map(o -> new Jefe(o, aCargo.getOrDefault(o.id(), 0L))).toList();
         List<Jefe> supervisores = l.stream().filter(o -> activo(o) && supervisor(o)).sorted(porRango)
                 .map(o -> new Jefe(o, aCargo.getOrDefault(o.id(), 0L))).toList();
-        List<Oficial> base = l.stream().filter(o -> activo(o) && !comandante(o) && !supervisor(o)).toList();
+        List<Oficial> base = l.stream().filter(o -> activo(o) && deBase(o)).toList();
         long activos = l.stream().filter(PersonalComisaria::activo).count();
 
         // listado agrupado por especialidad (de la mas numerosa a la menos) y, dentro, por jerarquia

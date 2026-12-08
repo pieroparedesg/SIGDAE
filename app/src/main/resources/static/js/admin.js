@@ -108,8 +108,11 @@
       }
     };
     // el estado vive en el selector; las tarjetas solo lo reflejan y lo cambian
-    const tarjetas = $$('[data-estado]');
-    const marcar = () => tarjetas.forEach(t => t.setAttribute('aria-pressed', t.dataset.estado === busca.elements.estado.value));
+    const tarjetas = $$('[data-estado]'), organigrama = $$('[data-rango]');
+    const marcar = () => {
+      tarjetas.forEach(t => t.setAttribute('aria-pressed', t.dataset.estado === busca.elements.estado.value));
+      organigrama.forEach(t => t.setAttribute('aria-pressed', t.dataset.rango === busca.elements.rango.value));
+    };
     // un cambio de filtro actualiza la búsqueda y el listado de la comisaría sin recargar (el foco no se pierde)
     const filtrar = async () => {
       clearTimeout(espera);
@@ -120,18 +123,36 @@
         if (html === null || mio !== turno) return;
         const nueva = new DOMParser().parseFromString(html, 'text/html');
         ['#resultados', '#per-sec'].forEach(id => { const a = $(id), b = nueva.querySelector(id); if (a && b) a.innerHTML = b.innerHTML; });
+        const aviso = $('#per-aviso');
+        if (aviso) aviso.textContent = $('#per-sec .ad-activo strong')?.textContent || 'Sin filtros';
       } catch (e) {
         if (mio === turno) location.reload();
       }
     };
-    const elegir = estado => { busca.elements.estado.value = estado; filtrar(); };
-    tarjetas.forEach(t => t.addEventListener('click', () => elegir(t.dataset.estado)));
-    $('#per-sec')?.addEventListener('click', e => {
+    // tras un clic de filtro se lleva la vista al listado, salvo que ya se vea
+    const mostrarListado = () => {
+      const lista = $('#per-sec');
+      if (!lista) return;
+      const cab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cab-h')) || 0;
+      const r = lista.getBoundingClientRect();
+      if (r.top >= cab && (r.bottom <= innerHeight || r.top <= innerHeight - 240)) return;
+      const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      scrollTo({ top: scrollY + r.top - cab - 12, behavior: quieto ? 'instant' : 'smooth' });
+    };
+    // pulsar la tarjeta ya elegida quita su filtro
+    const alternar = async (campo, valor) => {
+      const control = busca.elements[campo];
+      control.value = control.value === valor ? '' : valor;
+      await filtrar();
+      mostrarListado();
+    };
+    tarjetas.forEach(t => t.addEventListener('click', () => alternar('estado', t.dataset.estado)));
+    organigrama.forEach(t => t.addEventListener('click', () => alternar('rango', t.dataset.rango)));
+    $('#per-sec')?.addEventListener('click', async e => {
       if (!e.target.closest('[data-ver-todos]')) return;
-      busca.elements.rango.value = '';
-      busca.elements.especialidad.value = '';
-      elegir('');
-      tarjetas[0]?.focus();
+      ['rango', 'especialidad', 'estado'].forEach(c => { busca.elements[c].value = ''; });
+      await filtrar();
+      $('#per-t')?.focus({ preventScroll: true });   // el botón desaparece: el foco queda en el listado
     });
     busca.elements.q.addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(pedir, 300); });
     $$('select', busca).forEach(s => s.addEventListener('change', filtrar));

@@ -89,7 +89,7 @@ public class AdminPersonalController {
                 m.addAttribute("elegida", elegida);
                 m.addAttribute("marcado", marcado);
                 // un solo juego de filtros: el mismo para la busqueda y para el listado de la comisaria abierta
-                m.addAttribute("filtrada", !(nz(rango) + nz(especialidad) + nz(estado)).isBlank());
+                m.addAttribute("tituloFiltro", tituloFiltro(n.oficiales(), rango, especialidad, estado));
                 m.addAttribute("detalle", PersonalComisaria.detalle(elegida.id(), n.oficiales(), etiquetas,
                         filtro, marcado, pagina));
             }
@@ -118,8 +118,21 @@ public class AdminPersonalController {
     private static Predicate<Oficial> filtro(String rango, String especialidad, String estado) {
         Long r = largo(rango), e = largo(especialidad);
         boolean conEstado = "ACTIVE".equals(estado) || "INACTIVE".equals(estado);
-        return o -> (r == null || o.rangoId() == r) && (e == null || o.especialidadId() == e)
+        boolean base = PersonalComisaria.BASE.equals(rango);
+        return o -> (r == null || o.rangoId() == r) && (!base || PersonalComisaria.deBase(o))
+                && (e == null || o.especialidadId() == e)
                 && (!conEstado || o.estado().equals(estado));
+    }
+
+    /** Texto del filtro puesto; vacio si no hay ninguno. */
+    private String tituloFiltro(List<Oficial> oficiales, String rango, String especialidad, String estado) {
+        Long r = largo(rango), e = largo(especialidad);
+        String enRango = PersonalComisaria.BASE.equals(rango) ? PersonalComisaria.BASE : r == null ? null
+                : oficiales.stream().filter(o -> o.rangoId() == r).findFirst()
+                        .map(o -> PersonalComisaria.plural(o.rango(), etiquetas.rango(o.rango()))).orElse("Rango elegido");
+        String enEspecialidad = e == null ? null : oficiales.stream().filter(o -> o.especialidadId() == e).findFirst()
+                .map(o -> etiquetas.especialidad(o.especialidad())).orElse("Especialidad elegida");
+        return PersonalComisaria.titulo(estado, enRango, enEspecialidad);
     }
 
     /** {@code ver}: las dos comprobaciones del inicio que enlazan aqui (nombres repetidos, inactivos con casos). */

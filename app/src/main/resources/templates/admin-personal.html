@@ -25,7 +25,8 @@
       <input type="hidden" name="comisaria" th:value="${elegida == null ? null : elegida.id()}"><input type="hidden" name="ver" th:value="${filtros['ver']}">
       <div class="buscar"><svg class="i s16" aria-hidden="true"><use href="#i-search"/></svg><label class="sr" for="q">Buscar un oficial por CIP exacto o nombre</label><input class="ctrl" id="q" name="q" type="search" autocomplete="off" maxlength="100" placeholder="Buscar oficial por CIP exacto o nombre" aria-keyshortcuts="/" th:value="${filtros['q']}"><kbd aria-hidden="true">/</kbd></div>
       <label class="sr" for="rango">Rango</label><select class="ctrl" id="rango" name="rango"><option value="">Todos los rangos</option>
-        <option th:each="o : ${rangos}" th:value="${o.id()}" th:text="${o.texto()}" th:selected="${filtros['rango'] == '' + o.id()}"></option></select>
+        <option th:each="o : ${rangos}" th:value="${o.id()}" th:text="${o.texto()}" th:selected="${filtros['rango'] == '' + o.id()}"></option>
+        <option value="base" th:selected="${filtros['rango'] == 'base'}">Suboficiales y demás rangos</option></select>
       <label class="sr" for="especialidad">Especialidad</label><select class="ctrl" id="especialidad" name="especialidad"><option value="">Todas las especialidades</option>
         <option th:each="o : ${especialidades}" th:value="${o.id()}" th:text="${o.texto()}" th:selected="${filtros['especialidad'] == '' + o.id()}"></option></select>
       <label class="sr" for="estado">Estado</label><select class="ctrl" id="estado" name="estado"><option value="">Cualquier estado</option>
@@ -86,20 +87,21 @@
         <div class="caja-h"><div class="caja-t"><h2 id="org-t"><svg class="i" aria-hidden="true"><use href="#i-users-round"/></svg>Organigrama</h2></div><small>Personal activo</small></div>
         <div class="ad-org">
           <div class="ad-org-n jefe">
-            <h3>Comandante</h3>
+            <h3 th:if="${detalle.comandantes().isEmpty()}">Comandante</h3>
+            <h3 th:unless="${detalle.comandantes().isEmpty()}"><button type="button" class="ad-org-b" aria-controls="per-sec" title="Filtrar el listado por este rango" th:with="r=${detalle.comandantes()[0].oficial().rangoId()}" th:attr="data-rango=${r}, aria-pressed=${filtros['rango'] == '' + r}">Comandante</button></h3>
             <th:block th:each="j : ${detalle.comandantes()}"><span class="ad-persona" th:classappend="${j.oficial().id() == marcado} ? 'resaltado'"><a th:href="@{'/admin/personal/' + ${j.oficial().id()}}" th:text="${j.oficial().nombreCompleto()}">Nombre</a><span class="ad-cip" th:text="'CIP ' + ${j.oficial().cip()}">CIP</span></span><small th:if="${j.aCargo() > 0}" th:text="'Supervisa a ' + ${j.aCargo()}">a cargo</small></th:block>
             <span class="ad-chip ambar" th:if="${detalle.comandantes().isEmpty()}"><svg class="i" aria-hidden="true"><use href="#i-triangle-alert"/></svg>Sin comandante activo</span>
           </div>
           <div class="ad-org-sup">
             <div class="ad-org-n" th:each="j : ${detalle.supervisores()}">
-              <h3 th:text="${@etiquetas.rango(j.oficial().rango())}">Rango</h3>
+              <h3><button type="button" class="ad-org-b" aria-controls="per-sec" title="Filtrar el listado por este rango" th:attr="data-rango=${j.oficial().rangoId()}, aria-pressed=${filtros['rango'] == '' + j.oficial().rangoId()}" th:text="${@etiquetas.rango(j.oficial().rango())}">Rango</button></h3>
               <span class="ad-persona" th:classappend="${j.oficial().id() == marcado} ? 'resaltado'"><a th:href="@{'/admin/personal/' + ${j.oficial().id()}}" th:text="${j.oficial().nombreCompleto()}">Nombre</a><span class="ad-cip" th:text="'CIP ' + ${j.oficial().cip()}">CIP</span></span>
-              <small th:text="${j.aCargo()} == 0 ? 'Sin personal a cargo' : 'Supervisa a ' + ${j.aCargo()}">a cargo</small>
+              <small th:if="${j.aCargo() > 0}" th:text="'Supervisa a ' + ${j.aCargo()}">a cargo</small>
             </div>
             <div class="ad-org-n" th:if="${detalle.supervisores().isEmpty()}"><span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-triangle-alert"/></svg>Sin supervisores activos</span></div>
           </div>
           <div class="ad-org-n base">
-            <h3>Personal</h3>
+            <h3><button type="button" class="ad-org-b" aria-controls="per-sec" title="Filtrar el listado por suboficiales y demás rangos" data-rango="base" th:attr="aria-pressed=${filtros['rango'] == 'base'}">Personal</button></h3>
             <b th:text="${#numbers.formatInteger(detalle.personal(), 1, 'POINT')}">0</b>
             <small th:text="${detalle.sinSupervisor() == 0} ? 'Todos tienen supervisor' : ${detalle.sinSupervisor()} + ' sin supervisor asignado'">supervisor</small>
           </div>
@@ -119,13 +121,18 @@
           </ul>
         </section>
       </div>
-      <section class="caja" id="per-sec" aria-labelledby="per-t" aria-live="polite">
-        <div class="caja-h"><div class="caja-t"><h2 id="per-t"><svg class="i" aria-hidden="true"><use href="#i-contact-round"/></svg>Personal de la comisaría</h2></div><small th:text="${filtrada} ? 'Filtrado: ' + ${detalle.pag().total()} + ' de ' + ${detalle.total()} : 'Agrupado por especialidad'">Agrupado por especialidad</small></div>
-        <div class="vacio" th:if="${detalle.pag().total() == 0}" th:with="solo=${filtros['rango'] == '' and filtros['especialidad'] == ''}">
+      <p class="sr" id="per-aviso" role="status"></p>
+      <section class="caja" id="per-sec" aria-labelledby="per-t">
+        <div class="caja-h"><div class="caja-t"><h2 id="per-t" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-contact-round"/></svg>Personal de la comisaría</h2></div><small>Agrupado por especialidad</small></div>
+        <div class="ad-activo" th:if="${tituloFiltro != ''}">
+          <svg class="i s16" aria-hidden="true"><use href="#i-list"/></svg>
+          <strong th:text="${tituloFiltro} + ' · ' + ${detalle.pag().total()}">Filtro · 0</strong>
+          <button type="button" class="btn btn-s btn-ch" data-ver-todos><svg class="i s16" aria-hidden="true"><use href="#i-x"/></svg>Quitar filtros</button>
+        </div>
+        <div class="vacio" th:if="${detalle.pag().total() == 0}">
           <svg class="i s20" aria-hidden="true"><use href="#i-users"/></svg>
-          <b th:text="${solo and filtros['estado'] == 'INACTIVE'} ? 'No hay oficiales inactivos en esta comisaría' : (${solo and filtros['estado'] == 'ACTIVE'} ? 'No hay oficiales activos en esta comisaría' : 'Ningún oficial cumple los filtros')">Sin resultados</b>
-          <p th:text="${solo} ? 'Todo su personal está en el otro estado.' : 'Pruebe con otro rango, especialidad o estado.'">Ayuda</p>
-          <button type="button" class="btn btn-s" data-ver-todos>Ver todo el personal</button>
+          <b>Ningún oficial de esta comisaría cumple el filtro</b>
+          <p>Quite los filtros para ver todo su personal.</p>
         </div>
         <div class="ad-grupo-esp" th:each="g : ${detalle.grupos()}">
           <h3><span th:text="${g.especialidad()}">Especialidad</span><small th:text="${g.total()} + (${g.total() == 1} ? ' oficial' : ' oficiales')">0</small></h3>

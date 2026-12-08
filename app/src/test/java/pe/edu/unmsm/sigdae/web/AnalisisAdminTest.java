@@ -80,4 +80,15 @@ class AnalisisAdminTest {
         assertEquals("Investigación", d.grupos().get(0).especialidad());
         assertEquals("COMMANDER", d.grupos().get(0).filas().get(0).rango());
     }
+
+    @org.junit.jupiter.api.Test
+    void tituloDelFiltroActivo() {
+        assertEquals("Inactivos", PersonalComisaria.titulo("INACTIVE", null, null));
+        assertEquals("Capitanes", PersonalComisaria.titulo("", "Capitanes", null));
+        assertEquals("Inactivos y capitanes", PersonalComisaria.titulo("INACTIVE", "Capitanes", null));
+        assertEquals("Activos y S1 PNP", PersonalComisaria.titulo("ACTIVE", "S1 PNP", null));
+        assertEquals("Inactivos de suboficiales y demás rangos", PersonalComisaria.titulo("INACTIVE", PersonalComisaria.BASE, null));
+        assertEquals("Capitanes · Patrullaje", PersonalComisaria.titulo(null, "Capitanes", "Patrullaje"));
+        assertEquals("", PersonalComisaria.titulo("", null, null));
+    }
 }
