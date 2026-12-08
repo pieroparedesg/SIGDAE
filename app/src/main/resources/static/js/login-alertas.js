@@ -13,7 +13,7 @@
   // zonas que no se tocan: la tarjeta, las líneas de texto de la cabecera y la fila de rasgos
   function vedadas() {
     const cajas = [document.querySelector('.tarj').getBoundingClientRect()];
-    document.querySelectorAll('.lg-marca p span, .lg-marca h1, .lg-rasgos li').forEach(el => {
+    document.querySelectorAll('.lg-marca p span, .lg-marca h1, .lg-pie span, .lg-rasgos li').forEach(el => {
       const r = document.createRange();
       r.selectNodeContents(el);
       cajas.push(...r.getClientRects());

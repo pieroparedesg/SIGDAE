@@ -1959,3 +1959,65 @@ th[aria-sort=ascending] .ad-orden .i{transform:rotate(180deg)}
   .lg-espera .halo,.lg-espera .anillo{display:none}
   .lg-espera.on .puntos i{animation:none}
 }
+
+/* login: tarjeta de dos caras (equipo del proyecto) y línea de pie */
+.volteo{width:min(440px,100%);perspective:1600px}
+.volteo-in{position:relative;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.45,.05,.25,1)}
+.volteo.girada .volteo-in{transform:rotateY(180deg)}
+.volteo .tarj{width:100%;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.volteo .tarj.dorso{position:absolute;inset:0;display:flex;flex-direction:column;transform:rotateY(180deg);animation:none}
+.bt-equipo{position:absolute;top:14px;right:12px;display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 11px;border:1px solid var(--ln);border-radius:999px;background:var(--sup);color:var(--v800);font:600 12.5px var(--f-ui);cursor:pointer;z-index:1}
+.bt-equipo:hover{border-color:var(--v300);background:var(--sup2)}
+.dorso-h{display:flex;align-items:center;gap:14px;padding:18px 22px 14px;border-bottom:3px solid var(--oro);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='110' fill='none'%3E%3Cg stroke='%239BD1B8' stroke-opacity='.2'%3E%3Cpath d='M0 28H34L52 46H98L116 28H150M52 46V82L34 100H0M98 46L124 72V110M34 28V0M124 72H150'/%3E%3C/g%3E%3Cg fill='%23C9A45C' fill-opacity='.55'%3E%3Ccircle cx='52' cy='46' r='2.6'/%3E%3Ccircle cx='116' cy='28' r='2'/%3E%3Ccircle cx='124' cy='72' r='2.6'/%3E%3Ccircle cx='34' cy='100' r='2'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(135deg,#00503D,#00342A);color:#fff;text-align:left}
+.dorso-h img{flex:0 0 auto;width:62px;height:62px;padding:4px;border:2px solid var(--oro);border-radius:50%;background:#fff}
+.dorso-h h2{margin:0;font-size:23px;line-height:1.15;color:#fff;font-weight:600}
+.dorso-h h2 em{font-style:normal;color:#DDC184;white-space:nowrap}
+.dorso-h h2:focus{outline:none}
+.dorso-h h2:focus-visible{outline:2px solid var(--oro300);outline-offset:3px}
+.dorso-h p{margin:5px 0 0;font-size:12px;color:#DCEBE4;line-height:1.35}
+.dorso-c{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 22px 4px}
+.ficha{display:flex;align-items:center;gap:14px}
+.avatar{flex:0 0 auto;display:grid;place-items:center;width:84px;height:84px;border:3px solid var(--oro);border-radius:50%;background:var(--v50);color:var(--v800);font:600 28px var(--f-tit,Georgia,serif);object-fit:cover}
+.ficha h3{margin:0 0 2px;font-size:16px;color:var(--v800);line-height:1.2}
+.ficha p{margin:0;font-size:11.5px;line-height:1.35;color:var(--tx2)}
+.ficha p.carrera{font-size:12.5px;font-weight:600;color:var(--tx)}
+.ficha p+p{margin-top:1px}
+.trabajo-t{margin:12px 0 4px;font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2)}
+.ac{border-top:1px solid var(--ln)}
+.ac h4{margin:0;font:inherit}
+.ac button{display:flex;align-items:center;gap:10px;width:100%;min-height:32px;padding:2px 4px;border:0;background:none;color:var(--tx);font:600 13px var(--f-ui);text-align:left;cursor:pointer}
+.ac button:hover{background:var(--sup2)}
+.ac button svg{color:var(--v);flex:0 0 auto}
+.ac button span{flex:1}
+.ac button .chev{color:var(--tx2);transition:transform .2s}
+.ac button[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.tarj .ac button:focus-visible{outline-offset:-2px}
+.ac-p p{margin:0;padding:0 4px 8px 30px;font-size:12.5px;line-height:1.4;color:var(--tx2)}
+.creditos{margin:0;padding:8px 0 2px;border-top:1px solid var(--ln);font-size:11px;line-height:1.45;color:var(--tx2)}
+.creditos strong{color:var(--tx)}
+.creditos a{color:var(--v);text-decoration:underline;text-underline-offset:2px}
+.dorso-p{padding:8px 22px 14px}
+.dorso-p .btn{width:100%}
+.tarj .dorso-p .btn-p{min-height:38px;font-size:14px}
+.lg-pie i{font-style:normal}
+.lg-pie{margin:0;text-align:center;font-size:12px;line-height:1.5;color:rgba(255,255,255,.92);text-shadow:0 1px 8px rgba(0,28,22,.95)}
+@media (min-width:1700px) and (min-height:900px){.lg-pie{font-size:13px;margin-top:-8px}}
+@media (max-width:600px){
+  .dorso-h{padding:14px 16px 12px;gap:12px}
+  .dorso-h h2{font-size:20px}
+  .dorso-c{padding-left:16px;padding-right:16px}
+  .dorso-p{padding-left:16px;padding-right:16px}
+  .ficha{flex-direction:column;text-align:center;gap:8px}
+  .ac button{min-height:40px}
+  .lg-pie span{display:block}
+  .lg-pie i{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .volteo{perspective:none}
+  .volteo-in,.volteo.girada .volteo-in{transform:none;transition:none;transform-style:flat}
+  /* sin giro: fundido corto (la regla general acorta las transiciones, por eso !important). La cara oculta ya está inerte */
+  .volteo .tarj{-webkit-backface-visibility:visible;backface-visibility:visible;transition-property:opacity!important;transition-duration:.2s!important}
+  .volteo .tarj.dorso{transform:none;opacity:0;pointer-events:none}
+  .volteo.girada .tarj.dorso{opacity:1;pointer-events:auto}
+  .volteo.girada .tarj.frente{opacity:0;pointer-events:none}
+}

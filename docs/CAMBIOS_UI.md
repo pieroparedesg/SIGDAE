@@ -812,3 +812,10 @@ Mapa tenue a la izquierda y foto a la derecha sobre un mismo verde; tarjeta de 4
 - Alertas animadas del mapa (`login-alertas.js` + `login-puntos.js`): puntos en tierra, fuera de la tarjeta y del título, máximo dos, sin movimiento con prefers-reduced-motion ni con la pestaña oculta.
 - Mapa a casi toda la altura, con relleno suave y contornos más claros. Escudo de la tarjeta a 94 px.
 - Foco inicial en Usuario, aviso de Bloq Mayús, sacudida al rechazar y píldora marcada.
+
+## Inicio de sesión: cara "Equipo" y logo de uRi Labs (08/12/2026, solo interfaz)
+
+- Botón "Equipo" que voltea la tarjeta (fundido con prefers-reduced-motion) y línea de pie del proyecto académico (`equipo.js`).
+- La cara posterior incluye el crédito "© OpenStreetMap contributors (ODbL)"; la foto de fondo va sin línea de crédito por decisión del equipo.
+- Logo vectorizado desde `img/urilabs_logo.png` con `herramientas/generar_logo_urilabs.py` (salidas en `img/urilabs/`).
+- Pendiente: foto del desarrollador (`img/piero.jpg`); hoy se muestran las iniciales.

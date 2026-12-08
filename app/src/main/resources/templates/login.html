@@ -18,8 +18,7 @@
   <!-- Fondo decorativo: mapa estático de Lima y Callao (límites de OpenStreetMap, sin consultas a Internet) a la
        izquierda y foto a la derecha, unidos sobre un mismo verde. La foto es un fondo CSS: no bloquea el formulario y en
        pantallas angostas ni se descarga. -->
-  <!--/* TODO: crédito de la foto (static/img/fondo.jpg). Falta la fuente y el autor; cuando se tengan, añadir el crédito
-          visible en el pie de las pantallas de la aplicación. No inventarlo. */-->
+  <!--/* La foto de fondo (static/img/fondo.jpg) va sin línea de crédito, por decisión del equipo. */-->
   <div class="lg-fondo" aria-hidden="true">
     <img class="lg-mapa" th:src="${assets.url('/img/mapa-lima.svg')}" alt="">
     <div class="lg-foto"></div>
@@ -33,7 +32,11 @@
         <h1><span>Sistema Geoespacial de Denuncias</span> <span>y <em>Alertas de Extorsión</em></span></h1>
       </header>
 
-      <section class="tarj" th:classappend="${error != null} ? 'sacude'" aria-labelledby="t-login">
+      <!-- Tarjeta de dos caras (equipo.js): al frente el ingreso, detrás el equipo del proyecto. -->
+      <div class="volteo" id="volteo">
+      <div class="volteo-in">
+      <section class="tarj frente" id="cara-login" th:classappend="${error != null} ? 'sacude'" aria-labelledby="t-login">
+        <button type="button" class="bt-equipo" id="b-equipo" aria-controls="cara-equipo"><svg class="i s16" aria-hidden="true"><use href="#i-users"/></svg>Equipo</button>
         <div class="tarj-h">
           <span class="sello-m"><img class="sello" th:src="@{/img/emblema.png}" alt="Emblema de la Policía Nacional del Perú" width="77" height="94"></span>
           <h2 id="t-login">Ingresar al sistema</h2>
@@ -53,6 +56,56 @@
         </div>
       </section>
 
+      <section class="tarj dorso" id="cara-equipo" aria-labelledby="t-equipo" aria-hidden="true" inert>
+        <header class="dorso-h">
+          <img th:src="${assets.url('/img/urilabs.svg')}" alt="" width="62" height="62">
+          <div>
+            <h2 id="t-equipo" tabindex="-1">Grupo 11 · <em>uRi Labs</em></h2>
+            <p>Administración de Base de Datos 2026-II · UNMSM-FISI</p>
+          </div>
+        </header>
+        <div class="dorso-c">
+          <div class="ficha">
+            <!--/* TODO: foto del desarrollador. Cuando exista prototipo/img/piero.jpg, copiarla reducida (unos 400 px) a
+                    static/img/ y sustituir el avatar de iniciales por <img class="avatar" ... alt="">. */-->
+            <span class="avatar" aria-hidden="true">PP</span>
+            <div>
+              <h3>Piero Alfonso Paredes Galvez</h3>
+              <p class="carrera">Ingeniería de Sistemas · VI ciclo</p>
+              <p>Universidad Nacional Mayor de San Marcos · Facultad de Ingeniería de Sistemas e Informática</p>
+              <p>Docente: Jorge Luis Chavez Soto</p>
+            </div>
+          </div>
+          <div class="trabajo" id="trabajo">
+            <p class="trabajo-t" id="trabajo-t">Mi trabajo en SIGDAE</p>
+            <div role="group" aria-labelledby="trabajo-t">
+              <div class="ac">
+                <h4><button type="button" id="ac-bd" aria-expanded="false" aria-controls="acp-bd"><svg class="i s16" aria-hidden="true"><use href="#i-database"/></svg><span>Base de datos</span><svg class="i s16 chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></h4>
+                <div class="ac-p" id="acp-bd" role="region" aria-labelledby="ac-bd" hidden><p>Diseño del esquema, scripts, paquetes PL/SQL, roles y respaldo.</p></div>
+              </div>
+              <div class="ac">
+                <h4><button type="button" id="ac-web" aria-expanded="false" aria-controls="acp-web"><svg class="i s16" aria-hidden="true"><use href="#i-globe"/></svg><span>Aplicación web</span><svg class="i s16 chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></h4>
+                <div class="ac-p" id="acp-web" role="region" aria-labelledby="ac-web" hidden><p>Aplicación en Spring Boot, con acceso por JDBC y las reglas de negocio.</p></div>
+              </div>
+              <div class="ac">
+                <h4><button type="button" id="ac-ui" aria-expanded="false" aria-controls="acp-ui"><svg class="i s16" aria-hidden="true"><use href="#i-layout-dashboard"/></svg><span>Interfaz</span><svg class="i s16 chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></h4>
+                <div class="ac-p" id="acp-ui" role="region" aria-labelledby="ac-ui" hidden><p>Diseño de las pantallas de cada rol del sistema.</p></div>
+              </div>
+              <div class="ac">
+                <h4><button type="button" id="ac-doc" aria-expanded="false" aria-controls="acp-doc"><svg class="i s16" aria-hidden="true"><use href="#i-file-text"/></svg><span>Documentación</span><svg class="i s16 chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></h4>
+                <div class="ac-p" id="acp-doc" role="region" aria-labelledby="ac-doc" hidden><p>Informes y evidencias del proyecto.</p></div>
+              </div>
+            </div>
+          </div>
+          <p class="creditos"><strong>Créditos y licencias.</strong> Contornos y distritos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)</p>
+        </div>
+        <div class="dorso-p"><button type="button" class="btn btn-p" id="b-volver">Volver al inicio de sesión</button></div>
+      </section>
+      </div>
+      </div>
+
+      <p class="lg-pie"><span>Proyecto académico · UNMSM-FISI</span><i aria-hidden="true"> · </i><span>Administración de Base de Datos 2026-II · Grupo 11</span></p>
+
       <ul class="lg-rasgos">
         <li><svg class="i" aria-hidden="true"><use href="#i-map-pinned"/></svg>Mapa de denuncias por sector</li>
         <li><svg class="i" aria-hidden="true"><use href="#i-triangle-alert"/></svg>Alertas de extorsión</li>
@@ -70,6 +123,7 @@
 </div>
 
 <script th:src="${assets.url('/js/login.js')}"></script>
+<script th:src="${assets.url('/js/equipo.js')}" defer></script>
 <script th:src="${assets.url('/js/login-puntos.js')}" defer></script>
 <script th:src="${assets.url('/js/login-alertas.js')}" defer></script>
 <script th:src="${assets.url('/js/carga.js')}" defer></script>
