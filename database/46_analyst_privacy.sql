@@ -59,9 +59,12 @@ DECLARE
   END report;
 BEGIN
   -- a) only the two expected privileges, for the role, the sample user and PUBLIC
+  --    INHERIT PRIVILEGES to PUBLIC is ignored: Oracle grants it by default on every user. It only controls
+  --    whose privileges an invoker's rights program may use, and gives no access to any data.
   FOR r IN (SELECT grantee, table_name, privilege
               FROM user_tab_privs_made
              WHERE grantee IN ('ROLE_ANALYST', 'U_ANALYST01', 'PUBLIC')
+               AND NOT (grantee = 'PUBLIC' AND privilege = 'INHERIT PRIVILEGES')
                AND NOT (grantee = 'ROLE_ANALYST' AND table_name = 'PKG_CRIME_ANALYTICS' AND privilege = 'EXECUTE')
                AND NOT (grantee = 'ROLE_ANALYST' AND table_name = 'V_CRIME_MAP_SECTOR' AND privilege = 'SELECT')) LOOP
     report('unexpected privilege ' || r.privilege || ' ON ' || r.table_name || ' TO ' || r.grantee);
