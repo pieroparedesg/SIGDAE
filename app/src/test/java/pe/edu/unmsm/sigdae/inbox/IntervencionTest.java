@@ -37,6 +37,16 @@ class IntervencionTest {
     }
 
     @Test
+    void laReferenciaRelativaDependeDelEstado() {
+        LocalDate hoy = LocalDate.of(2026, 12, 7);
+        assertEquals("mañana", manana.relativo(hoy));
+        assertEquals("en 13 días", lejana.relativo(hoy));
+        assertEquals("hace 36 días", sinResultado.relativo(hoy));
+        assertEquals("hoy", i(9, "AWAITING_OUTCOME", "2026-12-07T00:10").relativo(hoy));
+        assertEquals(null, hecha.relativo(hoy));
+    }
+
+    @Test
     void laDestacadaPrefiereLaProximaYLuegoLaSinResultado() {
         assertEquals(manana, Intervencion.destacada(List.of(hecha, sinResultado, lejana, manana)).orElseThrow());
         assertEquals(sinResultado, Intervencion.destacada(List.of(hecha, sinResultado)).orElseThrow());

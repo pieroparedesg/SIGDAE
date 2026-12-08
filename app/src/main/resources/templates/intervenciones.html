@@ -23,7 +23,9 @@
     <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${sec.icono()}"/></svg><span th:text="${sec.titulo()}">Sección</span></h2></div><small th:text="${sec.filas().size()}">0</small></div>
     <ul class="int-lista" th:if="${!sec.filas().isEmpty()}">
       <li th:each="in : ${sec.filas()}" th:with="k=${casos.get(in.denunciaId())}">
-        <div><b th:text="${in.cuando()}">fecha</b><small th:text="${in.tipoTexto()}">tipo</small></div>
+        <div><b th:text="${in.cuando()}">fecha</b>
+          <span class="int-rel" th:if="${!in.realizada()}" th:classappend="${in.estado()}" th:text="${in.relativo(hoy)}">mañana</span>
+          <small th:text="${in.tipoTexto()}">tipo</small></div>
         <div class="td-mod" th:with="mo=${@etiquetas.modalidad(k != null ? k.modalidad() : null)}">
           <th:block th:replace="~{fragments/modalidad :: ico(${mo.icono()}, true)}"></th:block>
           <span><button type="button" class="nro" th:attr="data-ver=${in.denunciaId()}, aria-label='Ver expediente ' + ${in.denunciaId()}" th:text="'Denuncia ' + ${in.denunciaId()} + (${k != null} ? '-' + ${k.anio()} : '')">Denuncia</button>

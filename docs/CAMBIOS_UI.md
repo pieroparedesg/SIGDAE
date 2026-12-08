@@ -715,3 +715,5 @@ Solo interfaz: sin scripts, sin consultas nuevas y sin cambios en la base.
 **Interfaz (aparece sola al instalar el paquete):** enlace «Intervenciones» y página con Próximas, Pendientes de resultado y Realizadas (sin próximas, las pendientes van primero); en el hero, todas las del día futuro más cercano (solo si hay); fecha en la tarjeta y en el cajón; aviso en la campana si hay una mañana. Mientras no exista, no se muestra nada. No se puede programar ni registrar resultados.
 
 Verificado con datos reales el 07/12/2026: detective (Próximas 2, Pendientes 2, Realizadas 4, dos avisos para el 08/12) y comisario, sin errores de consola ni respuestas 4xx/5xx en el recorrido. La página de Intervenciones muestra además el estado del caso.
+
+**Pulidos (07/12/2026):** referencia relativa junto a la fecha («mañana», «en N días»; «hace N días» en ámbar en las pendientes); tarjetas de expedientes con la misma estructura (intervención y anotación, o su ausencia) para que no queden huecos; nota del mapa «Mostrando N de M casos; los otros K pertenecen a otras jurisdicciones».

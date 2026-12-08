@@ -158,9 +158,12 @@
             <th:block th:replace="~{fragments/cajon-detective :: prio(${f.prioridad()})}"></th:block>
             <span class="espera num" th:classappend="${f.demorado()} ? 'tarde'" th:text="${f.dias() == 0} ? 'Desde hoy en este estado' : ${f.dias() + (f.dias() == 1 ? ' día' : ' días') + ' en este estado'}">días</span>
           </div>
-          <div class="exp-int" th:if="${intDeCaso != null and intDeCaso.containsKey(k.id())}" th:with="in=${intDeCaso.get(k.id())}">
-            <svg class="i s16" aria-hidden="true"><use href="#i-calendar-clock"/></svg><span th:text="${in.tipoTexto()} + ' · ' + ${in.cuando()} + ' · ' + ${in.estadoTexto()}">intervención</span></div>
-          <div class="exp-nota" th:if="${f.nota() != null}"><span class="nota2" th:text="${f.nota()}" th:title="${f.nota()}">nota</span><small th:text="'Última anotación · ' + ${@relativo.hace(f.notaFecha())}">cuándo</small></div>
+          <div class="exp-int" th:if="${intDeCaso != null}" th:with="in=${intDeCaso.get(k.id())}">
+            <svg class="i s16" aria-hidden="true"><use href="#i-calendar-clock"/></svg><span th:text="${in != null} ? ${in.tipoTexto() + ' · ' + in.cuando() + ' · ' + in.estadoTexto()} : 'Sin intervenciones registradas'">intervención</span></div>
+          <div class="exp-nota" th:classappend="${f.nota() == null} ? 'vacia'">
+            <th:block th:if="${f.nota() != null}"><span class="nota2" th:text="${f.nota()}" th:title="${f.nota()}">nota</span><small th:text="'Última anotación · ' + ${@relativo.hace(f.notaFecha())}">cuándo</small></th:block>
+            <span th:if="${f.nota() == null}">Sin anotaciones todavía</span>
+          </div>
           <small class="pide" th:if="${k.solicitudPendiente() != null}" th:text="'Pidió ' + (${k.solicitudPendiente() == 'ARCHIVE'} ? 'archivo' : 'derivación') + ' · espera al comisario'">Solicitud</small>
           <footer>
             <button type="button" class="btn btn-s btn-ch" th:attr="data-ver=${k.id()}">Abrir caso</button>
@@ -173,11 +176,11 @@
 
     <div class="pila">
       <section class="caja mapa-det">
-        <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-map-pinned"/></svg>Mis casos en el mapa</h2></div><small th:text="${conPunto} + (${conPunto == 1} ? ' caso activo ubicado' : ' casos activos ubicados')">0</small></div>
+        <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-map-pinned"/></svg>Mis casos en el mapa</h2></div><small>Casos activos</small></div>
         <div class="mini" id="mapa-casos" th:attr="data-casos=${casosJson}, data-sectores=${sectoresJson}" role="region" aria-label="Mapa con sus casos activos y los sectores de su comisaría"></div>
         <div class="det-ley" th:if="${!leyenda.isEmpty() or sinPunto > 0}">
           <span th:each="l : ${leyenda}"><i th:style="'background:' + ${l.value}"></i><span th:text="${l.key}">Modalidad</span></span>
-          <small th:if="${sinPunto > 0}" th:text="${sinPunto} + (${sinPunto == 1} ? ' caso activo no aparece: no es' : ' casos activos no aparecen: no son') + ' de los registros de su comisaría.'">sin punto</small>
+          <small th:if="${sinPunto > 0}" th:text="'Mostrando ' + ${conPunto} + ' de ' + ${conPunto + sinPunto} + ' casos; ' + (${sinPunto == 1} ? 'el otro pertenece a otra jurisdicción' : 'los otros ' + ${sinPunto} + ' pertenecen a otras jurisdicciones')">nota</small>
         </div>
       </section>
       <section class="caja">

@@ -4,6 +4,7 @@ import java.util.Locale;
 import java.time.format.DateTimeFormatter;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -26,6 +27,15 @@ public record Intervencion(long id, long denunciaId, String tipo, LocalDateTime 
 
     /** «mar 08/12/2026 · 15:30», en hora de Lima. */
     public String cuando() { return fecha.format(CUANDO).replace(".", ""); }
+
+    /** «hoy», «mañana» o «en N días» si está programada; «hace N días» si espera resultado; nulo si ya se realizó. */
+    public String relativo(LocalDate hoy) {
+        if (realizada()) return null;
+        long dias = ChronoUnit.DAYS.between(hoy, fecha.toLocalDate());
+        if (dias == 0) return "hoy";
+        if (programada()) return dias == 1 ? "mañana" : "en " + dias + " días";
+        return dias == -1 ? "hace 1 día" : "hace " + (-dias) + " días";
+    }
 
     public String estadoTexto() {
         if (programada()) return "Programada";

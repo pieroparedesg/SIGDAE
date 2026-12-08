@@ -132,6 +132,7 @@ public class CasosDetectiveController {
         try {
             m.addAttribute("casos", casos.todos(u).stream().collect(java.util.stream.Collectors.toMap(Caso::id, k -> k)));
             m.addAttribute("secciones", secciones(mias.get()));
+            m.addAttribute("hoy", java.time.LocalDate.now(Relativo.LIMA));
         } catch (SQLException e) {
             log.warn("No se pudo cargar «Intervenciones» (ORA-{})", String.format("%05d", e.getErrorCode()));
             m.addAttribute("error", DenunciaController.MSG_BD);
