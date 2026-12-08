@@ -2,3 +2,8 @@ Datos de limites administrativos: (c) OpenStreetMap contributors, licencia Open 
 https://www.openstreetmap.org/copyright  -  https://opendatacommons.org/licenses/odbl/1-0/
 Obtenidos con Nominatim (polygon_geojson). Los limites de los sectores de SIGDAE derivados de estos datos son
 ilustrativos y no oficiales.
+
+Datos derivados: los sectores de SIGDAE y los demas datos obtenidos a partir de los limites de OpenStreetMap se
+ofrecen tambien bajo la Open Database License (ODbL) 1.0. Incluyen los archivos de esta carpeta,
+database/42_real_sectors.sql, database/43_relocate_complaints.sql (ubicaciones generadas dentro de esos sectores)
+y el mapa del inicio de sesion (mapa-lima.svg y login-puntos.js).

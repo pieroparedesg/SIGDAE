@@ -69,7 +69,7 @@ def main():
     # el contorno de las dos provincias va mas marcado: es la linea de costa y el limite exterior
     contorno = trazo(tierra.simplify(0.0012, preserve_topology=True))
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d">'
-           '<title>Mapa de Lima Metropolitana y el Callao (limites de distritos)</title>'
+           '<title>Mapa de Lima Metropolitana y el Callao (limites de distritos)</title><metadata>Limites de distritos: (c) OpenStreetMap contributors, Open Database License (ODbL) 1.0. https://www.openstreetmap.org/copyright</metadata>'
            '<g fill="#CFE8DB" fill-opacity=".065" stroke="#B9E3CD" stroke-width="1.1" stroke-opacity=".6" stroke-linejoin="round">%s</g>'
            '<path d="%s" fill="none" stroke="#E3F3EA" stroke-width="2.4" stroke-opacity=".9" stroke-linejoin="round"/>'
            '<g fill="#E3F3EA" fill-opacity=".66" font-family="Arial,Helvetica,sans-serif" font-size="14.5" letter-spacing=".8" '

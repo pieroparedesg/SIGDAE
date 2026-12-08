@@ -28,3 +28,36 @@ target/
 .idea/
 *.iml
 *.log
+
+# Respaldos de base de datos
+*.dmp
+
+# Entorno y configuracion local
+.env
+.env.*
+application-local.yml
+application-local.yaml
+application-local.properties
+
+# Wallets, llaves y almacenes de certificados
+wallet/
+Wallet_*/
+cwallet.sso
+ewallet.p12
+ewallet.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.pem
+*.key
+tnsnames.ora
+sqlnet.ora
+
+# Archivos de credenciales
+credentials
+credentials.*
+credenciales
+credenciales.*
+secrets.*
+*.pwd

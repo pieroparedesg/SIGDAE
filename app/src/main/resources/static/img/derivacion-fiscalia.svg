@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 475" role="img" aria-label="Un expediente que pasa a la Fiscalía">
+  <!-- Ilustración propia del proyecto SIGDAE: solo formas geométricas, sin marcas, escudos ni logotipos. -->
+  <ellipse cx="600" cy="446" rx="540" ry="20" fill="#DCE6E2"/>
+
+  <!-- expediente -->
+  <g stroke="#005643" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M150 170h92l32 34h166a14 14 0 0 1 14 14v212H136V184a14 14 0 0 1 14-14z" fill="#CFE3DA"/>
+    <path d="M178 128h202l44 44v200H178z" fill="#FFFFFF"/>
+    <path d="M380 128v44h44" fill="none"/>
+    <path d="M212 196h122M212 232h176M212 268h150" fill="none" stroke="#9CBCB5"/>
+    <path d="M118 268h344l-24 162H142z" fill="#EAF2EF"/>
+  </g>
+
+  <!-- paso a la fiscalía -->
+  <g fill="none" stroke="#C5A059" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M510 300h150" stroke-dasharray="4 34"/>
+    <path d="M652 262l46 38-46 38"/>
+  </g>
+
+  <!-- edificio con columnas y balanza -->
+  <g stroke="#005643" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M734 202 912 84l178 118z" fill="#EAF2EF"/>
+    <path d="M750 202h324v34H750z" fill="#FFFFFF"/>
+    <g fill="#FFFFFF">
+      <path d="M776 236h46v160h-46zM864 236h46v160h-46zM952 236h46v160h-46z"/>
+      <path d="M1016 236h36v160h-36z"/>
+    </g>
+    <path d="M742 396h340v22H742zM722 418h380v26H722z" fill="#CFE3DA"/>
+  </g>
+  <g fill="none" stroke="#C5A059" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M912 122v66M882 188h60M870 140h84"/>
+    <path d="M870 140l-18 32h36zM954 140l-18 32h36z"/>
+  </g>
+</svg>

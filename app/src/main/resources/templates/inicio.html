@@ -208,7 +208,7 @@
       </div>
       <section class="caja derivacion">
         <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-gavel"/></svg>Derivación a Fiscalía</h2></div><small th:text="${porDerivar > 0} ? ${porDerivar} + ' por resolver' : ${fiscaliaTotal} + (${fiscaliaTotal == 1} ? ' derivada' : ' derivadas')">0</small></div>
-        <figure class="ilu-der mini-ilu"><img th:src="@{/img/ilustracion-derecho.png}" alt="Ilustración de efectivos de la Policía Nacional del Perú"></figure>
+        <figure class="ilu-der mini-ilu"><img th:src="@{/img/derivacion-fiscalia.svg}" alt="Ilustración de un expediente que pasa a la Fiscalía"></figure>
         <p class="der-nota" th:if="${porDerivar == 0}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-check"/></svg>No hay solicitudes de derivación por resolver.</p>
         <ul class="lista-p" th:if="${!fiscalia.isEmpty()}">
           <li th:each="f : ${fiscalia}"><th:block th:replace="~{fragments/modalidad :: ico(${f.modIcono()}, false)}"></th:block>

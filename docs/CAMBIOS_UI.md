@@ -842,3 +842,9 @@ Mapa tenue a la izquierda y foto a la derecha sobre un mismo verde; tarjeta de 4
 ## Registrar denuncia: error del monto exigido (08/12/2026)
 
 - El campo «Monto exigido» mostraba solo el icono de error; ahora explica si hay letras, si el monto no es valido o si falta la moneda (`registro-mesa.html` y `registro.js`).
+
+## Preparacion para publicar (08/12/2026)
+
+- «Derivacion a Fiscalia» usa una ilustracion propia (`img/derivacion-fiscalia.svg`); se retiro la imagen de terceros.
+- El repositorio ya no incluye el volcado `.dmp`; `.gitignore` excluye volcados, archivos de entorno, wallets y credenciales.
+- README con aviso de proyecto academico, scripts hasta el 51 y creditos; credito ODbL dentro de `mapa-lima.svg`.

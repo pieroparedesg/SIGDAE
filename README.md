@@ -4,7 +4,9 @@ Proyecto del curso **Administración de Base de Datos 2026-II**, UNMSM – FISI,
 
 SIGDAE registra, da seguimiento y analiza territorialmente las denuncias de extorsión de una división policial: desde que la mesa de denuncias registra el caso hasta que el comisario lo valida, se asigna un detective y, si corresponde, se deriva a la fiscalía. La lógica de negocio vive en la base de datos (paquetes PL/SQL, triggers, roles y auditoría); la aplicación web solo la invoca.
 
-> **⚠️ Todos los datos son ficticios.** Los nombres, DNI, direcciones, teléfonos, denuncias, oficiales y comisarías de este repositorio (scripts, `.dmp`, capturas y prototipo) fueron generados para fines académicos. No corresponden a personas, casos ni dependencias reales.
+> **Proyecto académico sin vínculo oficial con la Policía Nacional del Perú** ni con ninguna otra institución. El nombre, el escudo y la imagen institucional aparecen solo como contexto del caso de estudio. No es un sistema oficial ni está en uso.
+
+> **⚠️ Todos los datos del caso son ficticios.** Los nombres, DNI, direcciones, teléfonos, denuncias, oficiales y comisarías de este repositorio (scripts, datos, capturas y prototipo) fueron generados para fines académicos. No corresponden a personas, casos ni dependencias reales.
 
 ## Tecnologías
 
@@ -15,9 +17,11 @@ Java 21 · Spring Boot 3 · Thymeleaf · JDBC puro (sin ORM) con un pool HikariC
 | Carpeta | Contenido |
 |---|---|
 | `app/` | Aplicación web (Maven): `pom.xml` y `src/`. |
-| `database/` | Scripts SQL 01 a 35 y el export Data Pump `sigdae_export.dmp`. |
+| `database/` | Scripts numerados del `01` al `51`: SQL y PL/SQL, además de los de MongoDB, Data Pump y RMAN. |
 | `prototipo-ui/` | Prototipo HTML estático del diseño (`index.html`, `css`, `js`, `img`, `fonts`, `iconos`, `ilustraciones`, `mapas`). |
-| `docs/capturas/` | Capturas del recorrido de la aplicación por los 5 roles. |
+| `datos/osm/` | Datos de OpenStreetMap descargados y los sectores derivados de ellos. |
+| `tools/` | Generadores de la geografía y del mapa del login, y pruebas auxiliares. |
+| `docs/` | Registro de cambios, pruebas de punta a punta y capturas. |
 
 ## Requisitos
 
@@ -41,12 +45,24 @@ Los scripts están en `database/`. Se ejecutan en este orden; el usuario indicad
 | `31_hardening.sql` | `SIGDAE` | Endurece reglas en la base de datos. **Si vuelve a ejecutar el 12 (o el `12_packages_fix.sql`), repita el 31 después**, porque contiene el cuerpo completo de `pkg_complaint_workflow` con las correcciones. |
 | `32`, `33` | `SIGDAE` | Seguimiento del caso (`case_request`; ejecutar una sola vez) y datos de demostración (opcional). |
 | `34`, `35` | `SIGDAE` | Analítica del delito y consultas de administración. |
+| `36_demo_names.sql` | `SIGDAE` | Datos: nombres y textos de las cuentas de demostración. |
+| `37`, `38`, `39` | `SIGDAE` | Paquetes de la interfaz: consultas, acciones de escritura y series semanales. |
+| `42`, `43` | `SIGDAE` | Datos: sectores con contornos derivados de OpenStreetMap y reubicación de las denuncias dentro de ellos. Haga un respaldo antes. |
+| `45_ui_intervention.sql` | `SIGDAE` | Consultas de intervenciones (solo lectura). |
+| `46_analyst_privacy.sql` | `SIGDAE` | Retira al analista todo acceso a datos personales. Si repite el `23`, repita el `46`. |
+| `47_unique_officer_names.sql` | `SIGDAE` | Datos: sin nombres repetidos dentro de una comisaría. Por defecto solo prueba y deshace; para guardar, `c_apply := TRUE`. |
+| `48_ui_geography.sql` | `SIGDAE` | Consultas del mapa de comisarías (solo lectura). |
+| `49_unique_names_all_staff.sql` | `SIGDAE` | Datos: nombres variados para todo el personal. Mismo modo de prueba que el `47`. |
+| `50_auditoria_final.sql` | `SIGDAE` | Auditoría final de solo lectura. |
+| `51_pruebas_reglas.sql` | `SIGDAE` | Pruebas de reglas de negocio; cada bloque termina con `ROLLBACK`. |
+
+No existen scripts con los números `40`, `41` ni `44`.
 
 **Usuarios Oracle de la aplicación.** El script `24` deja `<password>` como marcador y crea los usuarios con `PASSWORD EXPIRE`. Para que la aplicación pueda conectarse, use la clave de desarrollo `ClaveDev2026` (como ya hace el `28`) y quite `PASSWORD EXPIRE`, o ejecute después `ALTER USER <usuario> IDENTIFIED BY "ClaveDev2026" PROFILE profile_sigdae_staff;`.
 
-### Restaurar desde el `.dmp` (alternativa)
+### Respaldo con Data Pump (opcional)
 
-`database/sigdae_export.dmp` es un export `expdp schemas=sigdae` (28 tablas, 31 705 denuncias, con los paquetes y triggers). **Se importa con el esquema original `sigdae`**, sin `remap_schema`: con otro nombre, los `DEFAULT seq_xxx.NEXTVAL` de 24 columnas seguirían apuntando al esquema `SIGDAE`. Antes hay que tener creados los tablespaces `ts_sigdae_*` y los roles (scripts `01` y `22`), que el export no incluye. Los usuarios `u_*` se crean con los scripts `22` a `24` y `28`. Procedimiento en `database/25_backup_datapump.txt`.
+El repositorio no incluye ningún volcado. `database/25_backup_datapump.txt` explica cómo generar e importar un export `expdp schemas=sigdae`. **Se importa con el esquema original `sigdae`**, sin `remap_schema`: con otro nombre, los `DEFAULT seq_xxx.NEXTVAL` seguirían apuntando al esquema `SIGDAE`. Antes hay que tener creados los tablespaces `ts_sigdae_*` y los roles (scripts `01` y `22`).
 
 ## Ejecutar la aplicación
 
@@ -92,8 +108,19 @@ Cada rol se conecta con su propio usuario Oracle y solo tiene los permisos de su
 
 ## Créditos y licencias
 
-Íconos de [Lucide](https://lucide.dev) (ISC, ver `prototipo-ui/iconos/LICENSE_lucide.txt`). Fuentes en `prototipo-ui/fonts/LICENCIAS.txt`. Mapa base de OpenStreetMap. Límites distritales: IGN, vía `joseluisq/peru-geojson-datasets`.
+**Mapas y datos geográficos**
 
-## Atribucion y limites de los mapas
-Mapas base y limites de distritos: © OpenStreetMap contributors, licencia ODbL 1.0 (https://www.openstreetmap.org/copyright).
-Los limites de los sectores de SIGDAE se derivan de esos datos y son **ilustrativos y no oficiales**. Ver `datos/osm/LICENCIA.txt`.
+- Mapas base y límites usados para los sectores y el mapa del login: © OpenStreetMap contributors, [Open Database License (ODbL) 1.0](https://www.openstreetmap.org/copyright).
+- Los sectores de SIGDAE derivan de esos datos, se ofrecen **también bajo ODbL 1.0** y son **ilustrativos y no oficiales**. Detalle en `datos/osm/LICENCIA.txt`.
+- `lima_callao_distritos.geojson` y `lima_centro_simplificado.geojson` (carpetas `mapas/`): IGN, vía el repositorio `joseluisq/peru-geojson-datasets`, que no indica licencia. Se usan con fines académicos.
+
+**Bibliotecas, fuentes e íconos**
+
+- [Leaflet](https://leafletjs.com): BSD 2-Clause (`app/src/main/resources/static/vendor/leaflet/LICENSE`).
+- Íconos de [Lucide](https://lucide.dev): ISC (`app/src/main/resources/static/iconos/LICENSE_lucide.txt`).
+- Fuentes: ver `app/src/main/resources/static/fonts/LICENCIAS.txt`.
+- Logos de tecnologías: [Simple Icons](https://simpleicons.org), CC0 1.0 (`app/src/main/resources/static/img/tec/LICENCIA.txt`). Las marcas pertenecen a sus titulares.
+
+**Fotografías e ilustraciones**
+
+Las fotografías, ilustraciones, escudos y portadas incluidos en este repositorio se usan únicamente con fines académicos. Los derechos pertenecen a sus respectivos titulares. Las ilustraciones de las carpetas `ilustraciones/` y `derivacion-fiscalia.svg` se hicieron para SIGDAE.
