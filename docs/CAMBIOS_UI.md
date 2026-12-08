@@ -721,3 +721,13 @@ Verificado con datos reales el 07/12/2026: detective (Próximas 2, Pendientes 2,
 **Rediseño visual (07/12/2026):** tarjeta verde oscura «Próxima intervención» en el hero (la más cercana en grande, hasta dos más en filas y enlace al resto); filas con insignia de calendario y patrullero (`ilustraciones/patrullero_linea.svg`, el del pie) o icono de recorrido en los patrullajes; ámbar en las pendientes y tono sobrio en las realizadas. La función no devuelve distrito ni jefe operativo: se muestra la dirección del caso.
 
 **Sin anotación (07/12/2026):** en lugar del recuadro «Sin anotaciones todavía», la tarjeta muestra el último cambio de estado («Pasó a En investigación · hace N días»), tomado del historial que ya se consultaba.
+
+## Analista: Inicio, Mapa del delito y Reportes (07/12/2026, solo interfaz)
+
+- Fuente de todo: `pkg_crime_analytics` (las mismas consultas con distintos rangos de fechas). Sin scripts ni consultas nuevas en la base.
+- Inicio: mini mapa de intensidad (90 días) con «Explorar»; KPIs (total, modalidad principal, sector con más denuncias, 90 días frente a los 90 anteriores); ranking de 5 sectores; 12 semanas completas; modalidad y estado.
+- Mapa: grupos sobre una cuadrícula fija (no cambian al desplazarse), animados al cambiar de zoom, en todos los niveles; chips, capas, ficha de sector, denuncias recientes (las 50 más recientes), pantalla completa. La respuesta del detalle ya no incluye las coordenadas de cada denuncia.
+- Reportes (`/analista/reportes`): modalidad, estado (dona), semanas y ranking. Sin CSV.
+- No disponible con las consultas del rol: nombre de comisaría, distrito, tiempos de validación.
+- Los recuadros que se ven en el mar son del mapa base de OpenStreetMap (áreas protegidas de islas), no sectores.
+- **Pendiente de base (no corregido):** `23_security_grants.sql` da a `role_analyst` SELECT sobre `v_complaint_summary`, que tiene nombre del denunciante y dirección. La aplicación no la usa, pero el usuario Oracle del analista podría leerla.

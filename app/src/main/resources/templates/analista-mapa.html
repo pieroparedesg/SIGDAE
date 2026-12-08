@@ -19,7 +19,7 @@
 <div id="app">
 <th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'mapa')}"></th:block>
 <main id="main" tabindex="-1"><div class="mapa-pag">
-  <div th:replace="~{fragments/encabezado :: encabezado('map', 'Mapa del delito', 'Denuncias de todas las comisarías, por sector. Solo datos agregados: no incluye denunciantes, descripciones ni direcciones.', ~{}, ~{})}"></div>
+  <div th:replace="~{fragments/encabezado :: encabezado('map', 'Mapa del delito', 'Denuncias de todas las comisarías, por sector. No incluye denunciantes, descripciones ni direcciones.', ~{}, ~{})}"></div>
 
   <div class="aviso mal oculto" role="alert" id="mapa-error"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span></span></div>
 
@@ -38,37 +38,49 @@
     <p class="ay mapa-nota">Las fechas son de Lima. La base guarda las horas en UTC y se convierten al consultar.</p>
   </form>
 
-  <div class="mapa-cuerpo">
-    <section class="mapa-lienzo" aria-label="Mapa de denuncias por sector">
-      <div id="mapa" role="application" aria-label="Mapa interactivo de Lima: denuncias por sector"></div>
-      <div class="mapa-aviso oculto" id="aviso-zoom" role="status">Acerque el mapa para ver las denuncias agrupadas.</div>
-      <div class="mapa-aviso mal oculto" id="aviso-mosaicos" role="status">Sin conexión a los mosaicos de OpenStreetMap: se muestran solo los sectores.</div>
-      <div class="mapa-carga oculto" id="mapa-carga" aria-live="polite">Cargando…</div>
+  <div class="ana-mapa">
+    <section class="caja ana-lienzo" aria-label="Mapa de denuncias por sector">
+      <div class="mapa-barra">
+        <div class="chips" id="chips" role="group" aria-label="Filtrar por modalidad"></div>
+        <div class="capas" role="group" aria-label="Capas del mapa">
+          <label><input type="checkbox" id="cp-calor" checked>Calor por sector</label>
+          <label><input type="checkbox" id="cp-puntos" checked>Denuncias</label>
+        </div>
+      </div>
+      <div class="mapa-lienzo">
+        <div id="mapa" role="application" aria-label="Mapa interactivo de Lima: denuncias por sector"></div>
+        <div class="mapa-conteo oculto" id="conteo" role="status"></div>
+        <div class="mapa-carga oculto" id="mapa-carga" role="status"><span class="giro" aria-hidden="true"></span>Cargando denuncias…</div>
+        <div class="mapa-aviso oculto" id="aviso-zoom" role="status">Pulse un grupo o acerque el mapa para separar las denuncias.</div>
+        <div class="mapa-aviso mal oculto" id="aviso-mosaicos" role="status">Sin conexión a los mosaicos de OpenStreetMap: se muestran solo los sectores.</div>
+        <div class="mapa-vacio oculto" id="mapa-vacio" role="status">
+          <b>No hay denuncias con estos filtros</b><span>Cambie las fechas, la modalidad, el estado o el sector.</span>
+          <button type="button" class="btn btn-s btn-ch" id="vacio-limpiar">Quitar filtros</button>
+        </div>
+      </div>
     </section>
 
-    <aside class="mapa-lado" aria-label="Resumen y detalle">
-      <section class="caja mapa-panel" id="panel-detalle" aria-live="polite">
-        <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-map-pinned"/></svg>Detalle</h2></div></div>
-        <div class="panel-cuerpo" id="detalle-cuerpo">
-          <p class="ay">Haga clic en una celda o un punto del mapa para ver qué hay dentro.</p>
-        </div>
+    <aside class="ana-lado" aria-label="Resumen y detalle">
+      <section class="caja" aria-live="polite">
+        <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg><span id="lado-titulo">Resumen</span></h2></div>
+          <button type="button" class="btn btn-t btn-ch oculto" id="lado-volver"><svg class="i s16" aria-hidden="true"><use href="#i-x"/></svg>Resumen</button></div>
+        <div class="panel-cuerpo" id="lado-cuerpo"><p class="ay">Cargando…</p></div>
       </section>
-      <section class="caja mapa-panel" id="panel-resumen" aria-live="polite">
-        <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg>Resumen</h2></div></div>
-        <div class="panel-cuerpo">
-          <p class="resumen-total"><b id="r-total">—</b> <span>denuncias</span></p>
-          <p class="ay" id="r-periodo"></p>
-          <p class="ay" id="r-sectores"></p>
-          <h3>Por modalidad</h3>
-          <ul class="barras" id="r-modalidad"></ul>
-          <h3>Por estado</h3>
-          <ul class="barras" id="r-estado"></ul>
-          <p class="ay">Cada desglose ignora su propio filtro, para mostrar cuántas denuncias habría al cambiarlo. Haga clic en una fila para filtrar.</p>
-        </div>
-      </section>
-
     </aside>
   </div>
+
+  <section class="caja" aria-labelledby="rec-t">
+    <div class="caja-h"><div class="caja-t"><h2 id="rec-t"><svg class="i" aria-hidden="true"><use href="#i-clipboard-list"/></svg>Denuncias recientes</h2></div><small id="rec-nota">Sin datos personales</small></div>
+    <div class="tw"><table class="t-rec">
+      <thead><tr><th scope="col">N.°</th><th scope="col">Modalidad</th><th scope="col">Sector</th><th scope="col">Estado</th><th scope="col">Registrada (Lima)</th></tr></thead>
+      <tbody id="rec-filas"></tbody>
+    </table></div>
+    <div class="rec-pie">
+      <button type="button" class="btn btn-s btn-ch" id="rec-ant">Anterior</button>
+      <span id="rec-pag" aria-live="polite"></span>
+      <button type="button" class="btn btn-s btn-ch" id="rec-sig">Siguiente</button>
+    </div>
+  </section>
 </div></main>
 <th:block th:replace="~{fragments/pie :: pie}"></th:block>
 </div>

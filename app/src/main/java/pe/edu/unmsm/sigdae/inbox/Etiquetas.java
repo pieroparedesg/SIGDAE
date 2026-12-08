@@ -230,7 +230,8 @@ public class Etiquetas {
             case "ACTIVE" -> new Indicador("clipboard-list", "verde");
             case "ARCHIVED" -> new Indicador("folder-open", "gris");
             case "MODALIDAD" -> new Indicador("chart-column", "oro");
-            case "MAXIMO" -> new Indicador("chart-column", "rojo");
+            case "MAXIMO" -> new Indicador("map-pinned", "rojo");
+            case "PERIODO" -> new Indicador("calendar-days", "azul");
             case "SECTORES" -> new Indicador("map-pinned", "azul");
             case "OFICIALES" -> new Indicador("users", "azul");
             case "COMISARIAS" -> new Indicador("shield-user", "oro");

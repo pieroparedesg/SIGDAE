@@ -18,7 +18,6 @@ import pe.edu.unmsm.sigdae.config.PoolsPorRol;
 import pe.edu.unmsm.sigdae.inbox.Horas;
 import pe.edu.unmsm.sigdae.mapa.Resultados.Celda;
 import pe.edu.unmsm.sigdae.mapa.Resultados.Conteo;
-import pe.edu.unmsm.sigdae.mapa.Resultados.DenunciaMapa;
 import pe.edu.unmsm.sigdae.mapa.Resultados.Poligono;
 
 /**
@@ -242,16 +241,9 @@ public class MapaRepository {
             while (rs.next()) {
                 r.add(new Object[] {rs.getLong("COMPLAINT_ID"),
                         Horas.aLima(rs.getObject("REGISTERED_AT", LocalDateTime.class)), rs.getString("STATUS"),
-                        rs.getString("MODALITY"), rs.getString("SECTOR_NAME"), rs.getDouble("LATITUDE"),
-                        rs.getDouble("LONGITUDE")});
+                        rs.getString("MODALITY"), rs.getString("SECTOR_NAME")});
             }
             return r;
         });
-    }
-
-    /** Conveniencia para armar DenunciaMapa desde una fila de {@link #areaDenuncias}. */
-    static DenunciaMapa denuncia(Object[] f, String estado, String color, String modalidad, String fecha, int anio) {
-        return new DenunciaMapa((Long) f[0], anio, fecha, (String) f[2], estado, color, modalidad, (String) f[4],
-                (Double) f[5], (Double) f[6]);
     }
 }

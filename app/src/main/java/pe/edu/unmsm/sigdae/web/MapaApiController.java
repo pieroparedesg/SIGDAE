@@ -43,7 +43,7 @@ public class MapaApiController {
     private static final Logger log = LoggerFactory.getLogger(MapaApiController.class);
     static final String MSG_BD = "No se pudo consultar el mapa en este momento. Intente nuevamente o comuníquese con la Mesa de ayuda de TI (anexo 4120).";
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-    private static final int LIMITE_DENUNCIAS = 25;
+    private static final int LIMITE_DENUNCIAS = 50;
 
     /** Error de parametros: 400 con un mensaje en español. */
     private static final class Peticion extends Exception {
@@ -98,7 +98,7 @@ public class MapaApiController {
             ObjectNode r = json.createObjectNode();
             ArrayNode mods = r.putArray("modalidades");
             for (Conteo c : repo.modalidades()) {
-                mods.addObject().put("id", c.id()).put("texto", etiquetas.modalidad(c.codigo()).texto());
+                mods.addObject().put("id", c.id()).put("codigo", c.codigo()).put("texto", etiquetas.modalidad(c.codigo()).texto());
             }
             ArrayNode ests = r.putArray("estados");
             for (Conteo c : repo.estados()) {
@@ -174,8 +174,7 @@ public class MapaApiController {
                 LocalDateTime fecha = (LocalDateTime) fila[1];
                 Etiquetas.Estado es = etiquetas.estado((String) fila[2]);
                 lista.add(new DenunciaMapa((Long) fila[0], fecha.getYear(), fecha.format(FECHA), (String) fila[2],
-                        es.texto(), es.color(), etiquetas.modalidad((String) fila[3]).texto(), (String) fila[4],
-                        (Double) fila[5], (Double) fila[6]));
+                        es.texto(), es.color(), (String) fila[3], etiquetas.modalidad((String) fila[3]).texto(), (String) fila[4]));
             }
             return new DetalleCelda(total, porMod, lista);
         }, null);

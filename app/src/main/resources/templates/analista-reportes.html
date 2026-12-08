@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Reportes · SIGDAE</title>
+  <link rel="icon" type="image/png" th:href="@{/img/emblema.png}">
+  <link rel="stylesheet" th:href="${assets.url('/css/sigdae.css')}">
+</head>
+<body>
+<a class="saltar" href="#main">Saltar al contenido</a>
+<th:block th:replace="~{fragments/sprite :: sprite}"></th:block>
+<div id="app">
+<th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'reportes')}"></th:block>
+<main id="main" tabindex="-1"><div class="pag">
+  <div th:replace="~{fragments/encabezado :: encabezado('chart-column', 'Reportes', 'Indicadores de todas las comisarías. Solo cifras agregadas: no incluye datos personales.', ~{}, ~{})}"></div>
+  <div class="aviso mal" role="alert" th:if="${error != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${error}"></span></div>
+  <th:block th:if="${ranking != null}">
+    <div class="ana-fila">
+      <th:block th:replace="~{fragments/analista :: modalidades(${porModalidad}, ${totalGeneral})}"></th:block>
+      <th:block th:replace="~{fragments/analista :: estados(${porEstado}, ${totalGeneral})}"></th:block>
+    </div>
+    <div class="ana-fila">
+      <th:block th:replace="~{fragments/analista :: semanal(${serie}, ${totalSemanas})}"></th:block>
+      <th:block th:replace="~{fragments/analista :: ranking(${ranking}, 'Ranking de sectores', ${rangoActual})}"></th:block>
+    </div>
+  </th:block>
+</div></main>
+<th:block th:replace="~{fragments/pie :: pie}"></th:block>
+</div>
+<script th:src="${assets.url('/js/grafica.js')}"></script>
+</body>
+</html>

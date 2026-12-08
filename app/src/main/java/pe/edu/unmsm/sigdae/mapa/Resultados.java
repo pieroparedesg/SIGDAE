@@ -18,7 +18,7 @@ public final class Resultados {
     public record Celda(double lat, double lon, long total, Long id, double[] limites) { }
 
     public record DenunciaMapa(long id, int anio, String fecha, String estadoCodigo, String estado, String color,
-                               String modalidad, String sector, double lat, double lon) { }
+                               String modalidadCodigo, String modalidad, String sector) { }
 
     public record DetalleCelda(long total, List<Conteo> porModalidad, List<DenunciaMapa> denuncias) { }
 }

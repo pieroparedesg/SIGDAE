@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Ranking de sectores del periodo, con la diferencia frente al periodo anterior. -->
+<section th:fragment="ranking(lista, titulo, rango)" class="caja">
+  <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-map-pinned"/></svg><span th:text="${titulo}">Sectores</span></h2></div><small th:text="${rango}">periodo</small></div>
+  <div class="caja-b">
+    <ol class="ranking" th:if="${!lista.isEmpty()}">
+      <li th:each="p : ${lista}">
+        <span class="pos" th:text="${p.puesto()}">1</span>
+        <span><a th:href="@{/analista(sector=${p.sectorId()})}" th:text="${p.sector()}">Sector</a>
+          <small th:text="${p.actual()} + (${p.actual() == 1} ? ' denuncia' : ' denuncias') + ' · ' + ${p.anterior()} + ' en los 90 días anteriores'">detalle</small></span>
+        <span class="dif-s" th:classappend="${p.diferencia() > 0} ? 'sube' : (${p.diferencia() < 0} ? 'baja' : '')">
+          <svg class="i" aria-hidden="true"><use th:href="${p.diferencia() > 0} ? '#i-arrow-up-right' : (${p.diferencia() < 0} ? '#i-arrow-down-right' : '#i-minus')"/></svg>
+          <span th:text="(${p.diferencia() > 0} ? '+' : '') + ${p.diferencia()}">+1</span></span>
+      </li>
+    </ol>
+    <p class="sin-dato" th:if="${lista.isEmpty()}">No hay denuncias registradas en este periodo.</p>
+  </div>
+</section>
+
+<!-- Denuncias por semana (12 semanas completas), con valor al pasar el cursor o con el teclado. -->
+<section th:fragment="semanal(serie, total)" class="caja caja-graf">
+  <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg>Denuncias por semana</h2></div><small th:text="'Últimas 12 semanas completas' + (${total != null} ? ' · ' + ${#numbers.formatInteger(total, 1, 'COMMA')} + ' denuncias' : '')">12 semanas</small></div>
+  <div class="caja-b">
+    <span class="gs">
+      <svg th:attr="data-valores=${serie}" data-unidad="semana" data-atras="1" role="img" focusable="false"></svg>
+      <span class="gs-eje"><span></span><span></span><span></span></span>
+    </span>
+    <p class="graf-nota">Semanas de lunes a domingo, hora de Lima. Una semana en cero significa que no hay denuncias registradas en la base.</p>
+  </div>
+</section>
+
+<section th:fragment="modalidades(lista, total)" class="caja">
+  <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg>Por modalidad</h2></div><small th:text="${#numbers.formatInteger(total, 1, 'COMMA')} + ' denuncias'">total</small></div>
+  <div class="caja-b llena"><div class="barras">
+    <div class="f" th:each="c : ${lista}">
+      <div><span class="td-mod"><th:block th:with="mi=${@etiquetas.modalidad(c.codigo()).icono()}"><th:block th:replace="~{fragments/modalidad :: ico(${mi}, true)}"></th:block></th:block><span th:text="${c.texto()}">Modalidad</span></span>
+        <span class="cifra"><b th:text="${#numbers.formatInteger(c.total(), 1, 'COMMA')}">0</b><small th:text="${c.porcentaje()} + ' %'">0 %</small></span></div>
+      <div class="p"><i th:style="'width:' + ${lista[0].total() > 0 ? c.total() * 100 / lista[0].total() : 0} + '%;--bc:' + ${c.color()}"></i></div>
+    </div>
+  </div></div>
+</section>
+
+<section th:fragment="estados(lista, total)" class="caja">
+  <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg>Por estado</h2></div><small>Todas las denuncias</small></div>
+  <div class="caja-b llena"><div class="dona">
+    <svg viewBox="0 0 42 42" role="img" th:aria-label="'Denuncias por estado, ' + ${#numbers.formatInteger(total, 1, 'COMMA')} + ' en total'">
+      <circle th:each="c : ${lista}" th:if="${c.total() > 0}" cx="21" cy="21" r="15.915" fill="none" stroke-width="7"
+              th:attr="stroke=${c.color()}, stroke-dasharray=${c.pct()} + ' ' + ${100 - c.pct()}, stroke-dashoffset=${c.desfase()}">
+        <title th:text="${c.texto()} + ': ' + ${#numbers.formatInteger(c.total(), 1, 'COMMA')} + ' (' + ${c.porcentaje()} + ' %)'">estado</title></circle>
+      <text x="21" y="21.5" class="dona-n" th:text="${#numbers.formatInteger(total, 1, 'COMMA')}">0</text>
+      <text x="21" y="26" class="dona-s">denuncias</text>
+    </svg>
+    <ul class="ley-l">
+      <li th:each="c : ${lista}"><i th:style="'background:' + ${c.color()}"></i><span th:text="${c.texto()}">Estado</span><b th:text="${#numbers.formatInteger(c.total(), 1, 'COMMA')}">0</b><small th:text="${c.porcentaje()} + ' %'">0 %</small></li>
+    </ul>
+  </div></div>
+</section>
+
+</body>
+</html>

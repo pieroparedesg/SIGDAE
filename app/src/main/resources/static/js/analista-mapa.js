@@ -1,19 +1,24 @@
 /* SIGDAE · mapa del delito del analista.
-   Leaflet local (static/vendor). Los poligonos de los sectores vienen de la base; el color normaliza entre el
-   minimo y el maximo del conjunto filtrado. Al acercar, el servidor devuelve celdas del area visible (nunca las
-   31 000 denuncias). Solo agregados y datos sin denunciante, descripcion ni direccion. */
+   Leaflet local (static/vendor). Los polígonos vienen de la base y el color va del mínimo al máximo del conjunto
+   filtrado. Las denuncias nunca llegan todas al navegador: el servidor cuenta por celdas del área visible, sobre una
+   cuadrícula fija (la misma al desplazarse), y al cambiar de zoom los grupos se separan o se juntan con animación.
+   Sin denunciante, descripción ni dirección. */
 (function () {
   'use strict';
 
   const API = document.body.dataset.api;
-  const ZOOM_CELDAS = 12;            // desde este zoom se piden celdas del area visible
-  const MAX_CELDAS_VISIBLES = 24;    // columnas maximas de la cuadricula
+  const PASO_PX = 92;                                   // tamaño aproximado de una celda en pantalla
+  const ZOOM_DETALLE = 17;                              // desde aquí, pulsar un grupo abre su detalle
+  const TODO = { minLat: -14, minLon: -79, maxLat: -10, maxLon: -75 };   // área que cubre todos los sectores
+  const POR_PAGINA = 10;
   const $ = s => document.querySelector(s);
   const form = $('#filtros');
   const fmt = n => Number(n).toLocaleString('es-PE');
+  const plural = (n, uno, varios) => fmt(n) + ' ' + (n === 1 ? uno : varios);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------- paleta (la del prototipo: verde institucional, oro y rojo) ---------- */
+  /* ---------- paleta ---------- */
   const RAMPA = ['#EAF2EC', '#A6CDB8', '#4F9577', '#005643'];
   function mezcla(a, b, t) {
     const pa = [1, 3, 5].map(i => parseInt(a.substr(i, 2), 16)), pb = [1, 3, 5].map(i => parseInt(b.substr(i, 2), 16));
@@ -24,9 +29,23 @@
     return mezcla(RAMPA[i], RAMPA[i + 1], x - i);
   }
 
+  /* ---------- modalidades: mismo icono y color que en el resto de la aplicación ---------- */
+  const modalidades = [];                               // {id, codigo, texto}
+  function plantillaMod(codigo) {
+    const t = document.getElementById('t-mod-ico').content;
+    return t.querySelector('[data-codigo="' + CSS.escape(codigo || '') + '"]') || t.querySelector('[data-codigo=""]');
+  }
+  const icoModalidad = codigo => plantillaMod(codigo).innerHTML;
+  const colorModalidad = codigo => plantillaMod(codigo).querySelector('.mod-ico').style.getPropertyValue('--mc').trim();
+  function colorGrupo() {
+    const m = modalidades.find(x => String(x.id) === $('#f-modalidad').value);
+    return m ? colorModalidad(m.codigo) : '';
+  }
+
   /* ---------- mapa ---------- */
-  const mapa = L.map('mapa', { zoomControl: true, minZoom: 9, maxZoom: 18, preferCanvas: false });
-  if (window.SIGDAE && window.SIGDAE.pantallaCompleta) window.SIGDAE.pantallaCompleta(mapa, document.querySelector('.mapa-lienzo'));
+  const mapa = L.map('mapa', { zoomControl: false, minZoom: 9, maxZoom: 18 });
+  if (window.SIGDAE && window.SIGDAE.pantallaCompleta) window.SIGDAE.pantallaCompleta(mapa, $('.mapa-lienzo'));
+  L.control.zoom({ position: 'topright', zoomInTitle: 'Acercar', zoomOutTitle: 'Alejar' }).addTo(mapa);
   const mosaicos = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
@@ -35,17 +54,20 @@
   mosaicos.on('tileerror', () => { if (++errMosaicos >= 3) $('#aviso-mosaicos').classList.remove('oculto'); });
   mosaicos.on('tileload', () => { if (errMosaicos) { errMosaicos = 0; $('#aviso-mosaicos').classList.add('oculto'); } });
 
-  let capaSectores = null, capaCeldas = L.layerGroup().addTo(mapa), celdaMarcada = null;
-  const sectores = new Map();                  // id -> capa del poligono
-  let resumen = { sectores: {}, min: 0, max: 0 };
+  let capaSectores = null;
+  const capaGrupos = L.layerGroup().addTo(mapa);
+  const sectores = new Map();                           // id -> capa del polígono
+  let resumen = { sectores: {}, min: 0, max: 0, total: 0 };
+  let elegido = null;                                   // sector abierto en el panel
 
-  /* ---------- avisos ---------- */
+  /* ---------- red ---------- */
   function error(msg) {
     const e = $('#mapa-error');
     e.querySelector('span').textContent = msg || '';
     e.classList.toggle('oculto', !msg);
   }
-  function cargando(si) { $('#mapa-carga').classList.toggle('oculto', !si); }
+  let pendientes = 0;
+  function cargando(delta) { pendientes = Math.max(0, pendientes + delta); $('#mapa-carga').classList.toggle('oculto', !pendientes); }
   async function pedir(ruta, params, senal) {
     const url = API + ruta + (params && params.toString() ? '?' + params.toString() : '');
     let r;
@@ -59,29 +81,48 @@
   }
 
   /* ---------- filtros ---------- */
-  function filtros() {
+  function filtros(extra) {
     const p = new URLSearchParams();
     new FormData(form).forEach((v, k) => { if (v) p.set(k, v); });
+    Object.entries(extra || {}).forEach(([k, v]) => { if (v === null) p.delete(k); else p.set(k, v); });
     return p;
   }
   function llenar(select, items, valor, texto) {
     items.forEach(i => { const o = document.createElement('option'); o.value = i[valor]; o.textContent = i[texto]; select.appendChild(o); });
   }
+  const fechasMal = () => $('#f-desde').value && $('#f-hasta').value && $('#f-desde').value > $('#f-hasta').value;
 
-  /* ---------- sectores (coropletico normalizado) ---------- */
+  function pintarChips() {
+    const sel = $('#f-modalidad').value;
+    $('#chips').innerHTML = modalidades.map(m =>
+      '<button type="button" class="mchip' + (sel ? ' hay-sel' : '') + '" data-v="' + m.id + '" aria-pressed="' + (sel === String(m.id)) + '">' +
+      icoModalidad(m.codigo) + esc(m.texto) + '</button>').join('');
+  }
+  $('#chips').addEventListener('click', e => {
+    const b = e.target.closest('.mchip');
+    if (!b) return;
+    const s = $('#f-modalidad'), v = b.dataset.v;
+    s.value = s.value === v ? '' : v;
+    cambio();
+    const otra = $('#chips [data-v="' + v + '"]');
+    if (otra) otra.focus();
+  });
+
+  /* ---------- sectores (coroplético) ---------- */
   function estiloSector(id) {
-    const v = resumen.sectores[id];
-    const base = { weight: 1, color: '#5F746B', opacity: .85 };
-    if (v === undefined) return Object.assign(base, { fillColor: '#E4E8E6', fillOpacity: .35, weight: .5, opacity: .5 });
-    const t = resumen.max > resumen.min ? (v - resumen.min) / (resumen.max - resumen.min) : 0.5;
-    return Object.assign(base, { fillColor: color(t), fillOpacity: mapa.getZoom() >= ZOOM_CELDAS ? .42 : .8 });
+    const v = resumen.sectores[id], calor = $('#cp-calor').checked, sel = elegido === id;
+    const borde = sel ? { color: '#8A6D2F', weight: 3.5, opacity: 1 } : { color: '#5F746B', weight: .8, opacity: .65 };
+    if (v === undefined || !calor || !resumen.total) return Object.assign(borde, { fillColor: '#E4E8E6', fillOpacity: sel ? .25 : .08 });
+    const t = resumen.max > resumen.min ? (v - resumen.min) / (resumen.max - resumen.min) : .5;
+    return Object.assign(borde, { fillColor: color(t), fillOpacity: mapa.getZoom() >= 13 ? .35 : .72 });
   }
   function pintarSectores() {
     sectores.forEach((capa, id) => {
       capa.setStyle(estiloSector(id));
       const v = resumen.sectores[id];
-      capa.setTooltipContent('<b>' + esc(capa.feature.properties.nombre) + '</b><br>' + (v === undefined ? 'Fuera del filtro' : fmt(v) + (v === 1 ? ' denuncia' : ' denuncias')));
+      capa.setTooltipContent('<b>' + esc(capa.feature.properties.nombre) + '</b><br>' + (v === undefined ? 'Fuera del filtro' : plural(v, 'denuncia', 'denuncias')));
     });
+    if (elegido && sectores.has(elegido)) sectores.get(elegido).bringToFront();
   }
   async function cargarSectores() {
     const gj = await pedir('/sectores');
@@ -90,161 +131,317 @@
       onEachFeature: (f, capa) => {
         sectores.set(f.properties.id, capa);
         capa.bindTooltip('', { sticky: true });
-        const o = document.createElement('option'); o.value = f.properties.id; o.textContent = f.properties.nombre;
-        $('#f-sector').appendChild(o);
+        capa.on('click', () => {
+          if (mapa.getZoom() < 13) mapa.fitBounds(capa.getBounds(), { padding: [60, 60], maxZoom: 14 });   // de lejos, los grupos lo taparían
+          abrirSector(f.properties.id);
+        });
       }
     }).addTo(mapa);
     capaSectores.bringToBack();
+    llenar($('#f-sector'), gj.features.map(f => f.properties).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')), 'id', 'nombre');
     mapa.fitBounds(capaSectores.getBounds(), { padding: [10, 10] });
   }
 
-  /* ---------- leyenda con el rango real ---------- */
+  /* ---------- leyenda ---------- */
   const leyenda = L.control({ position: 'bottomleft' });
   leyenda.onAdd = () => { const d = L.DomUtil.create('div', 'leyenda'); d.id = 'leyenda'; L.DomEvent.disableClickPropagation(d); return d; };
   leyenda.addTo(mapa);
   function pintarLeyenda() {
     const d = $('#leyenda');
-    const grad = 'linear-gradient(to right,' + RAMPA.join(',') + ')';
-    if (!Object.keys(resumen.sectores).length) { d.innerHTML = '<b>Sin datos</b>'; return; }
-    if (resumen.max === resumen.min) {
-      d.innerHTML = '<b>Denuncias por sector</b><div class="ley-barra ley-uno" style="background:' + color(.5) + '"></div>' +
-        '<div class="ley-nota">Todos los sectores del filtro tienen ' + fmt(resumen.max) + (resumen.max === 1 ? ' denuncia' : ' denuncias') + '.</div>';
-    } else {
-      d.innerHTML = '<b>Denuncias por sector</b><div class="ley-barra" style="background:' + grad + '"></div>' +
-        '<div class="ley-rango"><span>' + fmt(resumen.min) + '</span><span>' + fmt(resumen.max) + '</span></div>' +
-        '<div class="ley-nota">Color entre el mínimo y el máximo del conjunto filtrado.</div>';
+    let h = '';
+    if ($('#cp-calor').checked) {
+      if (!resumen.total) h += '<b>Denuncias por sector</b><div class="ley-nota">Sin denuncias con estos filtros.</div>';
+      else if (resumen.max === resumen.min) h += '<b>Denuncias por sector</b><div class="ley-barra" style="background:' + color(.5) + '"></div><div class="ley-nota">Todos tienen ' + fmt(resumen.max) + '.</div>';
+      else h += '<b>Denuncias por sector</b><div class="ley-barra" style="background:linear-gradient(to right,' + RAMPA.join(',') + ')"></div>' +
+        '<div class="ley-rango"><span>Menos: ' + fmt(resumen.min) + '</span><span>Más: ' + fmt(resumen.max) + '</span></div>';
     }
-    d.innerHTML += '<div class="ley-fila"><i class="ley-celda">n</i> Grupo de denuncias</div><div class="ley-fila"><i class="ley-punto"></i> Denuncia individual</div>';
+    if ($('#cp-puntos').checked) {
+      const c = colorGrupo();
+      h += '<div class="ley-fila"><i class="ley-celda"' + (c ? ' style="background:' + c + ';color:#fff"' : '') + '>n</i> Grupo de denuncias</div>' +
+        '<div class="ley-fila"><i class="ley-punto"' + (c ? ' style="background:' + c + '"' : '') + '></i> Una denuncia</div>';
+    }
+    d.innerHTML = h;
+    d.hidden = !h;
   }
 
-  /* ---------- resumen ---------- */
-  // mismo icono y color que en el resto de la aplicación (plantilla #t-mod-ico)
-  function icoModalidad(codigo) {
-    const t = document.getElementById('t-mod-ico');
-    if (!t) return '';
-    const c = t.content.querySelector('[data-codigo="' + CSS.escape(codigo || '') + '"]') || t.content.querySelector('[data-codigo=""]');
-    return c.innerHTML + ' ';
+  /* ---------- panel lateral: resumen global, sector o grupo ---------- */
+  let turnoLado = 0;
+  function barras(filas, campo, seleccionado, conIcono) {
+    const tope = Math.max(1, ...filas.map(x => x.total));
+    return '<ul class="barras">' + filas.map(f => {
+      const valor = campo === 'id' ? f.id : f.codigo, sel = String(seleccionado) === String(valor);
+      return '<li><button type="button" class="barra' + (sel ? ' sel' : '') + '" data-f="' + (campo === 'id' ? 'modalidad' : 'estado') + '" data-v="' + esc(valor) + '" aria-pressed="' + sel + '">' +
+        '<span class="barra-txt">' + (conIcono ? icoModalidad(f.codigo) + ' ' : '') + esc(f.texto) + '</span><span class="barra-n">' + fmt(f.total) + '</span>' +
+        '<span class="barra-fondo"><i style="width:' + Math.round(f.total * 100 / tope) + '%' + (conIcono ? ';background:' + colorModalidad(f.codigo) : '') + '"></i></span></button></li>';
+    }).join('') + '</ul>';
   }
-  function barras(ul, filas, tope, campo, seleccionado) {
-    ul.innerHTML = filas.map(f => {
-      const w = tope ? Math.round(f.total * 100 / tope) : 0;
-      const sel = String(seleccionado) === String(campo === 'id' ? f.id : f.codigo);
-      return '<li><button type="button" class="barra' + (sel ? ' sel' : '') + '" data-v="' + esc(campo === 'id' ? f.id : f.codigo) + '" aria-pressed="' + sel + '">' +
-        '<span class="barra-txt">' + (ul.id === 'r-modalidad' ? icoModalidad(f.codigo) : '') + esc(f.texto) + '</span><span class="barra-n">' + fmt(f.total) + '</span>' +
-        '<span class="barra-fondo"><i style="width:' + w + '%"></i></span></button></li>';
-    }).join('');
+  function antiguedad(fecha) {                          // «dd/MM/yyyy HH:mm» en hora de Lima
+    const m = /(\d\d)\/(\d\d)\/(\d{4}) (\d\d):(\d\d)/.exec(fecha);
+    if (!m) return fecha;
+    const min = (Date.now() - Date.parse(m[3] + '-' + m[2] + '-' + m[1] + 'T' + m[4] + ':' + m[5] + ':00-05:00')) / 60000;
+    if (min < 60) return 'hace ' + Math.max(1, Math.round(min)) + ' min';
+    if (min < 1440) return 'hace ' + Math.floor(min / 60) + ' h';
+    const d = Math.floor(min / 1440);
+    return 'hace ' + (d === 1 ? '1 día' : fmt(d) + ' días');
   }
-  async function cargarResumen(senal) {
-    const r = await pedir('/resumen', filtros(), senal);
-    resumen = r;
-    $('#r-total').textContent = fmt(r.total);
-    $('#r-periodo').textContent = r.total ? 'Registradas entre el ' + r.primera.slice(0, 10) + ' y el ' + r.ultima.slice(0, 10) + ' (hora de Lima).' : 'Ninguna denuncia cumple los filtros.';
-    const n = Object.keys(r.sectores).length;
-    $('#r-sectores').textContent = n + (n === 1 ? ' sector' : ' sectores') + ' · por sector: mínimo ' + fmt(r.min) + ', máximo ' + fmt(r.max);
-    barras($('#r-modalidad'), r.porModalidad, Math.max(1, ...r.porModalidad.map(x => x.total)), 'id', $('#f-modalidad').value);
-    barras($('#r-estado'), r.porEstado, Math.max(1, ...r.porEstado.map(x => x.total)), 'codigo', $('#f-estado').value);
+  const muestra = lista => lista.length ? '<ul class="muestra">' + lista.map(x =>
+    '<li>' + icoModalidad(x.modalidadCodigo) + '<div><b>Exp. ' + x.id + '-' + x.anio + '</b> · ' + esc(x.modalidad) +
+    '<small><span class="est" style="--c:' + esc(x.color) + '">' + esc(x.estado) + '</span> · ' + antiguedad(x.fecha) + '</small></div></li>').join('') + '</ul>'
+    : '<p class="ay">No hay denuncias con estos filtros.</p>';
+  function titulo(texto, conVolver) {
+    $('#lado-titulo').textContent = texto;
+    $('#lado-volver').classList.toggle('oculto', !conVolver);
+  }
+  const cifra = n => '<p class="resumen-total"><b>' + fmt(n) + '</b> <span>' + (n === 1 ? 'denuncia' : 'denuncias') + '</span></p>';
+  const verLado = () => { if (window.matchMedia('(max-width: 1000px)').matches) $('.ana-lado').scrollIntoView({ block: 'nearest' }); };
+
+  function pintarResumen() {
+    turnoLado++;
+    titulo('Resumen', false);
+    const r = resumen, n = Object.values(r.sectores).filter(v => v > 0).length;
+    $('#lado-cuerpo').innerHTML = cifra(r.total) +
+      '<p class="ay">' + (r.total ? 'Registradas entre el ' + r.primera.slice(0, 10) + ' y el ' + r.ultima.slice(0, 10) + ' (hora de Lima), en ' + plural(n, 'sector', 'sectores') + '.' : 'Ninguna denuncia cumple los filtros.') + '</p>' +
+      '<h3>Por modalidad</h3>' + barras(r.porModalidad, 'id', $('#f-modalidad').value, true) +
+      '<h3>Por estado</h3>' + barras(r.porEstado, 'codigo', $('#f-estado').value, false) +
+      '<p class="ay">Cada desglose ignora su propio filtro, para mostrar cuántas denuncias habría al cambiarlo. Pulse una fila para filtrar o un sector del mapa para ver su ficha.</p>';
+  }
+
+  async function abrirSector(id) {
+    elegido = id;
+    const turno = ++turnoLado, nombre = sectores.get(id).feature.properties.nombre;
     pintarSectores();
-    pintarLeyenda();
+    titulo(nombre, true);
+    $('#lado-cuerpo').innerHTML = '<p class="ay">Cargando el sector…</p>';
+    verLado();
+    try {
+      const [propio, todos, det] = await Promise.all([
+        pedir('/resumen', filtros({ sector: id })),
+        pedir('/resumen', filtros({ sector: null })),
+        pedir('/celda', filtros(Object.assign({ sector: id }, TODO)))
+      ]);
+      if (turno !== turnoLado) return;
+      const valores = Object.values(todos.sectores), total = propio.total;
+      const puesto = 1 + valores.filter(v => v > total).length, empatan = valores.filter(v => v === total).length - 1;
+      $('#lado-cuerpo').innerHTML = cifra(total) +
+        (total ? '<p class="puesto">Puesto <b>' + puesto + '</b> de ' + fmt(valores.length) + ' sectores' + (empatan > 0 ? ' · empata con ' + fmt(empatan) : '') + '</p>' : '') +
+        ($('#f-sector').value === String(id) ? '' : '<button type="button" class="btn btn-s btn-ch" data-filtrar="' + id + '">Filtrar el mapa por este sector</button>') +
+        '<h3>Por modalidad</h3>' + barras(propio.porModalidad, 'id', $('#f-modalidad').value, true) +
+        '<h3>Denuncias recientes</h3>' + muestra(det.denuncias.slice(0, 6));
+    } catch (e) { if (turno === turnoLado) { pintarResumen(); error(e.message); } }
   }
-  // clic en una fila del desglose = aplicar ese filtro (otro clic lo quita)
-  $('#r-modalidad').addEventListener('click', e => { const b = e.target.closest('.barra'); if (!b) return; const s = $('#f-modalidad'); s.value = s.value === b.dataset.v ? '' : b.dataset.v; cambio(); });
-  $('#r-estado').addEventListener('click', e => { const b = e.target.closest('.barra'); if (!b) return; const s = $('#f-estado'); s.value = s.value === b.dataset.v ? '' : b.dataset.v; cambio(); });
 
-  /* ---------- celdas del area visible ---------- */
-  let ctlCeldas = null, secuencia = 0;
-  function limpiarCeldas() { capaCeldas.clearLayers(); if (celdaMarcada) { mapa.removeLayer(celdaMarcada); celdaMarcada = null; } }
+  async function abrirGrupo(c) {
+    elegido = null;
+    pintarSectores();
+    const turno = ++turnoLado;
+    titulo(c.total === 1 ? 'Denuncia' : 'Grupo de denuncias', true);
+    $('#lado-cuerpo').innerHTML = '<p class="ay">Cargando el detalle…</p>';
+    verLado();
+    try {
+      const d = await pedir('/celda', filtros({ minLat: c.limites[0], minLon: c.limites[1], maxLat: c.limites[2], maxLon: c.limites[3] }));
+      if (turno !== turnoLado) return;
+      $('#lado-cuerpo').innerHTML = cifra(d.total) +
+        '<ul class="det-mods">' + d.porModalidad.map(m => '<li><span>' + esc(m.texto) + '</span><b>' + fmt(m.total) + '</b></li>').join('') + '</ul>' +
+        '<h3>Más recientes</h3>' + muestra(d.denuncias.slice(0, 10)) +
+        (d.total > 10 ? '<p class="ay">Se muestran 10 de ' + fmt(d.total) + '.</p>' : '');
+    } catch (e) { if (turno === turnoLado) { pintarResumen(); error(e.message); } }
+  }
+
+  $('#lado-volver').addEventListener('click', () => { elegido = null; pintarSectores(); pintarResumen(); });
+  $('#lado-cuerpo').addEventListener('click', e => {
+    const b = e.target.closest('.barra');
+    if (b) { const s = $('#f-' + b.dataset.f); s.value = s.value === b.dataset.v ? '' : b.dataset.v; cambio(); return; }
+    const f = e.target.closest('[data-filtrar]');
+    if (f) { $('#f-sector').value = f.dataset.filtrar; enfocarSector(); cambio(); }
+  });
+
+  /* ---------- grupos del área visible ---------- */
+  let ctlCeldas = null, secuencia = 0, marcas = [];     // {c, m}
+  let zoomDibujado = null;
+
+  /** Cuadrícula fija en grados para el zoom actual: al desplazarse el mapa, las celdas no cambian. */
+  function cuadricula() {
+    const paso = PASO_PX * 360 / (256 * Math.pow(2, mapa.getZoom()));
+    const b = mapa.getBounds();
+    const x0 = Math.floor(b.getWest() / paso) - 1;
+    const columnas = Math.max(4, Math.min(60, Math.ceil(b.getEast() / paso) + 1 - x0));
+    const y0 = Math.floor(b.getSouth() / paso) - 1, y1 = Math.ceil(b.getNorth() / paso) + 1;
+    return { minLon: (x0 * paso).toFixed(7), maxLon: ((x0 + columnas) * paso).toFixed(7), minLat: (y0 * paso).toFixed(7), maxLat: (y1 * paso).toFixed(7), columnas };
+  }
+
+  function icono(c) {
+    const col = colorGrupo();
+    if (c.total === 1) return L.divIcon({ className: 'punto', iconSize: [16, 16], html: '<i' + (col ? ' style="background:' + col + '"' : '') + '></i>' });
+    const t = Math.round(30 + Math.min(26, Math.log10(c.total) * 9));
+    return L.divIcon({ className: 'celda' + (col ? ' tinte' : ''), iconSize: [t, t], html: '<span' + (col ? ' style="background:' + col + '"' : '') + '>' + fmt(c.total) + '</span>' });
+  }
+  function crearMarca(c, en) {
+    const texto = c.total === 1 ? '1 denuncia' : fmt(c.total) + ' denuncias';
+    const acerca = c.total > 1 && mapa.getZoom() < ZOOM_DETALLE;
+    const m = L.marker(en || [c.lat, c.lon], { icon: icono(c), keyboard: true, title: texto + (acerca ? ' · pulse para acercar' : ''), alt: texto, riseOnHover: true });
+    const pulsar = () => {
+      if (c.total > 1 && mapa.getZoom() < ZOOM_DETALLE) mapa.setView([c.lat, c.lon], Math.min(mapa.getMaxZoom(), mapa.getZoom() + 2));
+      else abrirGrupo(c);
+    };
+    m.on('click', pulsar);
+    m.on('keydown', e => { if (e.originalEvent.key === 'Enter') pulsar(); });
+    return m;
+  }
+  const contiene = (c, x) => x.lat >= c.limites[0] && x.lat < c.limites[2] && x.lon >= c.limites[1] && x.lon < c.limites[3];
+  function cercana(celda, lista) {
+    let mejor = null, d = Infinity;
+    for (const x of lista) {
+      if (contiene(x, celda)) return x;
+      const dx = (x.lat - celda.lat) ** 2 + (x.lon - celda.lon) ** 2;
+      if (dx < d) { d = dx; mejor = x; }
+    }
+    return mejor;
+  }
+
+  /** Al acercar, cada grupo nace del que lo contenía; al alejar, los anteriores viajan hasta el que los absorbe. */
+  function dibujar(celdas) {
+    const antes = marcas.map(a => a.c), zoom = mapa.getZoom();
+    const animar = !quieto && zoomDibujado !== null && zoom !== zoomDibujado && antes.length && celdas.length;
+    const acerca = animar && zoom > zoomDibujado;
+    zoomDibujado = zoom;
+    capaGrupos.clearLayers();
+    marcas = celdas.map(c => {
+      const origen = acerca ? cercana(c, antes) : null;
+      const m = crearMarca(c, origen ? [origen.lat, origen.lon] : null);
+      m.addTo(capaGrupos);
+      return { c, m };
+    });
+    if (!animar) return;
+    const el = mapa.getContainer();
+    const salientes = acerca ? [] : antes.map(c => ({ m: crearMarca(c), destino: cercana(c, celdas) }));
+    salientes.forEach(s => s.m.addTo(capaGrupos));
+    if (!acerca) marcas.forEach(x => x.m.setOpacity(0));
+    void el.offsetWidth;                                // fija las posiciones de partida antes de la transición
+    el.classList.add('anima');
+    requestAnimationFrame(() => {
+      if (acerca) marcas.forEach(x => x.m.setLatLng([x.c.lat, x.c.lon]));
+      else {
+        salientes.forEach(s => { s.m.setLatLng([s.destino.lat, s.destino.lon]); s.m.setOpacity(0); });
+        marcas.forEach(x => x.m.setOpacity(1));
+      }
+    });
+    setTimeout(() => { el.classList.remove('anima'); salientes.forEach(s => capaGrupos.removeLayer(s.m)); }, 450);
+  }
+
+  function pintarConteo() {
+    const caja = $('#conteo');
+    if (!$('#cp-puntos').checked || !resumen.total) { caja.classList.add('oculto'); $('#aviso-zoom').classList.add('oculto'); return; }
+    const b = mapa.getBounds(), vistas = marcas.filter(x => b.contains([x.c.lat, x.c.lon]));
+    const n = vistas.reduce((a, x) => a + x.c.total, 0);
+    caja.textContent = plural(n, 'denuncia', 'denuncias') + ' · ' + plural(vistas.length, 'marca', 'marcas') + ' en la vista';
+    caja.dataset.n = n;
+    caja.classList.remove('oculto');
+    $('#aviso-zoom').classList.toggle('oculto', !vistas.some(x => x.c.total > 1) || mapa.getZoom() >= 14);
+  }
+  function limpiarGrupos() { capaGrupos.clearLayers(); marcas = []; zoomDibujado = null; $('#conteo').classList.add('oculto'); $('#aviso-zoom').classList.add('oculto'); }
+
   async function cargarCeldas() {
-    const zoom = mapa.getZoom();
-    $('#aviso-zoom').classList.toggle('oculto', zoom >= ZOOM_CELDAS);
-    if (zoom < ZOOM_CELDAS) { if (ctlCeldas) ctlCeldas.abort(); limpiarCeldas(); return; }
     if (ctlCeldas) ctlCeldas.abort();
+    if (!$('#cp-puntos').checked || fechasMal()) { limpiarGrupos(); return; }
     ctlCeldas = new AbortController();
     const mia = ++secuencia;
-    const b = mapa.getBounds(), ancho = mapa.getSize().x;
-    const p = filtros();
-    p.set('minLat', b.getSouth()); p.set('minLon', b.getWest()); p.set('maxLat', b.getNorth()); p.set('maxLon', b.getEast());
-    p.set('columnas', Math.max(6, Math.min(MAX_CELDAS_VISIBLES, Math.round(ancho / 80))));
-    cargando(true);
+    cargando(1);
     try {
-      const r = await pedir('/celdas', p, ctlCeldas.signal);
+      const r = await pedir('/celdas', filtros(cuadricula()), ctlCeldas.signal);
       if (mia !== secuencia) return;
-      dibujarCeldas(r.celdas);
+      dibujar(r.celdas);
+      pintarConteo();
       error('');
     } catch (e) { if (e.name !== 'AbortError') error(e.message); }
-    finally { if (mia === secuencia) cargando(false); }
-  }
-  function dibujarCeldas(celdas) {
-    limpiarCeldas();
-    celdas.forEach(c => {
-      let capa;
-      if (c.total === 1) {
-        capa = L.circleMarker([c.lat, c.lon], { radius: 7, color: '#fff', weight: 2, fillColor: '#C20B19', fillOpacity: 1 });
-        capa.bindTooltip('1 denuncia');
-      } else {
-        const t = Math.round(30 + Math.min(26, Math.log10(c.total) * 10));
-        capa = L.marker([c.lat, c.lon], { icon: L.divIcon({ className: 'celda', html: '<span>' + fmt(c.total) + '</span>', iconSize: [t, t] }), keyboard: true, title: fmt(c.total) + ' denuncias' });
-      }
-      capa.on('click', () => abrirDetalle(c));
-      capa.addTo(capaCeldas);
-    });
+    finally { cargando(-1); }
   }
 
-  /* ---------- detalle de una celda o punto ---------- */
-  async function abrirDetalle(c) {
-    const p = filtros();
-    p.set('minLat', c.limites[0]); p.set('minLon', c.limites[1]); p.set('maxLat', c.limites[2]); p.set('maxLon', c.limites[3]);
-    if (celdaMarcada) mapa.removeLayer(celdaMarcada);
-    celdaMarcada = L.rectangle([[c.limites[0], c.limites[1]], [c.limites[2], c.limites[3]]], { color: '#C5A059', weight: 2, fill: false, dashArray: '4 4', interactive: false }).addTo(mapa);
-    const cuerpo = $('#detalle-cuerpo');
-    cuerpo.innerHTML = '<p class="ay">Cargando el detalle…</p>';
-    if (window.matchMedia('(max-width: 1000px)').matches) $('#panel-detalle').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    try {
-      const d = await pedir('/celda', p);
-      const mods = d.porModalidad.map(m => '<li><span>' + esc(m.texto) + '</span><b>' + fmt(m.total) + '</b></li>').join('');
-      const filas = d.denuncias.map(x =>
-        '<li><div class="det-fila"><span class="exp"><small>Exp.</small>' + x.id + '-' + x.anio + '</span>' +
-        '<span class="est" style="--c:' + esc(x.color) + '">' + esc(x.estado) + '</span></div>' +
-        '<div class="det-meta">' + esc(x.modalidad) + ' · ' + esc(x.sector) + '</div><div class="det-meta">' + esc(x.fecha) + ' (hora de Lima)</div></li>').join('');
-      cuerpo.innerHTML = '<p class="det-titulo"><b>' + fmt(d.total) + '</b> ' + (d.total === 1 ? 'denuncia' : 'denuncias') + ' en ' + (c.total === 1 ? 'este punto' : 'esta celda') + '</p>' +
-        '<ul class="det-mods">' + mods + '</ul>' +
-        '<h3>Más recientes</h3><ol class="det-lista">' + filas + '</ol>' +
-        (d.total > d.denuncias.length ? '<p class="ay">Se muestran las ' + d.denuncias.length + ' más recientes de ' + fmt(d.total) + '. Acerque el mapa para ver menos por celda.</p>' : '') +
-        '<p class="ay">No se muestran denunciantes, descripciones ni direcciones.</p>';
-    } catch (e) { cuerpo.innerHTML = ''; error(e.message); }
+  /* ---------- tabla de recientes ---------- */
+  let recientes = [], pagina = 0;
+  function pintarTabla() {
+    const paginas = Math.max(1, Math.ceil(recientes.length / POR_PAGINA));
+    pagina = Math.min(pagina, paginas - 1);
+    $('#rec-filas').innerHTML = recientes.length ? recientes.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA).map(x =>
+      '<tr><td><span class="exp"><small>Exp.</small>' + x.id + '-' + x.anio + '</span></td>' +
+      '<td><span class="td-mod">' + icoModalidad(x.modalidadCodigo) + '<span>' + esc(x.modalidad) + '</span></span></td>' +
+      '<td>' + esc(x.sector) + '</td><td><span class="est" style="--c:' + esc(x.color) + '">' + esc(x.estado) + '</span></td>' +
+      '<td>' + esc(x.fecha) + '<small class="s">' + antiguedad(x.fecha) + '</small></td></tr>').join('')
+      : '<tr><td colspan="5" class="sin-dato">No hay denuncias con estos filtros.</td></tr>';
+    $('#rec-pag').textContent = 'Página ' + (pagina + 1) + ' de ' + paginas;
+    $('#rec-ant').disabled = pagina === 0;
+    $('#rec-sig').disabled = pagina >= paginas - 1;
+    $('#rec-nota').textContent = (resumen.total > recientes.length ? 'Las ' + recientes.length + ' más recientes de ' + fmt(resumen.total) : plural(recientes.length, 'denuncia', 'denuncias')) + ' · sin datos personales';
   }
+  $('#rec-ant').addEventListener('click', () => { pagina--; pintarTabla(); });
+  $('#rec-sig').addEventListener('click', () => { pagina++; pintarTabla(); });
 
   /* ---------- eventos ---------- */
   let temporizador = 0, ctlResumen = null;
   async function refrescar() {
     if (ctlResumen) ctlResumen.abort();
     ctlResumen = new AbortController();
-    cargando(true);
-    try { await cargarResumen(ctlResumen.signal); error(''); await cargarCeldas(); }
-    catch (e) { if (e.name !== 'AbortError') error(e.message); }
-    finally { cargando(false); }
+    const senal = ctlResumen.signal;
+    if (fechasMal()) { error('La fecha inicial no puede ser posterior a la final.'); return; }
+    cargando(1);
+    try {
+      const [r, det] = await Promise.all([pedir('/resumen', filtros(), senal), pedir('/celda', filtros(TODO), senal)]);
+      resumen = r;
+      recientes = det.denuncias;
+      pagina = 0;
+      error('');
+      pintarSectores();
+      pintarLeyenda();
+      pintarTabla();
+      $('#mapa-vacio').classList.toggle('oculto', r.total > 0);
+      if (elegido && sectores.has(elegido)) abrirSector(elegido); else pintarResumen();
+      await cargarCeldas();
+    } catch (e) { if (e.name !== 'AbortError') error(e.message); }
+    finally { cargando(-1); }
   }
   function cambio() {
     clearTimeout(temporizador);
-    $('#detalle-cuerpo').innerHTML = '<p class="ay">Haga clic en una celda o un punto del mapa para ver qué hay dentro.</p>';
-    limpiarCeldas();
+    if (ctlCeldas) ctlCeldas.abort();
+    limpiarGrupos();
+    pintarChips();
     temporizador = setTimeout(refrescar, 200);
   }
-  form.addEventListener('change', cambio);
-  $('#f-limpiar').addEventListener('click', () => { form.reset(); cambio(); });
+  function enfocarSector() {
+    const id = Number($('#f-sector').value);
+    elegido = id || null;
+    if (id && sectores.has(id)) mapa.fitBounds(sectores.get(id).getBounds(), { padding: [30, 30], maxZoom: 15 });
+  }
+  function quitar() {
+    form.reset();
+    $('#cp-calor').checked = true;
+    $('#cp-puntos').checked = true;
+    elegido = null;
+    cambio();
+    if (capaSectores) mapa.fitBounds(capaSectores.getBounds(), { padding: [10, 10] });
+  }
+  form.addEventListener('change', e => { if (e.target.id === 'f-sector') enfocarSector(); cambio(); });
+  $('#f-limpiar').addEventListener('click', quitar);
+  $('#vacio-limpiar').addEventListener('click', quitar);
+  $('#cp-calor').addEventListener('change', () => { pintarSectores(); pintarLeyenda(); });
+  $('#cp-puntos').addEventListener('change', () => { limpiarGrupos(); pintarLeyenda(); cargarCeldas(); });
   let t2 = 0;
-  mapa.on('moveend', () => { clearTimeout(t2); t2 = setTimeout(() => { pintarSectores(); cargarCeldas(); }, 250); });
+  mapa.on('movestart', () => { if (ctlCeldas) ctlCeldas.abort(); });
+  mapa.on('moveend', () => { clearTimeout(t2); t2 = setTimeout(() => { pintarSectores(); cargarCeldas(); }, 220); });
 
-  /* ---------- arranque ---------- */
+  /* ---------- arranque (admite ?sector=, ?desde=, ?modalidad=… desde el Inicio y los reportes) ---------- */
   (async function iniciar() {
-    mapa.setView([-12.03, -77.05], 11);       // vista inicial mientras llegan los poligonos
-    cargando(true);
+    mapa.setView([-12.03, -77.05], 11);
+    cargando(1);
     try {
       const f = await pedir('/filtros');
+      modalidades.push(...f.modalidades);
       llenar($('#f-modalidad'), f.modalidades, 'id', 'texto');
       llenar($('#f-estado'), f.estados, 'codigo', 'texto');
       await cargarSectores();
+      new URLSearchParams(location.search).forEach((v, k) => { const c = form.elements.namedItem(k); if (c) c.value = v; });
+      pintarChips();
+      if ($('#f-sector').value) enfocarSector();
       await refrescar();
     } catch (e) { error(e.message); }
-    finally { cargando(false); }
+    finally { cargando(-1); }
   })();
 })();
