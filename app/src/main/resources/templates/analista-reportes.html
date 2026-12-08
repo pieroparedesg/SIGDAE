@@ -65,7 +65,7 @@
 
     <section class="caja an-card">
       <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg><span th:text="${tituloEvolucion}">Evolución</span></h2></div>
-        <div class="an-chips"><span class="an-chip" th:text="'Evolución por ' + ${tendencia.unidad()}">por semana</span><span class="an-chip">Cada eje se ajusta a su rango</span></div></div>
+        <div class="an-chips"><span class="an-chip" th:text="'Evolución por ' + ${tendencia.unidad()}">por semana</span><span class="an-chip">Cada modalidad tiene su propio eje</span></div></div>
       <div class="caja-b"><div class="an-graf" data-graf="multiples" th:attr="data-g=${evolucionJson}"></div></div>
     </section>
 

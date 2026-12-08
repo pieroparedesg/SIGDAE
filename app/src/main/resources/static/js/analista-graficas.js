@@ -257,7 +257,8 @@
     const n = d.etiquetas.length;
     const cursores = d.series.map((s, k) => {
       const W = celdas[k].clientWidth - 24, m = { i: 40, d: 12, s: 22 }; m.w = W - m.i - m.d; m.h = 110;
-      const r = rango(s.valores.concat(s.recta ? [s.recta.intercepto, s.recta.intercepto + s.recta.pendiente * (n - 1)] : []));
+      const r = rango(s.valores.concat(s.recta ? [s.recta.intercepto, s.recta.intercepto + s.recta.pendiente * (n - 1)] : []),
+        s.valores.reduce((a, v) => a + v, 0) / n);
       const x = i => m.i + (n === 1 ? m.w / 2 : i * m.w / (n - 1)), y = v => m.s + m.h - (v - r.lo) / (r.hi - r.lo) * m.h;
       const svg = lienzo(celdas[k], W, m.s + m.h + 24, s.texto + ': denuncias por ' + d.unidad + '. ' + (s.sentido || ''));
       ejeAjustado(svg, m, r, y);
