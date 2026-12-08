@@ -43,6 +43,16 @@
         <div class="mini" id="ana-mini" th:attr="data-api=@{/analista/api}, data-desde=${miniDesde}" role="img" th:aria-label="'Mapa de calor de denuncias por sector, ' + ${rango.texto()}"></div>
         <div class="ana-ley" id="ana-mini-ley" aria-hidden="true"></div>
       </th:block>
+      <!-- Administrador: datos por revisar -->
+      <section class="ad-rev" th:if="${rol == 'ADMIN' and revisar != null}" aria-labelledby="ad-rev-t">
+        <h2 id="ad-rev-t"><svg class="i s16" aria-hidden="true"><use href="#i-clipboard-check"/></svg>Datos por revisar</h2>
+        <ul>
+          <li th:each="r : ${revisar}">
+            <a th:if="${r.total() > 0}" th:href="@{${r.href()}}" class="hay"><span class="ad-rev-i"><svg class="i s16" aria-hidden="true"><use th:href="'#i-' + ${r.icono()}"/></svg></span><span th:text="${r.texto()}">Asunto</span><b th:text="${r.total()}">0</b></a>
+            <div th:if="${r.total() == 0}"><span class="ad-rev-i"><svg class="i s16" aria-hidden="true"><use href="#i-circle-check"/></svg></span><span th:text="${r.texto()}">Asunto</span><b>0</b></div>
+          </li>
+        </ul>
+      </section>
       <!-- Los demás roles: la cifra principal -->
       <div th:if="${rol != 'COMISARIO' and principal != null}" class="metrica" th:classappend="${rol == 'MESA'} ? 'hoy'">
       <a class="m-enlace" th:href="@{${principal.href()}}">
@@ -254,13 +264,42 @@
     </th:block>
   </th:block>
 
-  <!-- Administrador: catálogos -->
-  <section class="caja" th:if="${rol == 'ADMIN' and catalogos != null}">
-    <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-database"/></svg>Catálogos del sistema</h2></div><small>Valores que usan los formularios</small></div>
-    <ul class="lista-p">
-      <li th:each="c : ${catalogos}"><span class="mod-ico" style="--mc:#005643"><svg class="i" aria-hidden="true"><use href="#i-database"/></svg></span><div class="t"><b th:text="${c.titulo()}">Catálogo</b><small th:text="${c.valores()} + (${c.valores() == 1} ? ' valor' : ' valores')">n</small></div><a class="btn btn-s btn-ch" th:href="@{${c.href()}}">Ver</a></li>
-    </ul>
-  </section>
+  <!-- Administrador: catálogos y repartos -->
+  <div class="comp comp-adm ad-inicio" th:if="${rol == 'ADMIN' and catalogos != null}">
+    <div class="pila">
+      <section class="caja">
+        <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-database"/></svg>Catálogos del sistema</h2></div><small>Valores que usan los formularios</small></div>
+        <div class="tiles ad-fichas">
+          <a class="tile" th:each="c : ${catalogos}" th:href="@{${c.href()}}">
+            <span class="mod-ico" th:style="'--mc:' + ${c.color()}"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${c.icono()}"/></svg></span>
+            <b th:text="${c.titulo()}">Catálogo</b>
+            <span class="n" th:text="${c.valores()}">0</span>
+            <small th:text="${c.nota()}">nota</small>
+          </a>
+        </div>
+      </section>
+      <section class="caja">
+        <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-shield-user"/></svg>Comisarías por división</h2></div><small>Abre la lista filtrada</small></div>
+        <ul class="ad-barras" style="--c:#8A6A1F">
+          <li th:each="r : ${porDivision}"><a th:href="@{${r.href()}}"><span th:text="${r.texto()}">Nombre</span><span class="ad-riel" aria-hidden="true"><i th:style="'width:' + ${r.ancho()} + '%'"></i></span><b th:text="${r.valor()}">0</b></a></li>
+        </ul>
+      </section>
+    </div>
+    <div class="pila">
+      <section class="caja">
+        <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>Personal por rango</h2></div><small>Activos e inactivos</small></div>
+        <ul class="ad-barras" style="--c:#2B63A6">
+          <li th:each="r : ${porRango}"><a th:href="@{${r.href()}}"><span th:text="${r.texto()}">Nombre</span><span class="ad-riel" aria-hidden="true"><i th:style="'width:' + ${r.ancho()} + '%'"></i></span><b th:text="${r.valor()}">0</b></a></li>
+        </ul>
+      </section>
+      <section class="caja">
+        <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-badge-check"/></svg>Personal por especialidad</h2></div><small>Activos e inactivos</small></div>
+        <ul class="ad-barras" style="--c:#005643">
+          <li th:each="r : ${porEspecialidad}"><a th:href="@{${r.href()}}"><span th:text="${r.texto()}">Nombre</span><span class="ad-riel" aria-hidden="true"><i th:style="'width:' + ${r.ancho()} + '%'"></i></span><b th:text="${r.valor()}">0</b></a></li>
+        </ul>
+      </section>
+    </div>
+  </div>
 </div></main>
 <th:block th:replace="~{fragments/pie :: pie}"></th:block>
 </div>

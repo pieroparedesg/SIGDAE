@@ -37,6 +37,60 @@ public enum Catalogo {
     /** Moneda: lleva codigo y simbolo en vez de un nombre. */
     public boolean conCodigo() { return conCodigo; }
 
+    public String icono() {
+        return switch (this) {
+            case MODALIDADES -> "megaphone";
+            case MONEDAS -> "banknote";
+            case FISCALIAS -> "scale";
+            case ESPECIALIDADES -> "badge-check";
+            case RANGOS -> "shield-user";
+            case ESTADOS -> "route";
+        };
+    }
+
+    /** Tono del indicador (clases .t-*). */
+    public String tono() {
+        return switch (this) {
+            case MODALIDADES -> "rojo";
+            case MONEDAS -> "verde";
+            case FISCALIAS -> "azul";
+            case ESPECIALIDADES -> "ambar";
+            case RANGOS -> "oro";
+            case ESTADOS -> "gris";
+        };
+    }
+
+    public String color() {
+        return switch (this) {
+            case MODALIDADES -> "#B91C1C";
+            case MONEDAS -> "#15803D";
+            case FISCALIAS -> "#2B63A6";
+            case ESPECIALIDADES -> "#B45309";
+            case RANGOS -> "#8A6A1F";
+            case ESTADOS -> "#4B5563";
+        };
+    }
+
+    private boolean masculino() {
+        return this == RANGOS || this == ESTADOS;
+    }
+
+    /** «Nueva modalidad», «Nuevo rango». */
+    public String nuevo() {
+        return (masculino() ? "Nuevo " : "Nueva ") + singular;
+    }
+
+    /** «la modalidad», «el rango». */
+    public String conArticulo() {
+        return (masculino() ? "el " : "la ") + singular;
+    }
+
+    /** «1 oficial», «12.349 oficiales». */
+    public String uso(long n) {
+        String que = n != 1 ? usoEn : usoEn.equals("oficiales") ? "oficial" : usoEn.equals("denuncias") ? "denuncia" : "derivación";
+        return String.format(java.util.Locale.US, "%,d", n).replace(',', '.') + " " + que;
+    }
+
     public static Optional<Catalogo> deSlug(String s) {
         return Arrays.stream(values()).filter(c -> c.slug.equals(s)).findFirst();
     }

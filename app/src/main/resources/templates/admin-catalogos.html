@@ -14,48 +14,67 @@
 <div id="app">
 <th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'catalogos')}"></th:block>
 <main id="main" tabindex="-1"><div class="pag">
-  <div th:replace="~{fragments/encabezado :: encabezado('database', 'Catálogos', 'Valores que usan las denuncias y el personal. Solo se elimina lo que nada usa; los estados de denuncia son de solo lectura porque los usan las reglas del sistema.', ~{}, ~{})}"></div>
+  <div th:replace="~{fragments/encabezado :: encabezado('database', 'Catálogos', 'Valores que usan las denuncias y el personal. Solo se elimina lo que nada usa.', ~{}, ~{})}"></div>
   <div class="aviso ok" role="status" th:if="${exito != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-check"/></svg><span th:text="${exito}"></span></div>
-  <div class="aviso mal" role="alert" th:if="${error != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${error}"></span></div>
-  <nav class="flujo" aria-label="Catálogo">
-    <a class="etapa" th:each="c : ${catalogos}" th:href="@{/admin(tipo=${c.slug()})}" th:attr="aria-current=${c == catalogo} ? 'page'"><span th:text="${c.titulo()}">Catálogo</span></a>
+  <div class="aviso mal" role="alert" tabindex="-1" th:if="${error != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${error}"></span></div>
+
+  <nav class="inds filtro ad-cats" aria-label="Catálogo" th:if="${pestanas != null}">
+    <a class="ind" th:each="p : ${pestanas}" th:classappend="'t-' + ${p.catalogo().tono()}" th:href="@{/admin(tipo=${p.catalogo().slug()})}" th:attr="aria-current=${p.catalogo() == catalogo} ? 'page'">
+      <span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use th:href="'#i-' + ${p.catalogo().icono()}"/></svg></span><span class="ind-t" th:text="${p.catalogo().titulo()}">Catálogo</span></span>
+      <b class="ind-v" th:text="${p.total()}">0</b>
+    </a>
   </nav>
 
   <section class="caja" th:if="${catalogo.editable()}">
-    <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-file-plus"/></svg><span th:text="'Nueva ' + ${catalogo.singular()}">Nuevo</span></h2></div></div>
-    <form th:action="@{'/admin/catalogos/' + ${catalogo.slug()}}" method="post" class="admin-alta" novalidate>
+    <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span th:text="${catalogo.nuevo()}">Nuevo</span></h2></div></div>
+    <form th:action="@{'/admin/catalogos/' + ${catalogo.slug()}}" method="post" class="admin-alta" novalidate
+          th:attr="data-confirmar='alta', data-titulo='Crear ' + ${catalogo.singular()}, data-boton='Crear', data-texto='Quedará disponible en los formularios del sistema.'">
       <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
       <div class="campo" th:if="${!catalogo.conCodigo()}"><label for="nombre">Nombre</label>
-        <input class="ctrl" id="nombre" name="nombre" maxlength="100" required th:value="${nombrePrevio}"></div>
+        <input class="ctrl" id="nombre" name="nombre" maxlength="100" required autocomplete="off" th:value="${nombrePrevio}"><span class="er">Escriba el nombre.</span></div>
       <div class="campo" th:if="${catalogo.conCodigo()}"><label for="nombre">Código (3 letras)</label>
-        <input class="ctrl" id="nombre" name="nombre" maxlength="3" required placeholder="PEN" th:value="${nombrePrevio}"></div>
+        <input class="ctrl" id="nombre" name="nombre" maxlength="3" required autocomplete="off" pattern="[A-Za-z]{3}" placeholder="PEN" th:value="${nombrePrevio}"><span class="er">El código son 3 letras.</span></div>
       <div class="campo" th:if="${catalogo.conCodigo()}"><label for="simbolo">Símbolo</label>
-        <input class="ctrl" id="simbolo" name="simbolo" maxlength="5" required placeholder="S/" th:value="${simboloPrevio}"></div>
-      <div class="campo"><button class="btn btn-p" type="submit">Crear</button></div>
+        <input class="ctrl" id="simbolo" name="simbolo" maxlength="5" required autocomplete="off" placeholder="S/" th:value="${simboloPrevio}"><span class="er">Escriba el símbolo.</span></div>
+      <div class="campo ad-env"><button class="btn btn-p" type="submit"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Crear</button></div>
     </form>
   </section>
+  <div class="aviso info" th:if="${!catalogo.editable()}"><svg class="i s16" aria-hidden="true"><use href="#i-lock-keyhole"/></svg><span>Los estados de denuncia son de solo lectura: los usan las reglas del sistema.</span></div>
 
-  <section class="caja">
-    <div class="filtros"><span class="cnt" th:text="${items != null} ? ${items.size()} + (${items.size() == 1} ? ' registro' : ' registros') : ''">0</span></div>
-    <div class="tw" th:if="${items != null and !items.isEmpty()}"><table>
-      <thead><tr><th>Nombre</th><th th:if="${catalogo.conCodigo()}">Símbolo</th><th>En uso</th><th><span class="sr">Acciones</span></th></tr></thead>
+  <section class="caja" th:if="${items != null}" data-lista="15">
+    <div class="filtros"><div class="buscar"><svg class="i s16" aria-hidden="true"><use href="#i-search"/></svg><label class="sr" for="q">Buscar</label><input class="ctrl" id="q" type="search" autocomplete="off" maxlength="100" placeholder="Buscar en este catálogo" aria-keyshortcuts="/" data-local><kbd aria-hidden="true">/</kbd></div>
+      <span class="cnt" data-cnt th:text="${items.size()} + (${items.size() == 1} ? ' registro' : ' registros')">0</span></div>
+    <div class="tw" th:if="${!items.isEmpty()}"><table>
+      <thead><tr><th>Nombre</th><th th:if="${catalogo.conCodigo()}">Símbolo</th><th>En uso</th><th>Condición</th><th class="c-acc"><span class="sr">Acciones</span></th></tr></thead>
       <tbody>
-        <tr th:each="i : ${items}">
-          <td><th:block th:if="${catalogo.name() == 'MODALIDADES'}"><th:block th:with="mi=${@etiquetas.modalidad(i.nombre()).icono()}"><th:block th:replace="~{fragments/modalidad :: ico(${mi}, true)}"></th:block></th:block> </th:block><b th:text="${i.etiqueta()}">Nombre</b><span class="s" th:if="${i.etiqueta() != i.nombre() and !catalogo.conCodigo()}" th:text="${i.nombre()}">CODIGO</span>
-            <span class="est" style="--c:#6B7280;margin-left:8px" th:if="${i.protegido()}"><svg class="i" aria-hidden="true"><use href="#i-lock-keyhole"/></svg><span th:text="${catalogo.editable()} ? 'Lo usan las reglas del sistema' : 'Solo lectura'">protegido</span></span></td>
+        <tr th:each="i : ${items}" th:attr="data-t=${i.etiqueta() + ' ' + i.nombre() + ' ' + (i.simbolo() ?: '')}">
+          <td><div class="ad-nom">
+              <th:block th:if="${catalogo.name() == 'MODALIDADES'}"><th:block th:with="mi=${@etiquetas.modalidad(i.nombre()).icono()}"><th:block th:replace="~{fragments/modalidad :: ico(${mi}, true)}"></th:block></th:block></th:block>
+              <span class="mod-ico" th:if="${catalogo.name() != 'MODALIDADES'}" th:style="'--mc:' + ${catalogo.color()}"><svg class="i s16" aria-hidden="true"><use th:href="'#i-' + ${catalogo.icono()}"/></svg></span>
+              <span><b th:text="${i.etiqueta()}">Nombre</b><span class="s" th:if="${i.etiqueta() != i.nombre() and !catalogo.conCodigo()}" th:text="${i.nombre()}">CODIGO</span></span></div></td>
           <td th:if="${catalogo.conCodigo()}" th:text="${i.simbolo()}">S/</td>
-          <td class="num" th:text="${#numbers.formatInteger(i.enUso(), 1, 'POINT')} + ' ' + ${catalogo.usoEn()}">0</td>
-          <td class="acciones-fila">
-            <a class="btn btn-s btn-ch" th:if="${!i.protegido()}" th:href="@{'/admin/catalogos/' + ${catalogo.slug()} + '/' + ${i.id()}}">Editar</a>
-            <form th:if="${!i.protegido()}" th:action="@{'/admin/catalogos/' + ${catalogo.slug()} + '/' + ${i.id()} + '/eliminar'}" method="post" style="display:inline"
-                  th:attr="data-confirm=${i.eliminable()} ? '¿Eliminar «' + ${i.etiqueta()} + '»? Esta acción no se puede deshacer.' : null">
+          <td class="num" th:text="${catalogo.uso(i.enUso())}">0</td>
+          <td><span class="ad-chip gris" th:if="${i.protegido()}"><svg class="i" aria-hidden="true"><use href="#i-lock-keyhole"/></svg><span th:text="${catalogo.editable()} ? 'Protegido por el sistema' : 'Solo lectura'">Protegido</span></span>
+              <span class="ad-chip verde" th:if="${!i.protegido() and i.enUso() > 0}"><svg class="i" aria-hidden="true"><use href="#i-circle-check"/></svg>En uso</span>
+              <span class="ad-chip ambar" th:if="${!i.protegido() and i.enUso() == 0}"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg>Sin uso</span></td>
+          <td class="c-acc acciones-fila">
+            <a class="btn btn-s btn-ch" th:if="${!i.protegido()}" th:href="@{'/admin/catalogos/' + ${catalogo.slug()} + '/' + ${i.id()}}" th:attr="aria-label='Editar ' + ${i.etiqueta()}"><svg class="i s16" aria-hidden="true"><use href="#i-file-pen"/></svg>Editar</a>
+            <form th:if="${!i.protegido()}" th:action="@{'/admin/catalogos/' + ${catalogo.slug()} + '/' + ${i.id()} + '/eliminar'}" method="post"
+                  th:attr="data-confirmar='baja', data-titulo='Eliminar ' + ${catalogo.singular()}, data-boton='Eliminar', data-texto='Se eliminará «' + ${i.etiqueta()} + '». Esta acción no se puede deshacer.'">
               <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
-              <button class="btn btn-s btn-ch" type="submit" th:disabled="${!i.eliminable()}" th:title="${i.eliminable()} ? 'Eliminar' : 'No se puede eliminar: lo usan ' + ${i.enUso()} + ' ' + ${catalogo.usoEn()}">Eliminar</button>
+              <button class="btn btn-s btn-ch ad-borrar" type="submit" th:disabled="${!i.eliminable()}" th:title="${i.eliminable()} ? 'Eliminar' : 'No se puede eliminar: lo usan ' + ${catalogo.uso(i.enUso())}" th:attr="aria-label='Eliminar ' + ${i.etiqueta()}"><svg class="i s16" aria-hidden="true"><use href="#i-x"/></svg>Eliminar</button>
             </form>
           </td>
         </tr>
       </tbody>
     </table></div>
+    <div class="vacio" data-vacio th:attr="hidden=${items.isEmpty()} ? null : 'hidden'">
+      <img th:src="@{/ilustraciones/estado_sin_resultados.svg}" alt="" width="120" height="100">
+      <b th:text="${items.isEmpty()} ? 'Este catálogo no tiene registros' : 'Nada coincide con la búsqueda'">Sin registros</b>
+      <button class="btn btn-s" type="button" data-limpiar th:if="${!items.isEmpty()}">Quitar búsqueda</button>
+    </div>
+    <div class="pie-t" data-pie hidden><span data-rango></span>
+      <span class="ad-pag"><button class="btn btn-s btn-ch" type="button" data-ant><svg class="i s16" aria-hidden="true"><use href="#i-chevron-left"/></svg>Anterior</button><span data-num></span><button class="btn btn-s btn-ch" type="button" data-sig>Siguiente<svg class="i s16" aria-hidden="true"><use href="#i-chevron-right"/></svg></button></span></div>
   </section>
 </div></main>
 <th:block th:replace="~{fragments/pie :: pie}"></th:block>

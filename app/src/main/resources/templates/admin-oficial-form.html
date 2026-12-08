@@ -16,8 +16,9 @@
 <main id="main" tabindex="-1"><div class="pag">
   <p><a class="btn btn-s btn-ch" th:href="@{/admin/personal}"><svg class="i s16" aria-hidden="true"><use href="#i-chevron-left"/></svg>Volver al personal</a></p>
   <div th:replace="~{fragments/encabezado :: encabezado('users', ${actual == null ? 'Nuevo oficial' : 'Editar oficial'}, ${actual == null ? null : 'CIP ' + actual.cip() + ' · ' + actual.comisaria() + (actual.casosActivos() > 0 ? ' · ' + actual.casosActivos() + ' casos activos como detective principal' : '')}, ~{}, ~{})}"></div>
-  <div class="aviso mal" role="alert" th:if="${aviso != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${aviso}"></span></div>
-  <form class="caja form-den" th:action="${actual == null} ? @{/admin/personal/nuevo} : @{'/admin/personal/' + ${actual.id()}}" method="post" novalidate>
+  <div class="aviso mal" role="alert" tabindex="-1" th:if="${aviso != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${aviso}"></span></div>
+  <form class="caja form-den" th:action="${actual == null} ? @{/admin/personal/nuevo} : @{'/admin/personal/' + ${actual.id()}}" method="post" novalidate
+        th:attr="data-confirmar=${actual == null} ? 'alta' : 'cambio', data-titulo=${actual == null} ? 'Crear oficial' : 'Guardar cambios del oficial', data-boton=${actual == null} ? 'Crear oficial' : 'Guardar cambios', data-texto=${actual == null} ? 'Revise los datos antes de crearlo.' : 'CIP ' + ${actual.cip()} + ': estos datos cambiarán.'">
     <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
     <div class="form-g">
       <div class="campo" th:classappend="${errores['cip'] != null} ? 'mal'">

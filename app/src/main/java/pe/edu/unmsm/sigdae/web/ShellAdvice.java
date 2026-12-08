@@ -43,6 +43,7 @@ public class ShellAdvice {
         static final Shell VACIO = new Shell(List.of(), 0, null, false);
     }
 
+    private final PanelAdmin panelAdmin;
     private final BandejaRepository bandeja;
     private final SeguimientoRepository seguimiento;
     private final UiQueryRepository uiq;
@@ -50,7 +51,8 @@ public class ShellAdvice {
     private final IntervencionRepository intervencionRepo;
 
     public ShellAdvice(BandejaRepository bandeja, SeguimientoRepository seguimiento, UiQueryRepository uiq,
-                       ColaComisario colaComisario, IntervencionRepository intervencionRepo) {
+                       ColaComisario colaComisario, IntervencionRepository intervencionRepo, PanelAdmin panelAdmin) {
+        this.panelAdmin = panelAdmin;
         this.intervencionRepo = intervencionRepo;
         this.colaComisario = colaComisario;
         this.bandeja = bandeja;
@@ -68,6 +70,9 @@ public class ShellAdvice {
             return Shell.VACIO;   // los POST redirigen: no se gasta una consulta
         }
         SesionUsuario u = s == null ? null : (SesionUsuario) s.getAttribute(SesionUsuario.ATRIBUTO);
+        if (u != null && u.rol() == pe.edu.unmsm.sigdae.auth.Rol.ADMIN) {
+            return administrador();
+        }
         if (u == null || u.oficialId() == null) {
             return Shell.VACIO;
         }
@@ -121,6 +126,34 @@ public class ShellAdvice {
         } catch (SQLException e) {
             // Solo el codigo ORA y el rol; la cabecera sigue funcionando sin avisos.
             log.warn("No se pudieron calcular los avisos de la cabecera del rol {} (ORA-{})", u.rol(), String.format("%05d", e.getErrorCode()));
+            return Shell.VACIO;
+        }
+    }
+
+    /** Campana del administrador: datos que conviene revisar. Sin franja. */
+    private Shell administrador() {
+        try {
+            PanelAdmin.Panel p = panelAdmin.datos();
+            List<Aviso> avisos = new ArrayList<>();
+            if (!p.sinComandante().isEmpty()) {
+                avisos.add(new Aviso("shield-alert", plural(p.sinComandante().size(), "comisaría sin comandante activo",
+                        "comisarías sin comandante activo"), "Ver la lista", "/admin/geografia?ver=sin-comandante", null));
+            }
+            if (!p.sinOficiales().isEmpty()) {
+                avisos.add(new Aviso("users", plural(p.sinOficiales().size(), "comisaría sin oficiales",
+                        "comisarías sin oficiales"), "Ver la lista", "/admin/geografia?ver=sin-oficiales", null));
+            }
+            if (!p.sinSectores().isEmpty()) {
+                avisos.add(new Aviso("map-pin", plural(p.sinSectores().size(), "comisaría sin sectores",
+                        "comisarías sin sectores"), "Ver la lista", "/admin/geografia?ver=sin-sectores", null));
+            }
+            if (!p.inactivosConCasos().isEmpty()) {
+                avisos.add(new Aviso("user-x", plural(p.inactivosConCasos().size(), "oficial inactivo con casos activos",
+                        "oficiales inactivos con casos activos"), "Ver los inactivos", "/admin/personal?estado=INACTIVE", null));
+            }
+            return new Shell(List.copyOf(avisos), 0, null, false);
+        } catch (SQLException e) {
+            log.warn("No se pudieron calcular los avisos de la cabecera del rol ADMIN (ORA-{})", String.format("%05d", e.getErrorCode()));
             return Shell.VACIO;
         }
     }

@@ -349,6 +349,13 @@ public class AdminRepository {
         }, "sector", nombre);
     }
 
+    /** Cambia con cada escritura confirmada: sirve para descartar los resumenes guardados. */
+    public long version() {
+        return version.get();
+    }
+
+    private final java.util.concurrent.atomic.AtomicLong version = new java.util.concurrent.atomic.AtomicLong();
+
     // ---- escritura comun ------------------------------------------------------------------------------------------------
     private void escribir(String accion, String llamada, Parametros p, String objeto, String nombre) throws SQLException, AdminException {
         escribir(accion, llamada, p, cs -> { }, objeto, nombre);
@@ -363,6 +370,7 @@ public class AdminRepository {
                 cs.execute();
                 despues.asignar(cs);
                 cn.commit();
+                version.incrementAndGet();
             } catch (SQLException e) {
                 cn.rollback();
                 int ora = codigoOracle(e);

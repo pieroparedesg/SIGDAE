@@ -15,10 +15,11 @@
 <th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'catalogos')}"></th:block>
 <main id="main" tabindex="-1"><div class="pag">
   <p><a class="btn btn-s btn-ch" th:href="@{/admin(tipo=${catalogo.slug()})}"><svg class="i s16" aria-hidden="true"><use href="#i-chevron-left"/></svg>Volver al catálogo</a></p>
-  <div th:replace="~{fragments/encabezado :: encabezado('database', ${'Editar ' + catalogo.singular()}, ${'Catálogo: ' + catalogo.titulo()}, ~{}, ~{})}"></div>
+  <div th:replace="~{fragments/encabezado :: encabezado(${catalogo.icono()}, ${'Editar ' + catalogo.singular()}, ${'Catálogo: ' + catalogo.titulo()}, ~{}, ~{})}"></div>
   <div class="aviso ok" role="status" th:if="${exito != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-check"/></svg><span th:text="${exito}"></span></div>
-  <div class="aviso mal" role="alert" th:if="${error != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${error}"></span></div>
-  <form class="caja form-den" th:action="@{'/admin/catalogos/' + ${catalogo.slug()} + '/' + ${item.id()}}" method="post" novalidate>
+  <div class="aviso mal" role="alert" tabindex="-1" th:if="${error != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${error}"></span></div>
+  <form class="caja form-den" th:action="@{'/admin/catalogos/' + ${catalogo.slug()} + '/' + ${item.id()}}" method="post" novalidate
+        th:attr="data-confirmar='cambio', data-titulo='Guardar cambios de ' + ${catalogo.conArticulo()}, data-boton='Guardar cambios', data-texto='Uso actual: ' + ${catalogo.uso(item.enUso())} + '. El cambio se verá en todo lo que lo usa.'">
     <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
     <div class="form-g">
       <div class="campo" th:if="${!catalogo.conCodigo()}"><label for="nombre">Nombre</label>
@@ -28,7 +29,7 @@
       <div class="campo" th:if="${catalogo.conCodigo()}"><label for="simbolo">Símbolo</label>
         <input class="ctrl" id="simbolo" name="simbolo" maxlength="5" required th:value="${simboloPrevio != null} ? ${simboloPrevio} : ${item.simbolo()}"></div>
     </div>
-    <p class="ay" th:text="'Lo usan ' + ${item.enUso()} + ' ' + ${catalogo.usoEn()} + '. Cambiar el nombre se refleja en todos ellos.'">uso</p>
+    <p class="ay" th:text="'Uso actual: ' + ${catalogo.uso(item.enUso())} + '. Cambiar el nombre se refleja en todos ellos.'">uso</p>
     <div class="form-pie">
       <a class="btn btn-s" th:href="@{/admin(tipo=${catalogo.slug()})}">Cancelar</a>
       <button class="btn btn-p" type="submit">Guardar cambios</button>
@@ -38,5 +39,6 @@
 <th:block th:replace="~{fragments/pie :: pie}"></th:block>
 </div>
 
+<script th:src="${assets.url('/js/admin.js')}"></script>
 </body>
 </html>

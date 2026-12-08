@@ -748,3 +748,13 @@ Verificado con datos reales el 07/12/2026: detective (Próximas 2, Pendientes 2,
 - Tendencia: solo semanas o meses completos con carga de datos; eje ajustado al rango (margen 8 %) y que abarca como mínimo el ±10 % del promedio; «Al alza / A la baja» solo si la pendiente es significativa al 95 % y el cambio acumulado llega al 2 % del promedio; proyección solo en ese caso.
 - Top 15 sectores en lugar del Pareto; un mini gráfico por modalidad con cursor enlazado (cada eje abarca como mínimo el ±10 % de su promedio).
 - **Métodos para el informe:** recta de mínimos cuadrados y R²; media móvil de 4 semanas o 3 meses; proyección con intervalo de predicción al 95 %; promedio y desviación estándar poblacional por sector, atípico a más de 2σ; clases del mapa por cuantiles; variación contra el periodo anterior de igual largo.
+
+## Administrador de datos: rediseño (07/12/2026, solo interfaz)
+
+- **Inicio:** saludo con retrato, KPIs (oficiales activos, comisarías, sectores, valores en catálogos), «Datos por revisar», fichas de catálogos, comisarías por división y personal por rango y especialidad. Todo sale de `pkg_admin_query` (`PanelAdmin`, en caché 5 min; se descarta al escribir).
+- **Campana:** comisarías sin sectores, sin oficiales o sin comandante activo, y oficiales inactivos con casos. Hoy los cuatro están en cero. Sin franja.
+- **Listas:** búsqueda con «/», filtros al vuelo, paginación (en catálogos, en la página), estados vacíos, iconos de color.
+- **Escrituras:** confirmación en modal (alta, cambio con antes → después, baja en rojo). Si una edición no cambia nada, no se envía.
+- **Corregido:** «Nueva rango», «1 oficiales», separador de miles distinto entre el inicio y las listas.
+- **Funciones del paquete sin pantalla** (no hay lectura para listarlas o no se expusieron): zonas, divisiones, juntas vecinales, canales, establecimientos, extorsionadores, baja de oficial, de comisaría y alta o baja de sector. Del prototipo antiguo no van el libro de auditoría ni el mapa de contornos: el rol no tiene función de lectura para eso.
+- **Sin probar contra la base:** no se confirmó ninguna escritura; se verificó que el modal envía el formulario correcto con el envío sustituido en el navegador.

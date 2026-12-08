@@ -46,21 +46,39 @@ public class AdminGeografiaController {
 
     private final AdminRepository repo;
 
-    public AdminGeografiaController(AdminRepository repo) {
+    private final PanelAdmin panel;
+
+    public AdminGeografiaController(AdminRepository repo, PanelAdmin panel) {
         this.repo = repo;
+        this.panel = panel;
     }
 
     // ---- lista -------------------------------------------------------------------------------------------------------
     @GetMapping("/admin/geografia")
     public String lista(@RequestParam(defaultValue = "comisarias") String vista, @RequestParam(required = false) String division,
                         @RequestParam(required = false) String comisaria, @RequestParam(required = false) String q,
+                        @RequestParam(required = false) String ver,
                         @RequestParam(defaultValue = "1") int pagina, HttpSession s, Model m) {
         boolean sectores = "sectores".equals(vista);
         m.addAttribute("u", sesion(s));
         m.addAttribute("vista", sectores ? "sectores" : "comisarias");
         m.addAttribute("filtros", Map.of("division", nz(division), "comisaria", nz(comisaria), "q", nz(q)));
         try {
-            if (sectores) {
+            String revision = sectores ? null : titulo(ver);
+            m.addAttribute("totalComisarias", panel.datos().comisarias().size());
+            m.addAttribute("totalSectores", panel.datos().sectores());
+            if (revision != null) {
+                PanelAdmin.Panel p = panel.datos();
+                List<Comisaria> filas = "sin-sectores".equals(ver) ? p.sinSectores()
+                        : "sin-oficiales".equals(ver) ? p.sinOficiales() : p.sinComandante();
+                int paginas = Math.max(1, (filas.size() + TAMANO - 1) / TAMANO);
+                int actual = Math.min(Math.max(1, pagina), paginas);
+                m.addAttribute("ver", ver);
+                m.addAttribute("revision", revision);
+                m.addAttribute("pag", new Pagina<>(filas.subList((actual - 1) * TAMANO, Math.min(filas.size(), actual * TAMANO)),
+                        filas.size(), actual, TAMANO));
+                m.addAttribute("divisiones", repo.divisiones());
+            } else if (sectores) {
                 Pagina<Sector> pag = repo.sectores(largo(comisaria), q, Math.max(1, pagina), TAMANO);
                 m.addAttribute("pag", pag);
                 m.addAttribute("comisarias", repo.opcionesComisarias());
@@ -74,6 +92,15 @@ public class AdminGeografiaController {
             m.addAttribute("error", AdminCatalogosController.MSG_BD);
         }
         return "admin-geografia";
+    }
+
+    private static String titulo(String ver) {
+        return switch (nz(ver)) {
+            case "sin-sectores" -> "Comisarías sin sectores";
+            case "sin-oficiales" -> "Comisarías sin oficiales";
+            case "sin-comandante" -> "Comisarías sin comandante activo";
+            default -> null;
+        };
     }
 
     // ---- comisarias ----------------------------------------------------------------------------------------------------

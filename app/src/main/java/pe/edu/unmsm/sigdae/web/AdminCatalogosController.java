@@ -36,11 +36,15 @@ public class AdminCatalogosController {
     public record ItemVista(long id, String etiqueta, String nombre, String simbolo, long enUso, boolean protegido,
                             boolean eliminable) { }
 
+    public record Pestana(Catalogo catalogo, int total) { }
+
     private final AdminRepository repo;
     private final Etiquetas etiquetas;
+    private final PanelAdmin panel;
 
-    public AdminCatalogosController(AdminRepository repo, Etiquetas etiquetas) {
+    public AdminCatalogosController(AdminRepository repo, Etiquetas etiquetas, PanelAdmin panel) {
         this.repo = repo;
+        this.panel = panel;
         this.etiquetas = etiquetas;
     }
 
@@ -51,8 +55,9 @@ public class AdminCatalogosController {
         Catalogo c = Catalogo.deSlug(tipo).orElse(Catalogo.MODALIDADES);
         m.addAttribute("u", u);
         m.addAttribute("catalogo", c);
-        m.addAttribute("catalogos", Catalogo.values());
         try {
+            PanelAdmin.Panel p = panel.datos();
+            m.addAttribute("pestanas", Arrays.stream(Catalogo.values()).map(x -> new Pestana(x, p.catalogos().get(x).size())).toList());
             m.addAttribute("items", vistas(c, repo.catalogo(c)));
         } catch (SQLException e) {
             log.warn("No se pudo leer el catálogo {} (ORA-{})", c.slug(), String.format("%05d", e.getErrorCode()));
@@ -201,10 +206,7 @@ public class AdminCatalogosController {
     }
 
     private static String articulo(Catalogo c) {
-        return switch (c) {
-            case MODALIDADES, MONEDAS, FISCALIAS, ESPECIALIDADES -> "la " + c.singular();
-            default -> "el " + c.singular();
-        };
+        return c.conArticulo();
     }
 
     static String nombre(String texto) throws AdminException {
@@ -238,10 +240,5 @@ public class AdminCatalogosController {
 
     private static SesionUsuario sesion(HttpSession s) {
         return (SesionUsuario) s.getAttribute(SesionUsuario.ATRIBUTO);
-    }
-
-    @SuppressWarnings("unused")
-    private static List<Catalogo> todos() {
-        return Arrays.asList(Catalogo.values());
     }
 }

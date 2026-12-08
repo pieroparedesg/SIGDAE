@@ -236,6 +236,7 @@ public class Etiquetas {
             case "SECTORES" -> new Indicador("map-pinned", "azul");
             case "OFICIALES" -> new Indicador("users", "azul");
             case "COMISARIAS" -> new Indicador("shield-user", "oro");
+            case "CATALOGOS" -> new Indicador("database", "verde");
             default -> new Indicador("inbox", "verde");
         };
     }

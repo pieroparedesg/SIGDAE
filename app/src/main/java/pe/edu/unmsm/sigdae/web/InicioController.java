@@ -64,7 +64,7 @@ public class InicioController {
         /** Clave para el icono y el tono: la etapa del enlace o, si no la tiene, lo que cuenta el indicador. */
         public String clave() {
             int i = href.indexOf("estado=");
-            if (i >= 0) return href.substring(i + 7);
+            if (i >= 0 && !href.startsWith("/admin")) return href.substring(i + 7);
             if (titulo.startsWith("Solicitudes")) return "HAS_REQUEST";
             return switch (titulo) {
                 case "Modalidad principal" -> "MODALIDAD";
@@ -74,6 +74,8 @@ public class InicioController {
                 case "Sectores" -> "SECTORES";
                 case "Oficiales" -> "OFICIALES";
                 case "Comisarías" -> "COMISARIAS";
+                case "Oficiales activos" -> "OFICIALES";
+                case "Valores en catálogos" -> "CATALOGOS";
                 default -> "ALL";
             };
         }
@@ -115,8 +117,16 @@ public class InicioController {
 
     public record Punto(String nombre, double lat, double lon, long total) { }
 
-    public record CatalogoResumen(String titulo, int valores, String href) { }
+    /** Ficha de un catalogo en el inicio del administrador. */
+    public record CatalogoResumen(String titulo, int valores, String href, String icono, String color, String nota) { }
 
+    /** Barra de un reparto (personal por rango, comisarias por division...): {@code ancho} en porcentaje. */
+    public record Reparto(String texto, String valor, int ancho, String href) { }
+
+    /** Un asunto por revisar. */
+    public record Revision(String icono, String texto, int total, String href) { }
+
+    private final PanelAdmin panelAdmin;
     private final BandejaRepository bandeja;
     private final SeguimientoRepository seguimiento;
     private final DetalleRepository detalles;
@@ -139,7 +149,9 @@ public class InicioController {
                             RegistroRepository registro, InicioRepository inicio, MapaRepository mapa,
                             AdminRepository admin, Etiquetas etiquetas, Relativo relativo, ObjectMapper json,
                             UiQueryRepository uiq, Textos textos, ColaComisario cola, CasosDelDetective casosDet,
-                            IntervencionRepository intervencionRepo, Analisis analisis) {
+                            IntervencionRepository intervencionRepo, Analisis analisis,
+                            PanelAdmin panelAdmin) {
+        this.panelAdmin = panelAdmin;
         this.analisis = analisis;
         this.intervencionRepo = intervencionRepo;
         this.casosDet = casosDet;
@@ -665,29 +677,58 @@ public class InicioController {
 
     // ---- Administrador de datos -----------------------------------------------------------------------------------
     private void admin(Model m, List<Trozo> resumen, List<Accion> acciones, List<Kpi> kpis) throws SQLException {
-        List<CatalogoResumen> cats = new ArrayList<>();
-        int valores = 0;
-        for (Catalogo c : Catalogo.values()) {
-            int n = admin.catalogo(c).size();
-            valores += n;
-            cats.add(new CatalogoResumen(c.titulo(), n, "/admin?tipo=" + c.slug()));
+        PanelAdmin.Panel p = panelAdmin.datos();
+        resumen.add(new Trozo("El sistema tiene ", false));
+        resumen.add(new Trozo(miles(p.oficialesActivos()) + " oficiales activos", true));
+        resumen.add(new Trozo(" en " + miles(p.comisarias().size()) + " comisarías y " + miles(p.sectores()) + " sectores.", false));
+        if (p.pendientes() > 0) {
+            resumen.add(new Trozo(" Hay ", false));
+            resumen.add(new Trozo(p.pendientes() == 1 ? "1 asunto por revisar" : p.pendientes() + " asuntos por revisar", true));
+            resumen.add(new Trozo(".", false));
         }
-        int oficiales = admin.oficiales(null, null, null, null, null, 1, 1).total();
-        int comisarias = admin.comisarias(null, null, 1, 1).total();
-        int sectores = admin.sectores(null, null, 1, 1).total();
-        resumen.add(new Trozo("Los catálogos tienen ", false));
-        resumen.add(new Trozo(valores + " valores", true));
-        resumen.add(new Trozo(". Hay ", false));
-        resumen.add(new Trozo(String.format("%,d oficiales", oficiales), true));
-        resumen.add(new Trozo(", " + comisarias + " comisarías y " + sectores + " sectores.", false));
         acciones.add(new Accion("Gestionar catálogos", "/admin", "database", true));
         acciones.add(new Accion("Personal", "/admin/personal", "users", false));
         acciones.add(new Accion("Geografía", "/admin/geografia", "map-pinned", false));
-        m.addAttribute("principal", new Principal("Valores en catálogos", String.valueOf(valores), "en " + cats.size() + " catálogos", "/admin", "database"));
-        kpis.add(new Kpi("Oficiales", String.format("%,d", oficiales), null, null, "/admin/personal"));
-        kpis.add(new Kpi("Comisarías", String.valueOf(comisarias), null, null, "/admin/geografia"));
-        kpis.add(new Kpi("Sectores", String.valueOf(sectores), null, null, "/admin/geografia"));
+
+        kpis.add(new Kpi("Oficiales activos", miles(p.oficialesActivos()), null,
+                miles(p.oficialesInactivos()) + (p.oficialesInactivos() == 1 ? " inactivo" : " inactivos"), "/admin/personal?estado=ACTIVE"));
+        kpis.add(new Kpi("Comisarías", miles(p.comisarias().size()), null,
+                "en " + p.divisiones().size() + " divisiones", "/admin/geografia"));
+        kpis.add(new Kpi("Sectores", miles(p.sectores()), null, null, "/admin/geografia?vista=sectores"));
+        kpis.add(new Kpi("Valores en catálogos", miles(p.valores()), null, "en " + p.catalogos().size() + " catálogos", "/admin"));
+
+        List<Revision> revisar = new ArrayList<>();
+        revisar.add(new Revision("map-pin", "Comisarías sin sectores", p.sinSectores().size(), "/admin/geografia?ver=sin-sectores"));
+        revisar.add(new Revision("users", "Comisarías sin oficiales", p.sinOficiales().size(), "/admin/geografia?ver=sin-oficiales"));
+        revisar.add(new Revision("shield-alert", "Comisarías sin comandante activo", p.sinComandante().size(), "/admin/geografia?ver=sin-comandante"));
+        revisar.add(new Revision("user-x", "Oficiales inactivos con casos activos", p.inactivosConCasos().size(), "/admin/personal?estado=INACTIVE"));
+        m.addAttribute("revisar", revisar);
+
+        List<CatalogoResumen> cats = new ArrayList<>();
+        p.catalogos().forEach((c, items) -> {
+            long sinUso = items.stream().filter(i -> i.enUso() == 0).count();
+            String nota = !c.editable() ? "solo lectura" : sinUso == 0 ? "todos en uso" : sinUso + " sin uso";
+            cats.add(new CatalogoResumen(c.titulo(), items.size(), "/admin?tipo=" + c.slug(), c.icono(), c.color(), nota));
+        });
         m.addAttribute("catalogos", cats);
+        m.addAttribute("porRango", reparto(p.catalogos().get(Catalogo.RANGOS), etiquetas::rango, "rango"));
+        m.addAttribute("porEspecialidad", reparto(p.catalogos().get(Catalogo.ESPECIALIDADES), etiquetas::especialidad, "especialidad"));
+        long max = p.divisiones().stream().mapToLong(d -> d.comisarias()).max().orElse(1);
+        m.addAttribute("porDivision", p.divisiones().stream().map(d -> new Reparto(d.nombre(), miles(d.comisarias()),
+                (int) Math.round(100.0 * d.comisarias() / Math.max(1, max)), "/admin/geografia?division=" + d.id())).toList());
+    }
+
+    private static List<Reparto> reparto(List<pe.edu.unmsm.sigdae.admin.Datos.Item> items,
+                                         java.util.function.Function<String, String> nombre, String filtro) {
+        long max = items.stream().mapToLong(i -> i.enUso()).max().orElse(1);
+        return items.stream().sorted((x, y) -> Long.compare(y.enUso(), x.enUso()))
+                .map(i -> new Reparto(nombre.apply(i.nombre()), miles(i.enUso()),
+                        (int) Math.round(100.0 * i.enUso() / Math.max(1, max)), "/admin/personal?" + filtro + "=" + i.id()))
+                .toList();
+    }
+
+    private static String miles(long n) {
+        return String.format(java.util.Locale.US, "%,d", n).replace(',', '.');
     }
 
     // ---- piezas comunes ---------------------------------------------------------------------------------------------
