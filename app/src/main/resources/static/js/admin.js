@@ -54,7 +54,7 @@
 
   // personal por comisaría: la lista de la izquierda se busca y se pagina en la página
   $$('[data-maestro]').forEach(caja => {
-    const items = $$('li', caja), tam = +caja.dataset.maestro, pie = $('[data-pie]', caja);
+    const q = $('#qc'), items = $$('li', caja), tam = +caja.dataset.maestro, pie = $('[data-pie]', caja);
     const actual = items.findIndex(li => $('[aria-current]', li));
     let pagina = actual < 0 ? 1 : Math.floor(actual / tam) + 1;
     const pintar = () => {
@@ -75,6 +75,36 @@
     $('[data-sig]', caja).addEventListener('click', () => { pagina++; pintar(); });
     pintar();
   });
+
+  // personal: buscador global; responde mientras se escribe y, vacío, no muestra ninguna lista
+  const busca = $('#f-busca');
+  if (busca) {
+    const caja = $('#resultados');
+    let espera = null, turno = 0;
+    const hay = () => !!(busca.elements.q.value.trim() || busca.elements.ver.value);
+    const pedir = async () => {
+      clearTimeout(espera);
+      const mio = ++turno, datos = new URLSearchParams(new FormData(busca));
+      [...datos.keys()].forEach(k => { if (!datos.get(k)) datos.delete(k); });
+      history.replaceState(null, '', location.pathname + (datos.toString() ? '?' + datos : ''));
+      if (!hay()) { caja.textContent = ''; return; }
+      try {
+        const r = await fetch(caja.dataset.url + '?' + datos, { credentials: 'same-origin' });
+        if (r.redirected) { location.reload(); return; }
+        if (!r.ok) throw new Error();
+        const html = await r.text();
+        if (mio === turno) caja.innerHTML = html;
+      } catch (e) {
+        if (mio === turno) caja.textContent = 'No se pudo buscar. Inténtelo de nuevo.';
+      }
+    };
+    busca.elements.q.addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(pedir, 300); });
+    // los filtros actúan sobre la búsqueda; sin búsqueda, sobre la comisaría abierta
+    $$('select', busca).forEach(s => s.addEventListener('change', () => hay() ? pedir() : busca.requestSubmit()));
+    busca.addEventListener('submit', e => { if (hay()) { e.preventDefault(); pedir(); } });
+  }
+  const buscado = $('.ad-grupo-esp li.resaltado');
+  if (buscado && !$('main .aviso')) buscado.scrollIntoView({ block: 'center' });
 
   // confirmación antes de escribir
   const campos = f => $$('input:not([type=hidden]), select, textarea', f);

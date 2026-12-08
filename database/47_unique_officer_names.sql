@@ -1,25 +1,10 @@
--- 47_unique_officer_names.sql
+-- 47_unique_officer_names.sql (version liviana)
 -- Run as SIGDAE, connected to FREEPDB1. DATA script: it creates no objects and drops nothing.
 -- Purpose: no two officers of the same police station share first and last name.
--- Cause: script 08 builds the names from MOD(id, 20), so only 20 combinations exist.
---
--- TEST BY DEFAULT: with c_apply = FALSE the block updates, verifies and then ROLLS BACK. Nothing changes.
--- To apply: set c_apply := TRUE (one line below) and run again.
---
--- What it never touches:
---   * CIP, rank, station, specialty, supervisor, status, cases (only first_name and last_name change);
---   * the demonstration officers 1, 110, 219, 328, 655, 1200 and 6105 (script 36);
---   * any officer whose name is not exactly the one script 08 gave to that id (names typed by hand stay).
--- In each station one officer keeps every original name; the others receive a combination from a list of
--- 40 first names x 40 last names (none of them used by script 08) that nobody in the station has.
+-- TEST BY DEFAULT: with c_apply = FALSE it updates, verifies and ROLLS BACK. Set c_apply := TRUE to commit.
+-- Never touches CIP, rank, station, specialty, supervisor, status or cases (only first_name, last_name),
+-- the demonstration officers 1, 110, 219, 328, 655, 1200, 6105, nor names typed by hand.
 -- Idempotent: a second run finds nothing to rename.
---
--- Undo after applying: the old name is a function of the id, so
---   UPDATE officer
---      SET first_name = REGEXP_SUBSTR('<c_old_first>', '[^,]+', 1, MOD(id, 20) + 1),
---          last_name  = REGEXP_SUBSTR('<c_old_last>',  '[^,]+', 1, MOD(id * 7, 20) + 1)
---    WHERE first_name IN (<new first names>) AND last_name IN (<new last names>);
--- (or import the .dmp taken before applying).
 SET SERVEROUTPUT ON SIZE UNLIMITED
 SET DEFINE OFF
 SET ECHO ON
@@ -36,6 +21,25 @@ DECLARE
   c_new_last  CONSTANT VARCHAR2(600) :=
     'Aguilar,Alvarado,Arias,Benites,Bravo,Cabrera,Campos,Carrasco,Castillo,Delgado,Espinoza,Figueroa,Fuentes,Guerrero,Herrera,Ibarra,Lozano,Medina,Miranda,Molina,Montoya,Morales,Navarro,Ortega,Pacheco,Palacios,Ponce,Reyes,Rivera,Romero,Rosales,Salinas,Santos,Serrano,Solano,Tapia,Valencia,Velarde,Villegas,Zapata';
 
+  TYPE t_txt IS TABLE OF VARCHAR2(60) INDEX BY PLS_INTEGER;
+  TYPE t_num IS TABLE OF NUMBER INDEX BY PLS_INTEGER;
+  TYPE t_set IS TABLE OF PLS_INTEGER INDEX BY VARCHAR2(200);
+
+  pool_f t_txt;
+  pool_l t_txt;
+  used   t_set;
+  v_seen t_set;
+  tgt    t_num;
+  upd_id t_num;
+  upd_f  t_txt;
+  upd_l  t_txt;
+  tgt_n  PLS_INTEGER;
+  v_off  PLS_INTEGER;
+  v_k    PLS_INTEGER;
+  v_i    PLS_INTEGER;
+  v_j    PLS_INTEGER;
+  v_key  VARCHAR2(200);
+
   v_total_before PLS_INTEGER;
   v_total_after  PLS_INTEGER;
   v_cip_before   NUMBER;
@@ -43,7 +47,7 @@ DECLARE
   v_demo_before  VARCHAR2(2000);
   v_demo_after   VARCHAR2(2000);
   v_groups       PLS_INTEGER;
-  v_renamed      PLS_INTEGER;
+  v_renamed      PLS_INTEGER := 0;
 
   FUNCTION repeated_groups RETURN PLS_INTEGER IS
     v_n PLS_INTEGER;
@@ -74,41 +78,63 @@ BEGIN
   DBMS_OUTPUT.PUT_LINE('Before: ' || v_total_before || ' officers, ' || repeated_groups ||
                        ' repeated names inside a station');
 
-  MERGE INTO officer o
-  USING (
-    WITH marked AS (
-      SELECT id, police_station_id, UPPER(first_name) AS f, UPPER(last_name) AS l,
-             CASE WHEN id NOT IN (1, 110, 219, 328, 655, 1200, 6105)
-                   AND first_name = REGEXP_SUBSTR(c_old_first, '[^,]+', 1, MOD(id, 20) + 1)
-                   AND last_name  = REGEXP_SUBSTR(c_old_last,  '[^,]+', 1, MOD(id * 7, 20) + 1)
-                  THEN 1 ELSE 0 END AS seeded
-        FROM officer),
-    ranked AS (   -- hand typed and demonstration names are ranked first, so they are the ones that stay
-      SELECT id, police_station_id, seeded,
-             ROW_NUMBER() OVER (PARTITION BY police_station_id, f, l ORDER BY seeded, id) AS pos
-        FROM marked),
-    targets AS (
-      SELECT id, police_station_id, ROW_NUMBER() OVER (PARTITION BY police_station_id ORDER BY id) AS rn
-        FROM ranked WHERE pos > 1 AND seeded = 1),
-    pool AS (     -- 1 600 combinations; consecutive k change both the first and the last name
-      SELECT k,
-             REGEXP_SUBSTR(c_new_first, '[^,]+', 1, MOD(k, 40) + 1) AS first_name,
-             REGEXP_SUBSTR(c_new_last,  '[^,]+', 1, MOD(TRUNC(k / 40) + MOD(k, 40), 40) + 1) AS last_name
-        FROM (SELECT LEVEL - 1 AS k FROM dual CONNECT BY LEVEL <= 1600)),
-    available AS (  -- each station starts at a different point of the list
-      SELECT s.id AS station_id, p.first_name, p.last_name,
-             ROW_NUMBER() OVER (PARTITION BY s.id ORDER BY MOD(p.k - MOD((s.id - 1) * 101, 1600) + 1600, 1600)) AS rn
-        FROM police_station s CROSS JOIN pool p
-       WHERE NOT EXISTS (SELECT 1 FROM officer x
-                          WHERE x.police_station_id = s.id
-                            AND UPPER(x.first_name) = UPPER(p.first_name)
-                            AND UPPER(x.last_name) = UPPER(p.last_name)))
-    SELECT t.id, a.first_name, a.last_name
-      FROM targets t JOIN available a ON a.station_id = t.police_station_id AND a.rn = t.rn
-  ) src
-  ON (o.id = src.id)
-  WHEN MATCHED THEN UPDATE SET o.first_name = src.first_name, o.last_name = src.last_name;
-  v_renamed := SQL%ROWCOUNT;
+  -- 1 600 combinations, same formula as before
+  FOR k IN 0 .. 1599 LOOP
+    pool_f(k) := REGEXP_SUBSTR(c_new_first, '[^,]+', 1, MOD(k, 40) + 1);
+    pool_l(k) := REGEXP_SUBSTR(c_new_last,  '[^,]+', 1, MOD(TRUNC(k / 40) + MOD(k, 40), 40) + 1);
+  END LOOP;
+
+  -- each station is processed once, in memory
+  FOR s IN (SELECT id FROM police_station ORDER BY id) LOOP
+    used.DELETE;
+    v_seen.DELETE;
+    tgt.DELETE;
+    tgt_n := 0;
+
+    -- hand typed and demonstration names (seeded = 0) come first, so they are the ones that stay
+    FOR o IN (SELECT id, UPPER(first_name) AS f, UPPER(last_name) AS l,
+                     CASE WHEN id NOT IN (1, 110, 219, 328, 655, 1200, 6105)
+                           AND first_name = REGEXP_SUBSTR(c_old_first, '[^,]+', 1, MOD(id, 20) + 1)
+                           AND last_name  = REGEXP_SUBSTR(c_old_last,  '[^,]+', 1, MOD(id * 7, 20) + 1)
+                          THEN 1 ELSE 0 END AS seeded
+                FROM officer
+               WHERE police_station_id = s.id
+               ORDER BY seeded, id) LOOP
+      v_key := o.f || '|' || o.l;
+      used(v_key) := 1;
+      IF v_seen.EXISTS(v_key) THEN
+        IF o.seeded = 1 THEN
+          tgt_n := tgt_n + 1;
+          tgt(tgt_n) := o.id;
+        END IF;
+      ELSE
+        v_seen(v_key) := 1;
+      END IF;
+    END LOOP;
+
+    IF tgt_n > 0 THEN
+      v_off := MOD((s.id - 1) * 101, 1600);   -- each station starts at a different point of the list
+      v_j := 0;
+      v_i := 0;
+      WHILE v_i < tgt_n AND v_j < 1600 LOOP
+        v_k := MOD(v_off + v_j, 1600);
+        v_key := UPPER(pool_f(v_k)) || '|' || UPPER(pool_l(v_k));
+        IF NOT used.EXISTS(v_key) THEN
+          v_i := v_i + 1;
+          v_renamed := v_renamed + 1;
+          upd_id(v_renamed) := tgt(v_i);
+          upd_f(v_renamed)  := pool_f(v_k);
+          upd_l(v_renamed)  := pool_l(v_k);
+        END IF;
+        v_j := v_j + 1;
+      END LOOP;
+    END IF;
+  END LOOP;
+
+  IF v_renamed > 0 THEN
+    FORALL i IN 1 .. v_renamed
+      UPDATE officer SET first_name = upd_f(i), last_name = upd_l(i) WHERE id = upd_id(i);
+  END IF;
 
   -- Verification
   v_groups := repeated_groups;

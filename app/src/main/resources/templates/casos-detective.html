@@ -15,10 +15,10 @@
 <div id="app">
 <th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'denuncias')}"></th:block>
 <main id="main" tabindex="-1"><div class="pag">
-  <div th:replace="~{fragments/encabezado :: encabezado('folder-open', 'Mis casos', ${carga == null ? null : 'Lleva ' + carga.activos() + ' de ' + carga.limite() + ' casos activos' + (carga.llena() ? ' (sin cupo para casos nuevos)' : '')}, ~{}, ~{::.enc-carga})}">
-    <div class="enc-carga" th:if="${carga != null}" aria-hidden="true">
+  <div th:replace="~{fragments/encabezado :: encabezado('folder-open', 'Mis casos', ${carga != null and carga.llena() ? 'Sin cupo para casos nuevos.' : null}, ~{}, ~{::.enc-carga})}">
+    <div class="enc-carga" th:if="${carga != null}" role="img" th:attr="aria-label='Lleva ' + ${carga.activos()} + ' de ' + ${carga.limite()} + ' casos activos'">
       <span class="medidor" th:classappend="${carga.activos() >= carga.limite()} ? 'lleno' : (${carga.activos() >= carga.limite() - 1} ? 'casi' : '')"><i th:each="i : ${#numbers.sequence(0, carga.limite() - 1)}" th:classappend="${i < carga.activos()} ? 'on'"></i></span>
-      <b th:text="${carga.activos()} + '/' + ${carga.limite()}">0/10</b>
+      <b th:text="${carga.activos()} + '/' + ${carga.limite()} + ' casos activos'">0/10</b>
     </div>
   </div>
 

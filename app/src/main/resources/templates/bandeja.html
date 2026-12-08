@@ -15,7 +15,7 @@
 <div id="app">
 <th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'denuncias')}"></th:block>
 <main id="main" tabindex="-1"><div class="pag">
-  <div th:replace="~{fragments/encabezado :: encabezado('inbox', 'Por atender', ${'Decisiones pendientes y denuncias de la ' + u.lugar() + '.'}, ~{}, ~{::.enc-btn})}">
+  <div th:replace="~{fragments/encabezado :: encabezado('inbox', 'Por atender', null, ~{}, ~{::.enc-btn})}">
     <a class="btn btn-s enc-btn" th:href="@{/comisario(estado=${filtro == 'PENDING_ACTION' ? null : (filtro == '' ? 'ALL' : filtro)}, q=${q == '' ? null : q}, modalidad=${modalidadSel})}"><svg class="i" aria-hidden="true"><use href="#i-history"/></svg>Actualizar</a>
   </div>
 
@@ -48,7 +48,7 @@
       <span class="cnt" id="cnt" th:text="${#numbers.formatInteger(pag.total(), 1, 'COMMA')} + (${pag.total() == 1} ? ' denuncia' : ' denuncias')">0 denuncias</span>
     </form>
 
-    <div class="tw" th:if="${!pag.filas().isEmpty()}"><table class="t-com">
+    <div class="tw ad-tw" th:if="${!pag.filas().isEmpty()}"><table class="t-com">
       <thead><tr><th>N.°</th><th>Modalidad</th><th class="c-res"><span title="Reserva de identidad"><svg class="i s16" aria-hidden="true"><use href="#i-shield-check"/></svg></span><span class="sr">Reserva de identidad</span></th><th>Lugar</th><th>Sector</th><th>Prioridad</th><th>Estado</th><th>Detective</th><th>Espera</th><th class="c-acc"><span class="sr">Acción</span></th></tr></thead>
       <tbody>
         <tr th:each="d : ${pag.filas()}" th:with="mo=${@etiquetas.modalidad(d.modalidad())}, es=${@etiquetas.estado(d.estado())}, dec=${T(pe.edu.unmsm.sigdae.web.BandejaController).decision(d)}">

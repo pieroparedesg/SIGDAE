@@ -70,7 +70,7 @@ class AnalisisAdminTest {
         var r = PersonalComisaria.renglones(comisarias, nomina);
         assertTrue(!r.get(0).sinComandante() && !r.get(0).sinSupervisores());
         assertTrue(r.get(1).sinComandante() && r.get(1).sinSupervisores());
-        var d = PersonalComisaria.detalle(1, nomina, etiquetas, 1);
+        var d = PersonalComisaria.detalle(1, nomina, etiquetas, o -> true, null, 1);
         assertEquals(5, d.total());
         assertEquals(1, d.inactivos());
         assertEquals(1, d.comandantes().size());

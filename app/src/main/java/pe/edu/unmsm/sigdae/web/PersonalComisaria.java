@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import pe.edu.unmsm.sigdae.admin.Datos.Comisaria;
 import pe.edu.unmsm.sigdae.admin.Datos.Oficial;
@@ -17,7 +18,7 @@ public final class PersonalComisaria {
 
     private PersonalComisaria() { }
 
-    static final int TAMANO = 24;
+    static final int TAMANO = 25;
 
     public record Renglon(long id, String nombre, String division, long total, boolean sinComandante,
                           boolean sinSupervisores) { }
@@ -52,7 +53,12 @@ public final class PersonalComisaria {
         }).toList();
     }
 
-    public static Detalle detalle(long comisaria, List<Oficial> todos, Etiquetas etiquetas, int pagina) {
+    /**
+     * @param filtro  limita solo el listado; indicadores, organigrama y graficos son de toda la comisaria
+     * @param marcado oficial a resaltar: si no se pide pagina (0), se abre la suya
+     */
+    public static Detalle detalle(long comisaria, List<Oficial> todos, Etiquetas etiquetas, Predicate<Oficial> filtro,
+                                  Long marcado, int pagina) {
         List<Oficial> l = todos.stream().filter(o -> o.comisariaId() == comisaria).toList();
         Comparator<Oficial> porRango = Comparator.<Oficial>comparingInt(o -> etiquetas.ordenRango(o.rango()))
                 .thenComparing(o -> Nomina.plano(o.apellidos())).thenComparing(o -> Nomina.plano(o.nombres()))
@@ -69,11 +75,17 @@ public final class PersonalComisaria {
 
         // listado agrupado por especialidad (de la mas numerosa a la menos) y, dentro, por jerarquia
         Map<String, Long> porEspecialidad = l.stream().collect(Collectors.groupingBy(Oficial::especialidad, Collectors.counting()));
-        List<Oficial> orden = new ArrayList<>(l);
+        List<Oficial> orden = new ArrayList<>(l.stream().filter(filtro).toList());
         orden.sort(Comparator.<Oficial>comparingLong(o -> -porEspecialidad.get(o.especialidad()))
                 .thenComparing(o -> etiquetas.especialidad(o.especialidad())).thenComparing(porRango));
         int paginas = Math.max(1, (orden.size() + TAMANO - 1) / TAMANO);
-        int actual = Math.min(Math.max(1, pagina), paginas);
+        int pedida = pagina;
+        for (int i = 0; pagina < 1 && marcado != null && i < orden.size(); i++) {
+            if (orden.get(i).id() == marcado) {
+                pedida = i / TAMANO + 1;
+            }
+        }
+        int actual = Math.min(Math.max(1, pedida), paginas);
         List<Oficial> aqui = orden.subList((actual - 1) * TAMANO, Math.min(orden.size(), actual * TAMANO));
         Map<String, List<Oficial>> grupos = new LinkedHashMap<>();
         aqui.forEach(o -> grupos.computeIfAbsent(o.especialidad(), k -> new ArrayList<>()).add(o));

@@ -15,7 +15,7 @@
 <div id="app">
 <th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'geografia')}"></th:block>
 <main id="main" tabindex="-1"><div class="pag">
-  <div th:replace="~{fragments/encabezado :: encabezado('map-pinned', 'Geografía', 'Comisarías y sectores. El contorno de un sector no se modifica desde aquí.', ~{}, ~{::.enc-btn})}">
+  <div th:replace="~{fragments/encabezado :: encabezado('map-pinned', 'Geografía', 'El contorno de un sector no se modifica desde aquí.', ~{}, ~{::.enc-btn})}">
     <a class="btn btn-p enc-btn" th:if="${vista != 'sectores'}" th:href="@{/admin/geografia/comisarias/nueva}"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Nueva comisaría</a>
   </div>
   <div class="aviso ok" role="status" th:if="${exito != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-check"/></svg><span th:text="${exito}"></span></div>
@@ -32,13 +32,12 @@
       <span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use href="#i-users"/></svg></span><span class="ind-t">Oficiales</span></span><b class="ind-v" th:text="${#numbers.formatInteger(totalOficiales, 1, 'POINT')}">0</b></a>
   </nav>
 
-  <nav class="ad-tabs" aria-label="Forma de ver">
-    <a th:href="@{/admin/geografia}" th:attr="aria-current=${vista == 'mapa'} ? 'page'"><svg class="i s16" aria-hidden="true"><use href="#i-map"/></svg>Mapa</a>
-    <a th:href="@{/admin/geografia(vista='comisarias')}" th:attr="aria-current=${vista != 'mapa'} ? 'page'"><svg class="i s16" aria-hidden="true"><use href="#i-list"/></svg>Lista</a>
-    <span class="ad-tabs-sub" th:if="${vista != 'mapa'}">
-      <a th:href="@{/admin/geografia(vista='comisarias')}" th:attr="aria-current=${vista == 'comisarias'} ? 'true'">Comisarías</a>
-      <a th:href="@{/admin/geografia(vista='sectores')}" th:attr="aria-current=${vista == 'sectores'} ? 'true'">Sectores</a>
-    </span>
+  <div th:replace="~{fragments/selector :: selector('Forma de ver', 'geo-panel', @{/admin/geografia}, 'map', 'Mapa', @{/admin/geografia(vista='comisarias')}, 'list', 'Lista', ${vista == 'mapa'})}"></div>
+
+  <div id="geo-panel" class="selector-panel" role="tabpanel" th:attr="aria-labelledby=${vista == 'mapa' ? 'geo-panel-a' : 'geo-panel-b'}">
+  <nav class="ad-tabs-sub" aria-label="Qué listar" th:if="${vista != 'mapa'}">
+    <a th:href="@{/admin/geografia(vista='comisarias')}" th:attr="aria-current=${vista == 'comisarias'} ? 'true'">Comisarías</a>
+    <a th:href="@{/admin/geografia(vista='sectores')}" th:attr="aria-current=${vista == 'sectores'} ? 'true'">Sectores</a>
   </nav>
 
   <div class="caja vacio ad-sin-mapa" th:if="${vista == 'mapa' and mapaDisponible == false}">
@@ -122,6 +121,7 @@
     </div>
     </th:block>
   </section>
+  </div>
 </div></main>
 <th:block th:replace="~{fragments/pie :: pie}"></th:block>
 </div>

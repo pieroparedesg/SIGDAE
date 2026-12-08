@@ -14,7 +14,7 @@
 <div id="app">
 <th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'catalogos')}"></th:block>
 <main id="main" tabindex="-1"><div class="pag">
-  <div th:replace="~{fragments/encabezado :: encabezado('database', 'Catálogos', 'Valores que usan las denuncias y el personal. Solo se elimina lo que nada usa.', ~{}, ~{::.enc-btn})}">
+  <div th:replace="~{fragments/encabezado :: encabezado('database', 'Catálogos', 'Solo se elimina lo que nada usa.', ~{}, ~{::.enc-btn})}">
     <button type="button" class="btn btn-p enc-btn" data-abrir="m-alta" th:if="${catalogo.editable()}"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span th:text="${catalogo.nuevo()}">Nuevo</span></button>
   </div>
   <div class="aviso ok" role="status" th:if="${exito != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-check"/></svg><span th:text="${exito}"></span></div>

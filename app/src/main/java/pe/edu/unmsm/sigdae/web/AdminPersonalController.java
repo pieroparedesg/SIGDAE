@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Controller;
@@ -22,7 +23,6 @@ import pe.edu.unmsm.sigdae.admin.AdminRepository;
 import pe.edu.unmsm.sigdae.admin.Catalogo;
 import pe.edu.unmsm.sigdae.admin.Datos.Item;
 import pe.edu.unmsm.sigdae.admin.Datos.Oficial;
-import pe.edu.unmsm.sigdae.admin.Datos.Pagina;
 import pe.edu.unmsm.sigdae.auth.SesionUsuario;
 import pe.edu.unmsm.sigdae.inbox.Etiquetas;
 import pe.edu.unmsm.sigdae.inbox.Opcion;
@@ -32,8 +32,7 @@ import pe.edu.unmsm.sigdae.inbox.Opcion;
 public class AdminPersonalController {
 
     private static final Logger log = LoggerFactory.getLogger(AdminPersonalController.class);
-    private static final int TAMANO = 25;
-    private static final List<Integer> TAMANOS = List.of(25, 50, 100);
+    private static final int MAX_RESULTADOS = 20;
 
     /** Valores del formulario tal como llegan (texto), para validarlos y volver a mostrarlos. */
     public record FormOficial(String cip, String nombres, String apellidos, String comisariaId, String rangoId,
@@ -62,61 +61,41 @@ public class AdminPersonalController {
         this.etiquetas = etiquetas;
     }
 
-    // ---- lista --------------------------------------------------------------------------------------------------------
-    /** Encabezado ordenable: {@code dir} es la direccion que pide el enlace; {@code aria} la que esta activa. */
-    public record Columna(String clave, String texto, String dir, String aria) { }
+    // ---- vista por comisaria y buscador --------------------------------------------------------------------------------
+    /** Coincidencias del buscador: se muestran hasta {@link #MAX_RESULTADOS} de {@code total}. */
+    public record Resultados(List<Oficial> filas, int total) { }
 
     @GetMapping("/admin/personal")
-    public String lista(@RequestParam(required = false) String comisaria, @RequestParam(required = false) String rango,
-                        @RequestParam(required = false) String especialidad, @RequestParam(required = false) String estado,
-                        @RequestParam(required = false) String q, @RequestParam(required = false) String repetidos,
-                        @RequestParam(required = false) String orden, @RequestParam(required = false) String dir,
-                        @RequestParam(required = false) String vista, @RequestParam(required = false) Integer tam,
-                        @RequestParam(defaultValue = "1") int pagina, HttpSession s, Model m) {
-        // los enlaces con filtros van a la tabla global; sin filtros se entra por comisaria
-        boolean todos = "todos".equals(vista) || java.util.stream.Stream.of(q, rango, especialidad, estado, repetidos, orden)
-                .anyMatch(x -> x != null && !x.isBlank());
-        if (!todos) {
-            return porComisaria(largo(comisaria), pagina, s, m);
-        }
-        m.addAttribute("vista", "todos");
-        String clave = List.of("nombre", "comisaria", "estado").contains(nz(orden)) ? orden : "rango";
-        boolean desc = "desc".equals(dir);
-        boolean soloRepetidos = "1".equals(repetidos);
-        int tamano = tam != null && TAMANOS.contains(tam) ? tam : TAMANO;
-        m.addAttribute("tamanos", TAMANOS);
-        m.addAttribute("tamano", tamano);
+    public String personal(@RequestParam(required = false) String comisaria, @RequestParam(required = false) String oficial,
+                           @RequestParam(required = false) String rango, @RequestParam(required = false) String especialidad,
+                           @RequestParam(required = false) String estado, @RequestParam(required = false) String q,
+                           @RequestParam(required = false) String ver, @RequestParam(defaultValue = "0") int pagina,
+                           HttpSession s, Model m) {
         m.addAttribute("u", sesion(s));
-        m.addAttribute("filtros", Map.of("tam", tamano == TAMANO ? "" : String.valueOf(tamano), "comisaria", nz(comisaria), "rango", nz(rango), "especialidad", nz(especialidad),
-                "estado", nz(estado), "q", nz(q), "repetidos", soloRepetidos ? "1" : "",
-                "orden", clave.equals("rango") && !desc ? "" : clave, "dir", desc ? "desc" : ""));
-        List<Columna> columnas = new ArrayList<>();
-        for (String[] c : new String[][] {{"nombre", "Nombre"}, {"comisaria", "Comisaría"}, {"rango", "Rango"}, {"estado", "Estado"}}) {
-            boolean activa = c[0].equals(clave);
-            columnas.add(new Columna(c[0], c[1], activa && !desc ? "desc" : "", activa ? (desc ? "descending" : "ascending") : null));
-        }
-        m.addAttribute("cols", columnas);
-        m.addAttribute("ordenTexto", switch (clave) {
-            case "nombre" -> "apellidos y nombres";
-            case "comisaria" -> "comisaría (N.°) y apellidos";
-            case "estado" -> "estado, comisaría y apellidos";
-            default -> "jerarquía y apellidos";
-        } + (desc ? ", invertido" : ""));
+        m.addAttribute("filtros", Map.of("rango", nz(rango), "especialidad", nz(especialidad), "estado", nz(estado),
+                "q", limpio(q), "ver", nz(ver)));
         try {
+            var comisarias = panel.datos().comisarias();
             Nomina.Datos n = nomina.datos();
-            Long c = largo(comisaria), r = largo(rango), e = largo(especialidad);
-            boolean conEstado = "ACTIVE".equals(estado) || "INACTIVE".equals(estado);
-            List<Oficial> filas = new ArrayList<>(Nomina.buscar(n.oficiales(), q).stream()
-                    .filter(o -> c == null || o.comisariaId() == c)
-                    .filter(o -> r == null || o.rangoId() == r)
-                    .filter(o -> e == null || o.especialidadId() == e)
-                    .filter(o -> !conEstado || o.estado().equals(estado))
-                    .filter(o -> !soloRepetidos || n.repetidos().contains(o.id())).toList());
-            filas.sort(orden(clave, desc, soloRepetidos));
-            int paginas = Math.max(1, (filas.size() + tamano - 1) / tamano);
-            int actual = Math.min(Math.max(1, pagina), paginas);
-            m.addAttribute("pag", new Pagina<>(filas.subList((actual - 1) * tamano, Math.min(filas.size(), actual * tamano)),
-                    filas.size(), actual, tamano));
+            Long marcado = largo(oficial);
+            Long pedida = largo(comisaria) != null ? largo(comisaria) : n.oficiales().stream()
+                    .filter(o -> marcado != null && o.id() == marcado).map(Oficial::comisariaId).findFirst().orElse(null);
+            var elegida = comisarias.stream().filter(x -> pedida != null && x.id() == pedida).findFirst()
+                    .orElse(comisarias.isEmpty() ? null : comisarias.get(0));
+            Predicate<Oficial> filtro = filtro(rango, especialidad, estado);
+            boolean buscando = !limpio(q).isEmpty() || !limpio(ver).isEmpty();
+            m.addAttribute("renglones", PersonalComisaria.renglones(comisarias, n.oficiales()));
+            if (elegida != null) {
+                m.addAttribute("elegida", elegida);
+                m.addAttribute("marcado", marcado);
+                // mientras se busca, los filtros actuan sobre el resultado y la comisaria se muestra completa
+                m.addAttribute("filtrada", !buscando && !(nz(rango) + nz(especialidad) + nz(estado)).isBlank());
+                m.addAttribute("detalle", PersonalComisaria.detalle(elegida.id(), n.oficiales(), etiquetas,
+                        buscando ? o -> true : filtro, marcado, pagina));
+            }
+            if (buscando) {
+                m.addAttribute("res", resultados(n, q, ver, filtro));
+            }
             opciones(m);
         } catch (SQLException e) {
             log.warn("No se pudo leer el personal (ORA-{})", String.format("%05d", e.getErrorCode()));
@@ -125,46 +104,37 @@ public class AdminPersonalController {
         return "admin-personal";
     }
 
-    /** Vista maestro-detalle: la lista de comisarias a la izquierda y la elegida a la derecha. */
-    private String porComisaria(Long comisaria, int pagina, HttpSession s, Model m) {
-        m.addAttribute("u", sesion(s));
-        m.addAttribute("vista", "comisaria");
-        try {
-            var comisarias = panel.datos().comisarias();
-            Nomina.Datos n = nomina.datos();
-            var elegida = comisarias.stream().filter(c -> comisaria != null && c.id() == comisaria).findFirst()
-                    .orElse(comisarias.isEmpty() ? null : comisarias.get(0));
-            m.addAttribute("renglones", PersonalComisaria.renglones(comisarias, n.oficiales()));
-            if (elegida != null) {
-                m.addAttribute("elegida", elegida);
-                m.addAttribute("detalle", PersonalComisaria.detalle(elegida.id(), n.oficiales(), etiquetas, pagina));
-            }
-        } catch (SQLException e) {
-            log.warn("No se pudo leer el personal (ORA-{})", String.format("%05d", e.getErrorCode()));
-            m.addAttribute("error", AdminCatalogosController.MSG_BD);
+    /** Solo el bloque de resultados, para el buscador que responde mientras se escribe. */
+    @GetMapping("/admin/personal/buscar")
+    public String buscar(@RequestParam(required = false) String rango, @RequestParam(required = false) String especialidad,
+                         @RequestParam(required = false) String estado, @RequestParam(required = false) String q,
+                         @RequestParam(required = false) String ver, Model m) throws SQLException {
+        if (!limpio(q).isEmpty() || !limpio(ver).isEmpty()) {
+            m.addAttribute("res", resultados(nomina.datos(), q, ver, filtro(rango, especialidad, estado)));
         }
-        return "admin-personal";
+        return "admin-personal :: resultados";
     }
 
-    /** La nomina ya llega ordenada por comisaria y apellidos; el orden pedido se aplica sobre esa base (es estable). */
-    private Comparator<Oficial> orden(String clave, boolean desc, boolean repetidos) {
-        Comparator<Oficial> apellidos = Comparator.<Oficial, String>comparing(o -> Nomina.plano(o.apellidos()))
-                .thenComparing(o -> Nomina.plano(o.nombres()));
-        Comparator<Oficial> principal = switch (clave) {
-            case "nombre" -> apellidos;
-            case "comisaria" -> Comparator.comparingLong(Oficial::comisariaId);
-            case "estado" -> Comparator.comparing(Oficial::estado);   // ACTIVE antes que INACTIVE
-            default -> Comparator.comparingInt(o -> etiquetas.ordenRango(o.rango()));
-        };
-        if (desc) {
-            principal = principal.reversed();
+    private static Predicate<Oficial> filtro(String rango, String especialidad, String estado) {
+        Long r = largo(rango), e = largo(especialidad);
+        boolean conEstado = "ACTIVE".equals(estado) || "INACTIVE".equals(estado);
+        return o -> (r == null || o.rangoId() == r) && (e == null || o.especialidadId() == e)
+                && (!conEstado || o.estado().equals(estado));
+    }
+
+    /** {@code ver}: las dos comprobaciones del inicio que enlazan aqui (nombres repetidos, inactivos con casos). */
+    private Resultados resultados(Nomina.Datos n, String q, String ver, Predicate<Oficial> filtro) {
+        List<Oficial> base = n.oficiales();
+        if ("repetidos".equals(ver)) {
+            base = base.stream().filter(o -> n.repetidos().contains(o.id())).toList();
+        } else if ("inactivos-con-casos".equals(ver)) {
+            base = base.stream().filter(o -> "INACTIVE".equals(o.estado()) && o.casosActivos() > 0).toList();
         }
-        if (clave.equals("rango")) {
-            principal = principal.thenComparing(apellidos);
-        } else if (clave.equals("comisaria") && repetidos) {
-            principal = principal.thenComparing(apellidos);
-        }
-        return principal;
+        List<Oficial> todos = Nomina.buscar(base, q).stream().filter(filtro)
+                .sorted(Comparator.<Oficial>comparingInt(o -> etiquetas.ordenRango(o.rango()))
+                        .thenComparing(o -> Nomina.plano(o.apellidos())).thenComparing(o -> Nomina.plano(o.nombres())))
+                .toList();
+        return new Resultados(todos.stream().limit(MAX_RESULTADOS).toList(), todos.size());
     }
 
     // ---- crear / editar -----------------------------------------------------------------------------------------------
@@ -219,11 +189,11 @@ public class AdminPersonalController {
             if (id == null) {
                 long creado = repo.crearOficial(nuevo);
                 ra.addFlashAttribute("exito", "Se creó el oficial CIP " + nuevo.cip() + " (" + nuevo.nombreCompleto() + ").");
-                return "redirect:/admin/personal?q=" + nuevo.cip() + "&creado=" + creado;
+                return "redirect:/admin/personal?comisaria=" + nuevo.comisariaId() + "&oficial=" + creado;
             }
             repo.editarOficial(nuevo);
             ra.addFlashAttribute("exito", "Se guardaron los cambios del oficial CIP " + nuevo.cip() + ".");
-            return "redirect:/admin/personal?q=" + nuevo.cip();
+            return "redirect:/admin/personal?comisaria=" + nuevo.comisariaId() + "&oficial=" + id;
         } catch (AdminException e) {
             return formularioSeguro(u, actual, f, e.getMessage(), m);
         } catch (SQLException e) {

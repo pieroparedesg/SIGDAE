@@ -15,7 +15,7 @@
 <div id="app">
 <th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'intervenciones')}"></th:block>
 <main id="main" tabindex="-1"><div class="pag">
-  <div th:replace="~{fragments/encabezado :: encabezado('calendar-clock', 'Intervenciones', 'Intervenciones y patrullajes de sus casos. Solo consulta; horas de Lima.', ~{}, ~{})}"></div>
+  <div th:replace="~{fragments/encabezado :: encabezado('calendar-clock', 'Intervenciones', 'Solo consulta; horas de Lima.', ~{}, ~{})}"></div>
   <div class="aviso mal" role="alert" th:if="${error != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${error}"></span></div>
   <div class="aviso adv" role="status" th:if="${secciones == null and error == null}"><svg class="i s16" aria-hidden="true"><use href="#i-triangle-alert"/></svg><span>La consulta de intervenciones todavía no está disponible.</span></div>
 

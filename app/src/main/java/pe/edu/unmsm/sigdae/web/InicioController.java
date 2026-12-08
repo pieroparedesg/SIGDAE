@@ -443,7 +443,7 @@ public class InicioController {
         };
     }
 
-    /** «Sub. C. Mendoza»: grado abreviado, inicial del nombre y primer apellido. */
+    /** «Sub. Carla Mendoza Ríos»: grado abreviado y nombre completo, con los dos apellidos. */
     private static String corto(String rango, String nombre, String apellido) {
         String grado = switch (rango == null ? "" : rango) {
             case "SUBOFFICER" -> "Sub.";
@@ -455,8 +455,8 @@ public class InicioController {
             case "COMMANDER" -> "Cmdte.";
             default -> "";
         };
-        String ap = apellido == null ? "" : apellido.split("\\s+")[0];
-        return (grado.isEmpty() ? "" : grado + " ") + (nombre == null || nombre.isEmpty() ? "" : nombre.charAt(0) + ". ") + ap;
+        return java.util.stream.Stream.of(grado, nombre, apellido).filter(x -> x != null && !x.isBlank())
+                .collect(java.util.stream.Collectors.joining(" "));
     }
 
     // ---- Comisario -------------------------------------------------------------------------------------------------
@@ -686,7 +686,7 @@ public class InicioController {
         }
 
         kpis.add(new Kpi("Oficiales activos", miles(p.oficialesActivos()), null,
-                miles(p.oficialesInactivos()) + (p.oficialesInactivos() == 1 ? " inactivo" : " inactivos"), "/admin/personal?estado=ACTIVE"));
+                miles(p.oficialesInactivos()) + (p.oficialesInactivos() == 1 ? " inactivo" : " inactivos"), "/admin/personal"));
         kpis.add(new Kpi("Comisarías", miles(p.comisarias().size()), null,
                 "en " + p.divisiones().size() + " divisiones", "/admin/geografia"));
         kpis.add(new Kpi("Sectores", miles(p.sectores()), null, null, "/admin/geografia?vista=sectores"));
@@ -696,8 +696,8 @@ public class InicioController {
         revisar.add(new Revision("map-pin", "Comisarías sin sectores", p.sinSectores().size(), "/admin/geografia?ver=sin-sectores"));
         revisar.add(new Revision("users", "Comisarías sin oficiales", p.sinOficiales().size(), "/admin/geografia?ver=sin-oficiales"));
         revisar.add(new Revision("shield-alert", "Comisarías sin comandante activo", p.sinComandante().size(), "/admin/geografia?ver=sin-comandante"));
-        revisar.add(new Revision("user-x", "Oficiales inactivos con casos activos", p.inactivosConCasos().size(), "/admin/personal?estado=INACTIVE"));
-        revisar.add(new Revision("users-round", "Oficiales con nombre repetido en su comisaría", p.repetidos(), "/admin/personal?repetidos=1"));
+        revisar.add(new Revision("user-x", "Oficiales inactivos con casos activos", p.inactivosConCasos().size(), "/admin/personal?ver=inactivos-con-casos"));
+        revisar.add(new Revision("users-round", "Oficiales con nombre repetido en su comisaría", p.repetidos(), "/admin/personal?ver=repetidos"));
         m.addAttribute("revisar", revisar);
 
         List<CatalogoResumen> cats = new ArrayList<>();

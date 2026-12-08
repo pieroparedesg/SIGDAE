@@ -172,3 +172,18 @@
   document.addEventListener('visibilitychange', pausar);
   pausar();
 })();
+
+/* selector de dos opciones: flechas, Inicio y Fin mueven el foco entre pestañas; Entrar o Espacio abren */
+document.querySelectorAll('.selector[role="tablist"]').forEach(s => {
+  const tabs = [...s.querySelectorAll('[role="tab"]')];
+  s.addEventListener('keydown', e => {
+    const i = tabs.indexOf(document.activeElement);
+    if (i < 0) return;
+    if (e.key === ' ') { e.preventDefault(); tabs[i].click(); return; }
+    const j = { ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i - 1 + tabs.length) % tabs.length, Home: 0, End: tabs.length - 1 }[e.key];
+    if (j === undefined) return;
+    e.preventDefault();
+    tabs.forEach((t, k) => { t.tabIndex = k === j ? 0 : -1; });
+    tabs[j].focus();
+  });
+});

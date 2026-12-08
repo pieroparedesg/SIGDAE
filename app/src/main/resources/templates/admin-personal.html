@@ -14,26 +14,46 @@
 <div id="app">
 <th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'personal')}"></th:block>
 <main id="main" tabindex="-1"><div class="pag">
-  <div th:replace="~{fragments/encabezado :: encabezado('users', 'Personal', 'Por comisaría o en una sola tabla con todos los oficiales.', ~{}, ~{::.enc-btn})}">
+  <div th:replace="~{fragments/encabezado :: encabezado('users', 'Personal', null, ~{}, ~{::.enc-btn})}">
     <a class="btn btn-p enc-btn" th:href="@{/admin/personal/nuevo}"><svg class="i" aria-hidden="true"><use href="#i-user-plus"/></svg>Nuevo oficial</a>
   </div>
   <div class="aviso ok" role="status" th:if="${exito != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-check"/></svg><span th:text="${exito}"></span></div>
   <div class="aviso mal" role="alert" tabindex="-1" th:if="${error != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${error}"></span></div>
 
-  <nav class="ad-tabs" aria-label="Forma de ver">
-    <a th:href="@{/admin/personal}" th:attr="aria-current=${vista == 'comisaria'} ? 'page'"><svg class="i s16" aria-hidden="true"><use href="#i-landmark"/></svg>Por comisaría</a>
-    <a th:href="@{/admin/personal(vista='todos')}" th:attr="aria-current=${vista == 'todos'} ? 'page'"><svg class="i s16" aria-hidden="true"><use href="#i-users"/></svg>Todo el personal</a>
-    <form class="ad-tabs-sub ad-cip-f" th:if="${vista == 'comisaria'}" method="get" th:action="@{/admin/personal}" role="search">
-      <input type="hidden" name="vista" value="todos">
-      <label class="sr" for="cip-q">Buscar un oficial por CIP exacto o nombre</label>
-      <input class="ctrl" id="cip-q" name="q" type="search" maxlength="100" autocomplete="off" placeholder="Buscar oficial: CIP exacto o nombre">
-      <button class="btn btn-s btn-ch" type="submit"><svg class="i s16" aria-hidden="true"><use href="#i-search"/></svg>Buscar</button>
+  <section class="caja ad-busca" aria-label="Buscar oficiales" th:if="${rangos != null}">
+    <form class="filtros" id="f-busca" method="get" th:action="@{/admin/personal}" role="search">
+      <input type="hidden" name="comisaria" th:value="${elegida == null ? null : elegida.id()}"><input type="hidden" name="ver" th:value="${filtros['ver']}">
+      <div class="buscar"><svg class="i s16" aria-hidden="true"><use href="#i-search"/></svg><label class="sr" for="q">Buscar un oficial por CIP exacto o nombre</label><input class="ctrl" id="q" name="q" type="search" autocomplete="off" maxlength="100" placeholder="Buscar oficial por CIP exacto o nombre" aria-keyshortcuts="/" th:value="${filtros['q']}"><kbd aria-hidden="true">/</kbd></div>
+      <label class="sr" for="rango">Rango</label><select class="ctrl" id="rango" name="rango"><option value="">Todos los rangos</option>
+        <option th:each="o : ${rangos}" th:value="${o.id()}" th:text="${o.texto()}" th:selected="${filtros['rango'] == '' + o.id()}"></option></select>
+      <label class="sr" for="especialidad">Especialidad</label><select class="ctrl" id="especialidad" name="especialidad"><option value="">Todas las especialidades</option>
+        <option th:each="o : ${especialidades}" th:value="${o.id()}" th:text="${o.texto()}" th:selected="${filtros['especialidad'] == '' + o.id()}"></option></select>
+      <label class="sr" for="estado">Estado</label><select class="ctrl" id="estado" name="estado"><option value="">Cualquier estado</option>
+        <option value="ACTIVE" th:selected="${filtros['estado'] == 'ACTIVE'}">Activo</option>
+        <option value="INACTIVE" th:selected="${filtros['estado'] == 'INACTIVE'}">Inactivo</option></select>
+      <span class="ad-chip ambar" th:if="${filtros['ver'] != ''}"><svg class="i" aria-hidden="true"><use href="#i-triangle-alert"/></svg><span th:text="${filtros['ver'] == 'repetidos'} ? 'Nombre repetido en su comisaría' : 'Inactivos con casos activos'">revisión</span></span>
+      <noscript><button class="btn btn-p" type="submit">Buscar</button></noscript>
+      <a class="btn btn-s btn-ch" th:if="${filtros['q'] != '' or filtros['ver'] != '' or filtros['rango'] != '' or filtros['especialidad'] != '' or filtros['estado'] != ''}" th:href="@{/admin/personal(comisaria=${elegida == null ? null : elegida.id()})}"><svg class="i s16" aria-hidden="true"><use href="#i-x"/></svg>Limpiar</a>
     </form>
-  </nav>
+    <div id="resultados" aria-live="polite" th:attr="data-url=@{/admin/personal/buscar}"><th:block th:fragment="resultados"><div th:if="${res != null}">
+        <ul class="ad-hallados" th:if="${res.total() > 0}">
+          <li th:each="o : ${res.filas()}">
+            <a class="ad-hallado" th:href="@{/admin/personal(comisaria=${o.comisariaId()}, oficial=${o.id()})}" th:title="'Ver a ' + ${o.nombreCompleto()} + ' en su comisaría'"><b th:text="${o.nombreCompleto()}">Nombre</b><span class="ad-cip" th:text="'CIP ' + ${o.cip()}">CIP</span></a>
+            <span th:text="${o.comisaria()}">Comisaría</span>
+            <span th:text="${@etiquetas.rango(o.rango())}">Rango</span>
+            <span><span class="ad-chip" th:classappend="${o.estado() == 'ACTIVE'} ? 'verde' : 'gris'"><svg class="i" aria-hidden="true"><use th:href="${o.estado() == 'ACTIVE'} ? '#i-circle-check' : '#i-circle-x'"/></svg><span th:text="${o.estado() == 'ACTIVE'} ? 'Activo' : 'Inactivo'">Activo</span></span></span>
+            <a class="btn btn-s btn-ch" th:href="@{'/admin/personal/' + ${o.id()}}" th:attr="aria-label='Editar ' + ${o.nombreCompleto()}"><svg class="i s16" aria-hidden="true"><use href="#i-file-pen"/></svg>Editar</a>
+          </li>
+        </ul>
+        <p class="pie-t" th:if="${res.total() > res.filas().size()}" th:text="'Mostrando ' + ${res.filas().size()} + ' de ' + ${#numbers.formatInteger(res.total(), 1, 'POINT')} + ', afina la búsqueda'">más</p>
+        <p class="pie-t" th:if="${res.total() > 0 and res.total() == res.filas().size()}" th:text="${res.total()} + (${res.total() == 1} ? ' coincidencia' : ' coincidencias')">n</p>
+        <p class="ad-lista-vacia" th:if="${res.total() == 0}">Ningún oficial coincide con la búsqueda.</p>
+    </div></th:block></div>
+  </section>
 
-  <div class="ad-maestro" th:if="${vista == 'comisaria' and renglones != null}">
+  <div class="ad-maestro" th:if="${renglones != null}">
     <section class="caja ad-lista-com" data-maestro="12" aria-label="Comisarías">
-      <div class="filtros"><div class="buscar"><svg class="i s16" aria-hidden="true"><use href="#i-search"/></svg><label class="sr" for="q">Buscar comisaría</label><input class="ctrl" id="q" type="search" autocomplete="off" maxlength="100" placeholder="Buscar comisaría" aria-keyshortcuts="/"><kbd aria-hidden="true">/</kbd></div></div>
+      <div class="filtros"><div class="buscar"><svg class="i s16" aria-hidden="true"><use href="#i-search"/></svg><label class="sr" for="qc">Buscar comisaría</label><input class="ctrl" id="qc" type="search" autocomplete="off" maxlength="100" placeholder="Buscar comisaría"></div></div>
       <ul>
         <li th:each="r : ${renglones}" th:attr="data-t=${r.nombre() + ' ' + r.division()}">
           <a th:href="@{/admin/personal(comisaria=${r.id()})}" th:attr="aria-current=${r.id() == elegida.id()} ? 'true'">
@@ -67,13 +87,13 @@
         <div class="ad-org">
           <div class="ad-org-n jefe">
             <h3>Comandante</h3>
-            <th:block th:each="j : ${detalle.comandantes()}"><span class="ad-persona"><a th:href="@{'/admin/personal/' + ${j.oficial().id()}}" th:text="${j.oficial().nombreCompleto()}">Nombre</a><span class="ad-cip" th:text="'CIP ' + ${j.oficial().cip()}">CIP</span></span><small th:if="${j.aCargo() > 0}" th:text="'Supervisa a ' + ${j.aCargo()}">a cargo</small></th:block>
+            <th:block th:each="j : ${detalle.comandantes()}"><span class="ad-persona" th:classappend="${j.oficial().id() == marcado} ? 'resaltado'"><a th:href="@{'/admin/personal/' + ${j.oficial().id()}}" th:text="${j.oficial().nombreCompleto()}">Nombre</a><span class="ad-cip" th:text="'CIP ' + ${j.oficial().cip()}">CIP</span></span><small th:if="${j.aCargo() > 0}" th:text="'Supervisa a ' + ${j.aCargo()}">a cargo</small></th:block>
             <span class="ad-chip ambar" th:if="${detalle.comandantes().isEmpty()}"><svg class="i" aria-hidden="true"><use href="#i-triangle-alert"/></svg>Sin comandante activo</span>
           </div>
           <div class="ad-org-sup">
             <div class="ad-org-n" th:each="j : ${detalle.supervisores()}">
               <h3 th:text="${@etiquetas.rango(j.oficial().rango())}">Rango</h3>
-              <span class="ad-persona"><a th:href="@{'/admin/personal/' + ${j.oficial().id()}}" th:text="${j.oficial().nombreCompleto()}">Nombre</a><span class="ad-cip" th:text="'CIP ' + ${j.oficial().cip()}">CIP</span></span>
+              <span class="ad-persona" th:classappend="${j.oficial().id() == marcado} ? 'resaltado'"><a th:href="@{'/admin/personal/' + ${j.oficial().id()}}" th:text="${j.oficial().nombreCompleto()}">Nombre</a><span class="ad-cip" th:text="'CIP ' + ${j.oficial().cip()}">CIP</span></span>
               <small th:text="${j.aCargo()} == 0 ? 'Sin personal a cargo' : 'Supervisa a ' + ${j.aCargo()}">a cargo</small>
             </div>
             <div class="ad-org-n" th:if="${detalle.supervisores().isEmpty()}"><span class="ad-chip ambar"><svg class="i" aria-hidden="true"><use href="#i-triangle-alert"/></svg>Sin supervisores activos</span></div>
@@ -100,13 +120,14 @@
         </section>
       </div>
       <section class="caja" aria-labelledby="per-t">
-        <div class="caja-h"><div class="caja-t"><h2 id="per-t"><svg class="i" aria-hidden="true"><use href="#i-contact-round"/></svg>Personal de la comisaría</h2></div><small>Agrupado por especialidad</small></div>
+        <div class="caja-h"><div class="caja-t"><h2 id="per-t"><svg class="i" aria-hidden="true"><use href="#i-contact-round"/></svg>Personal de la comisaría</h2></div><small th:text="${filtrada} ? 'Filtrado: ' + ${detalle.pag().total()} + ' de ' + ${detalle.total()} : 'Agrupado por especialidad'">Agrupado por especialidad</small></div>
+        <p class="ad-lista-vacia" th:if="${detalle.pag().total() == 0}">Ningún oficial de esta comisaría cumple los filtros.</p>
         <div class="ad-grupo-esp" th:each="g : ${detalle.grupos()}">
           <h3><span th:text="${g.especialidad()}">Especialidad</span><small th:text="${g.total()} + (${g.total() == 1} ? ' oficial' : ' oficiales')">0</small></h3>
           <ul>
-            <li th:each="o : ${g.filas()}" th:classappend="${o.estado() != 'ACTIVE'} ? 'inactivo'">
+            <li th:each="o : ${g.filas()}" th:classappend="(${o.estado() != 'ACTIVE'} ? 'inactivo' : '') + (${o.id() == marcado} ? ' resaltado' : '')">
               <span class="ad-persona"><a th:href="@{'/admin/personal/' + ${o.id()}}" th:text="${o.nombreCompleto()}">Nombre</a><span class="ad-cip" th:text="'CIP ' + ${o.cip()}">CIP</span></span>
-              <span class="ad-meta"><span th:text="${@etiquetas.rango(o.rango())}">Rango</span>
+              <span class="ad-meta"><span class="ad-chip verde" th:if="${o.id() == marcado}"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Buscado</span><span th:text="${@etiquetas.rango(o.rango())}">Rango</span>
                 <span class="ad-chip gris" th:if="${o.estado() != 'ACTIVE'}"><svg class="i" aria-hidden="true"><use href="#i-circle-x"/></svg>Inactivo</span>
                 <span class="ad-chip ambar" th:if="${o.casosActivos() > 0}"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span th:text="${o.casosActivos()} + (${o.casosActivos() == 1} ? ' caso' : ' casos')">casos</span></span></span>
             </li>
@@ -115,67 +136,15 @@
         <div class="pie-t" th:if="${detalle.pag().total() > 0}" th:with="p=${detalle.pag()}">
           <span th:text="'Mostrando ' + ${p.desde()} + '–' + ${p.hasta()} + ' de ' + ${p.total()}">Mostrando</span>
           <span class="ad-pag">
-            <a class="btn btn-s btn-ch" th:if="${p.hayAnterior()}" th:href="@{/admin/personal(comisaria=${elegida.id()}, pagina=${p.pagina() - 1})} + '#per-t'"><svg class="i s16" aria-hidden="true"><use href="#i-chevron-left"/></svg>Anterior</a>
+            <a class="btn btn-s btn-ch" th:if="${p.hayAnterior()}" th:href="@{/admin/personal(comisaria=${elegida.id()}, rango=${filtros['rango']}, especialidad=${filtros['especialidad']}, estado=${filtros['estado']}, pagina=${p.pagina() - 1})} + '#per-t'"><svg class="i s16" aria-hidden="true"><use href="#i-chevron-left"/></svg>Anterior</a>
             <span th:text="'Página ' + ${p.pagina()} + ' de ' + ${p.paginas()}">Página</span>
-            <a class="btn btn-s btn-ch" th:if="${p.haySiguiente()}" th:href="@{/admin/personal(comisaria=${elegida.id()}, pagina=${p.pagina() + 1})} + '#per-t'">Siguiente<svg class="i s16" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+            <a class="btn btn-s btn-ch" th:if="${p.haySiguiente()}" th:href="@{/admin/personal(comisaria=${elegida.id()}, rango=${filtros['rango']}, especialidad=${filtros['especialidad']}, estado=${filtros['estado']}, pagina=${p.pagina() + 1})} + '#per-t'">Siguiente<svg class="i s16" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
           </span>
         </div>
       </section>
     </div>
   </div>
 
-  <section class="caja" th:if="${vista == 'todos'}">
-    <form class="filtros" method="get" th:action="@{/admin/personal}" aria-label="Filtros del personal" data-vivo>
-      <input type="hidden" name="vista" value="todos"><input type="hidden" name="tam" th:value="${filtros['tam']}"><input type="hidden" name="orden" th:value="${filtros['orden']}"><input type="hidden" name="dir" th:value="${filtros['dir']}"><input type="hidden" name="repetidos" th:value="${filtros['repetidos']}">
-      <div class="buscar"><svg class="i s16" aria-hidden="true"><use href="#i-search"/></svg><label class="sr" for="q">Buscar</label><input class="ctrl" id="q" type="search" autocomplete="off" maxlength="100" placeholder="CIP exacto o nombre" aria-keyshortcuts="/" name="q" th:value="${filtros['q']}"><kbd aria-hidden="true">/</kbd></div>
-      <label class="sr" for="comisaria">Comisaría</label><select class="ctrl" id="comisaria" name="comisaria"><option value="">Todas las comisarías</option>
-        <option th:each="o : ${comisarias}" th:value="${o.id()}" th:text="${o.texto()}" th:selected="${filtros['comisaria'] == '' + o.id()}"></option></select>
-      <label class="sr" for="rango">Rango</label><select class="ctrl" id="rango" name="rango"><option value="">Todos los rangos</option>
-        <option th:each="o : ${rangos}" th:value="${o.id()}" th:text="${o.texto()}" th:selected="${filtros['rango'] == '' + o.id()}"></option></select>
-      <label class="sr" for="especialidad">Especialidad</label><select class="ctrl" id="especialidad" name="especialidad"><option value="">Todas las especialidades</option>
-        <option th:each="o : ${especialidades}" th:value="${o.id()}" th:text="${o.texto()}" th:selected="${filtros['especialidad'] == '' + o.id()}"></option></select>
-      <label class="sr" for="estado">Estado</label><select class="ctrl" id="estado" name="estado"><option value="">Cualquier estado</option>
-        <option value="ACTIVE" th:selected="${filtros['estado'] == 'ACTIVE'}">Activo</option>
-        <option value="INACTIVE" th:selected="${filtros['estado'] == 'INACTIVE'}">Inactivo</option></select>
-      <span class="ad-chip ambar" th:if="${filtros['repetidos'] == '1'}"><svg class="i" aria-hidden="true"><use href="#i-users-round"/></svg>Nombre repetido en su comisaría</span>
-      <noscript><button class="btn btn-p" type="submit">Filtrar</button></noscript>
-      <a class="btn btn-s btn-ch" th:if="${filtros['q'] != '' or filtros['comisaria'] != '' or filtros['rango'] != '' or filtros['especialidad'] != '' or filtros['estado'] != '' or filtros['repetidos'] != ''}" th:href="@{/admin/personal(vista='todos')}"><svg class="i s16" aria-hidden="true"><use href="#i-x"/></svg>Quitar filtros</a>
-      <span class="cnt" th:if="${pag != null}" th:text="${#numbers.formatInteger(pag.total(), 1, 'POINT')} + (${pag.total() == 1} ? ' oficial' : ' oficiales')">0</span>
-    </form>
-    <th:block th:if="${pag != null}">
-    <div class="tw ad-tw" th:if="${!pag.filas().isEmpty()}"><table>
-      <thead><tr><th th:with="c=${cols[0]}" th:attr="aria-sort=${c.aria()}"><a class="ad-orden" th:href="@{/admin/personal(vista='todos', q=${filtros['q']}, comisaria=${filtros['comisaria']}, rango=${filtros['rango']}, especialidad=${filtros['especialidad']}, estado=${filtros['estado']}, repetidos=${filtros['repetidos']}, orden=${c.clave()}, dir=${c.dir()}, tam=${filtros['tam']})}"><span th:text="${c.texto()}">Columna</span><svg class="i" aria-hidden="true"><use th:href="${c.aria() == null} ? '#i-arrow-up-down' : '#i-chevron-down'"/></svg></a></th><th th:with="c=${cols[1]}" th:attr="aria-sort=${c.aria()}"><a class="ad-orden" th:href="@{/admin/personal(vista='todos', q=${filtros['q']}, comisaria=${filtros['comisaria']}, rango=${filtros['rango']}, especialidad=${filtros['especialidad']}, estado=${filtros['estado']}, repetidos=${filtros['repetidos']}, orden=${c.clave()}, dir=${c.dir()}, tam=${filtros['tam']})}"><span th:text="${c.texto()}">Columna</span><svg class="i" aria-hidden="true"><use th:href="${c.aria() == null} ? '#i-arrow-up-down' : '#i-chevron-down'"/></svg></a></th><th th:with="c=${cols[2]}" th:attr="aria-sort=${c.aria()}"><a class="ad-orden" th:href="@{/admin/personal(vista='todos', q=${filtros['q']}, comisaria=${filtros['comisaria']}, rango=${filtros['rango']}, especialidad=${filtros['especialidad']}, estado=${filtros['estado']}, repetidos=${filtros['repetidos']}, orden=${c.clave()}, dir=${c.dir()}, tam=${filtros['tam']})}"><span th:text="${c.texto()}">Columna</span><svg class="i" aria-hidden="true"><use th:href="${c.aria() == null} ? '#i-arrow-up-down' : '#i-chevron-down'"/></svg></a></th><th>Especialidad</th><th>Supervisor</th><th th:with="c=${cols[3]}" th:attr="aria-sort=${c.aria()}"><a class="ad-orden" th:href="@{/admin/personal(vista='todos', q=${filtros['q']}, comisaria=${filtros['comisaria']}, rango=${filtros['rango']}, especialidad=${filtros['especialidad']}, estado=${filtros['estado']}, repetidos=${filtros['repetidos']}, orden=${c.clave()}, dir=${c.dir()}, tam=${filtros['tam']})}"><span th:text="${c.texto()}">Columna</span><svg class="i" aria-hidden="true"><use th:href="${c.aria() == null} ? '#i-arrow-up-down' : '#i-chevron-down'"/></svg></a></th><th class="c-acc"><span class="sr">Acción</span></th></tr></thead>
-      <tbody>
-        <tr th:each="o : ${pag.filas()}">
-          <td><div class="ad-nom"><span class="mod-ico" th:style="'--mc:' + (${o.estado() == 'ACTIVE'} ? '#2B63A6' : '#6B7280')"><svg class="i s16" aria-hidden="true"><use href="#i-contact-round"/></svg></span>
-              <b th:text="${o.nombreCompleto()}">Nombre</b><span class="ad-cip" th:text="'CIP ' + ${o.cip()}">CIP</span>
-              <span class="ad-chip ambar" th:if="${o.casosActivos() > 0}" th:title="'Casos activos como detective principal'"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg><span th:text="${o.casosActivos()} + (${o.casosActivos() == 1} ? ' caso' : ' casos')">casos</span></span></div></td>
-          <td th:text="${o.comisaria()}">Comisaría</td>
-          <td th:text="${@etiquetas.rango(o.rango())}">Rango</td>
-          <td th:text="${@etiquetas.especialidad(o.especialidad())}">Especialidad</td>
-          <td th:text="${#strings.isEmpty(#strings.trim(o.supervisor()))} ? '—' : ${o.supervisor()}">Supervisor</td>
-          <td><span class="ad-chip" th:classappend="${o.estado() == 'ACTIVE'} ? 'verde' : 'gris'"><svg class="i" aria-hidden="true"><use th:href="${o.estado() == 'ACTIVE'} ? '#i-circle-check' : '#i-circle-x'"/></svg><span th:text="${o.estado() == 'ACTIVE'} ? 'Activo' : 'Inactivo'">Activo</span></span></td>
-          <td class="c-acc"><a class="btn btn-s btn-ch" th:href="@{'/admin/personal/' + ${o.id()}}" th:attr="aria-label='Editar ' + ${o.nombreCompleto()}"><svg class="i s16" aria-hidden="true"><use href="#i-file-pen"/></svg>Editar</a></td>
-        </tr>
-      </tbody>
-    </table></div>
-    <div class="vacio" th:if="${pag.filas().isEmpty()}">
-      <img th:src="@{/ilustraciones/estado_sin_resultados.svg}" alt="" width="120" height="100">
-      <b>No hay oficiales con estos filtros</b><p>Pruebe con otro nombre, CIP o comisaría.</p>
-      <a class="btn btn-s" th:href="@{/admin/personal(vista='todos')}">Quitar filtros</a>
-    </div>
-    <div class="pie-t" th:if="${!pag.filas().isEmpty()}">
-      <span th:text="'Orden: ' + ${ordenTexto} + ' · Mostrando ' + ${pag.desde()} + '–' + ${pag.hasta()} + ' de ' + ${#numbers.formatInteger(pag.total(), 1, 'POINT')}">Mostrando</span>
-      <span class="ad-tam" role="group" aria-label="Oficiales por página">Por página
-        <a th:each="n : ${tamanos}" th:text="${n}" th:attr="aria-current=${n == tamano} ? 'true'" th:href="@{/admin/personal(vista='todos', q=${filtros['q']}, comisaria=${filtros['comisaria']}, rango=${filtros['rango']}, especialidad=${filtros['especialidad']}, estado=${filtros['estado']}, repetidos=${filtros['repetidos']}, orden=${filtros['orden']}, dir=${filtros['dir']}, tam=${n})}">25</a></span>
-      <span class="ad-pag">
-        <a class="btn btn-s btn-ch" th:if="${pag.hayAnterior()}" th:href="@{/admin/personal(vista='todos', q=${filtros['q']}, comisaria=${filtros['comisaria']}, rango=${filtros['rango']}, especialidad=${filtros['especialidad']}, estado=${filtros['estado']}, repetidos=${filtros['repetidos']}, orden=${filtros['orden']}, dir=${filtros['dir']}, tam=${filtros['tam']}, pagina=${pag.pagina() - 1})}"><svg class="i s16" aria-hidden="true"><use href="#i-chevron-left"/></svg>Anterior</a>
-        <span th:text="'Página ' + ${pag.pagina()} + ' de ' + ${pag.paginas()}">Página 1 de 1</span>
-        <a class="btn btn-s btn-ch" th:if="${pag.haySiguiente()}" th:href="@{/admin/personal(vista='todos', q=${filtros['q']}, comisaria=${filtros['comisaria']}, rango=${filtros['rango']}, especialidad=${filtros['especialidad']}, estado=${filtros['estado']}, repetidos=${filtros['repetidos']}, orden=${filtros['orden']}, dir=${filtros['dir']}, tam=${filtros['tam']}, pagina=${pag.pagina() + 1})}">Siguiente<svg class="i s16" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
-      </span>
-    </div>
-    </th:block>
-  </section>
 </div></main>
 <th:block th:replace="~{fragments/pie :: pie}"></th:block>
 </div>

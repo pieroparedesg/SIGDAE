@@ -1,0 +1,9 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<!-- Selector de dos opciones a todo el ancho (pestañas). panel: id del contenido que cambia;
+     primera: true si la activa es la primera. Las flechas izquierda y derecha mueven el foco (shell.js). -->
+<div th:fragment="selector(etiqueta, panel, aHref, aIcono, aTexto, bHref, bIcono, bTexto, primera)" class="selector" role="tablist" th:aria-label="${etiqueta}">
+  <a role="tab" th:id="${panel + '-a'}" th:href="${aHref}" th:attr="aria-selected=${primera}, aria-controls=${panel}, tabindex=${primera ? '0' : '-1'}"><svg class="i s20" aria-hidden="true"><use th:href="'#i-' + ${aIcono}"/></svg><span th:text="${aTexto}">A</span></a>
+  <a role="tab" th:id="${panel + '-b'}" th:href="${bHref}" th:attr="aria-selected=${!primera}, aria-controls=${panel}, tabindex=${primera ? '-1' : '0'}"><svg class="i s20" aria-hidden="true"><use th:href="'#i-' + ${bIcono}"/></svg><span th:text="${bTexto}">B</span></a>
+</div>
+</body></html>

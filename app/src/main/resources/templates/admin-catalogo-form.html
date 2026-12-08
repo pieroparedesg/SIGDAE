@@ -15,7 +15,7 @@
 <th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'catalogos')}"></th:block>
 <main id="main" tabindex="-1"><div class="pag">
   <p><a class="btn btn-s btn-ch" th:href="@{/admin(tipo=${catalogo.slug()})}"><svg class="i s16" aria-hidden="true"><use href="#i-chevron-left"/></svg>Volver al catálogo</a></p>
-  <div th:replace="~{fragments/encabezado :: encabezado(${catalogo.icono()}, ${'Editar ' + catalogo.singular()}, ${'Catálogo: ' + catalogo.titulo()}, ~{}, ~{})}"></div>
+  <div th:replace="~{fragments/encabezado :: encabezado(${catalogo.icono()}, ${'Editar ' + catalogo.singular()}, null, ~{}, ~{})}"></div>
   <div class="aviso ok" role="status" th:if="${exito != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-check"/></svg><span th:text="${exito}"></span></div>
   <div class="aviso mal" role="alert" tabindex="-1" th:if="${error != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${error}"></span></div>
   <div class="ad-editar">

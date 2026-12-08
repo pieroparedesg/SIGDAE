@@ -58,7 +58,7 @@ public final class AnalisisAdmin {
         return rangos.stream().sorted(Comparator.comparingInt(i -> orden.applyAsInt(i.nombre())))
                 .map(i -> new Barra(nombre.apply(i.nombre()), i.enUso(), miles(i.enUso()), porcentaje(i.enUso(), total),
                         i.enUso() == 0 ? 0 : Math.max(2, Math.round(1000.0 * Math.sqrt((double) i.enUso() / max)) / 10.0),
-                        "#2B63A6", "/admin/personal?vista=todos&rango=" + i.id()))
+                        "#2B63A6", null))
                 .toList();
     }
 

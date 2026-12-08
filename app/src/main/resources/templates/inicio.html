@@ -286,8 +286,8 @@
       <section class="caja" aria-labelledby="pir-t">
         <div class="caja-h"><div class="caja-t"><h2 id="pir-t"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>Pirámide de rangos</h2></div><small>Activos e inactivos · ancho en escala de raíz cuadrada</small></div>
         <ol class="ad-piramide">
-          <li th:each="r : ${piramide}"><a th:href="@{${r.href()}}" th:title="${r.texto()} + ': ' + ${r.valor()} + ' oficiales (' + ${r.porcentaje()} + ')'">
-            <span th:text="${r.texto()}">Rango</span><span class="ad-nivel" aria-hidden="true"><i th:style="'width:' + ${r.ancho()} + '%'"></i></span><b th:text="${r.valor()}">0</b><small th:text="${r.porcentaje()}">0 %</small></a></li>
+          <li th:each="r : ${piramide}"><div th:title="${r.texto()} + ': ' + ${r.valor()} + ' oficiales (' + ${r.porcentaje()} + ')'">
+            <span th:text="${r.texto()}">Rango</span><span class="ad-nivel" aria-hidden="true"><i th:style="'width:' + ${r.ancho()} + '%'"></i></span><b th:text="${r.valor()}">0</b><small th:text="${r.porcentaje()}">0 %</small></div></li>
         </ol>
       </section>
       <section class="caja" aria-labelledby="act-t">
@@ -299,8 +299,8 @@
             <text x="60" y="66" th:text="${actividad.siPct()}">0 %</text>
           </svg>
           <ul>
-            <li><a th:href="@{/admin/personal(vista='todos', estado='ACTIVE')}"><i class="ad-muestra v"></i><span>Activos</span><b th:text="${#numbers.formatInteger(actividad.si(), 1, 'POINT')}">0</b><small th:text="${actividad.siPct()}">0 %</small></a></li>
-            <li><a th:href="@{/admin/personal(vista='todos', estado='INACTIVE')}"><i class="ad-muestra g"></i><span>Inactivos</span><b th:text="${#numbers.formatInteger(actividad.no(), 1, 'POINT')}">0</b><small th:text="${actividad.noPct()}">0 %</small></a></li>
+            <li><div><i class="ad-muestra v"></i><span>Activos</span><b th:text="${#numbers.formatInteger(actividad.si(), 1, 'POINT')}">0</b><small th:text="${actividad.siPct()}">0 %</small></div></li>
+            <li><div><i class="ad-muestra g"></i><span>Inactivos</span><b th:text="${#numbers.formatInteger(actividad.no(), 1, 'POINT')}">0</b><small th:text="${actividad.noPct()}">0 %</small></div></li>
           </ul>
         </div>
       </section>

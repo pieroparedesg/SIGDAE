@@ -780,3 +780,10 @@ Verificado con datos reales el 07/12/2026: detective (Próximas 2, Pendientes 2,
 **Capturas.** `comandantes-SIMULADO` muestra esos apellidos desde una instancia de prueba fuera del proyecto; `comandantes-antes-del-49` es la base actual. Con los scripts 47 y 48 ya ejecutados, el mapa se comprobó con el paquete real.
 **Formularios** de oficial, comisaría, sector y catálogo: dos columnas, con resumen, reglas aplicables y «Al guardar».
 **Personal:** 25/50/100 por página. **Inicios:** sin botones que repiten la barra (todos los roles); quedan las fichas con cifras.
+
+## Administrador: Personal en una sola pantalla, selector y subtítulos (07/12/2026)
+
+**Personal.** Se retiran la tabla «Todo el personal» y el tamaño de página 25/50/100. Queda la vista por comisaría con un buscador global (CIP exacto o palabras del nombre, hasta 20 resultados, `/admin/personal/buscar`); los filtros actúan sobre la búsqueda o, si está vacía, sobre el listado de la comisaría abierta. Los enlaces que iban a la tabla apuntan a la búsqueda (`?ver=repetidos`, `?ver=inactivos-con-casos`) o dejan de ser enlaces (pirámide y anillo del inicio).
+**Selector.** `fragments/selector.html`: dos mitades, rol de pestañas, flechas. Usado en Geografía (Mapa | Lista).
+**Subtítulos.** Solo quedan los que informan un conteo, período, advertencia o regla. Las bandejas de mesa y comisario ya no tienen scroll interno.
+**Script 49 (reescrito, sin ejecutar).** Cambia nombre de pila y los dos apellidos (80 / 120 / 140), conserva el sexo del nombre, `c_apply` FALSE, `c_undo`. Simulado en Python con los 13.000 nombres reales: 12.993 cambian, 0 nombres completos repetidos, máximo 2 con el mismo nombre y primer apellido y 2 con el mismo par de apellidos. No se compiló contra Oracle. El 47 del repositorio es la versión liviana ejecutada, con `c_apply` FALSE.

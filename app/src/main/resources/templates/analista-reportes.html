@@ -14,7 +14,7 @@
 <div id="app">
 <th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'reportes')}"></th:block>
 <main id="main" tabindex="-1"><div class="pag">
-  <div th:replace="~{fragments/encabezado :: encabezado('chart-column', 'Reportes', 'Análisis de todas las comisarías. Solo cifras agregadas; fechas en hora de Lima.', ~{}, ~{})}"></div>
+  <div th:replace="~{fragments/encabezado :: encabezado('chart-column', 'Reportes', 'Todas las comisarías. Solo cifras agregadas; fechas en hora de Lima.', ~{}, ~{})}"></div>
   <div class="aviso mal" role="alert" th:if="${error != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${error}"></span></div>
   <th:block th:replace="~{fragments/analista :: periodo('/analista/reportes', ${periodos}, ${periodo}, ${porMes}, ${rango})}"></th:block>
 

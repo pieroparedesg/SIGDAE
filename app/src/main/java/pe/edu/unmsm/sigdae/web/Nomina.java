@@ -126,8 +126,12 @@ public class Nomina {
         if (digitos || !exactos.isEmpty()) {
             return exactos;
         }
-        String p = plano(t);
-        return todos.stream().filter(o -> plano(o.nombreCompleto()).contains(p)).toList();
+        // cada palabra puede ser un nombre o cualquiera de los dos apellidos
+        String[] palabras = plano(t).split("\\s+");
+        return todos.stream().filter(o -> {
+            String nombre = plano(o.nombreCompleto());
+            return java.util.Arrays.stream(palabras).allMatch(nombre::contains);
+        }).toList();
     }
 
     private static String sinCeros(String s) {

@@ -19,7 +19,7 @@
 <div id="app">
 <th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'mapa')}"></th:block>
 <main id="main" tabindex="-1"><div class="mapa-pag">
-  <div th:replace="~{fragments/encabezado :: encabezado('map', 'Mapa del delito', 'Denuncias de todas las comisarías, por sector. No incluye denunciantes, descripciones ni direcciones.', ~{}, ~{})}"></div>
+  <div th:replace="~{fragments/encabezado :: encabezado('map', 'Mapa del delito', 'Todas las comisarías. No incluye denunciantes, descripciones ni direcciones.', ~{}, ~{})}"></div>
 
   <div class="aviso mal oculto" role="alert" id="mapa-error"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span></span></div>
 
