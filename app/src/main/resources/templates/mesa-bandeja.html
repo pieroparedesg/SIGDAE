@@ -9,7 +9,7 @@
   <link rel="stylesheet" th:href="@{/vendor/leaflet/leaflet.css}">
   <link rel="stylesheet" th:href="${assets.url('/css/sigdae.css')}">
 </head>
-<body th:attr="data-ver=${ver}, data-csrf=${session['sigdae.csrf']}, data-base=@{/mesa}, data-emblema=@{/img/emblema.png}">
+<body th:attr="data-csrf=${session['sigdae.csrf']}, data-base=@{/mesa}, data-emblema=@{/img/emblema.png}">
 <a class="saltar" href="#main">Saltar al contenido</a>
 <th:block th:replace="~{fragments/sprite :: sprite}"></th:block>
 <div id="app">

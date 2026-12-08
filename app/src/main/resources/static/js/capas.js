@@ -9,13 +9,11 @@
   const svg = (n, cls = '') => `<svg class="i ${cls}" aria-hidden="true" focusable="false"><use href="#i-${n}"/></svg>`;
   let origen = null;
 
-  function cerrarCapas() { $$('.fondo,.cajon,.modal-f').forEach(e => e.remove()); body.classList.remove('capa-abierta'); quitarVer(); }
+  function cerrarCapas() { $$('.fondo,.cajon,.modal-f').forEach(e => e.remove()); body.classList.remove('capa-abierta'); }
   function cerrarCapa() {
     if ($('.modal-f')) { $('.modal-f').remove(); if ($('.cajon')) $('.cajon').focus(); else origen && origen.focus && origen.focus(); return; }
     if ($('.cajon')) { cerrarCapas(); origen && origen.focus && origen.focus(); }
   }
-  function ponerVer(id) { try { const u = new URL(location.href); u.searchParams.set('ver', id); history.replaceState(null, '', u); } catch (e) { /* sin historial */ } }
-  function quitarVer() { try { const u = new URL(location.href); if (u.searchParams.has('ver')) { u.searchParams.delete('ver'); history.replaceState(null, '', u); } } catch (e) { /* sin historial */ } }
 
   /* ---------- modal ---------- */
   function modal(html, el) {
@@ -50,7 +48,6 @@
       <div class="cj-b" id="cjb"><div style="display:flex;flex-direction:column;gap:12px" aria-label="Cargando" role="status"><div class="sk" style="width:40%"></div><div class="sk" style="width:80%;height:20px"></div><div class="sk" style="width:100%;height:140px"></div><div class="sk" style="width:65%"></div><div class="sk" style="width:75%"></div></div></div></aside>`);
     $('.fondo').addEventListener('click', cerrarCapa);
     const x = $('.cajon .x'); x.addEventListener('click', cerrarCapa); x.focus();
-    ponerVer(id);
     try {
       const r = await fetch(`${base}/denuncia/${id}/cajon`, { credentials: 'same-origin', headers: { Accept: 'text/html' } });
       const html = await r.text();
@@ -99,7 +96,7 @@
 
   /* ---------- eventos ---------- */
   document.addEventListener('click', e => {
-    const v = e.target.closest('[data-ver]'); if (v && v.dataset.ver && !v.closest('body > .cajon')) { e.preventDefault(); abrirCajon(+v.dataset.ver, v); return; }
+    const v = e.target.closest('button[data-ver], a[data-ver]'); if (v && v.dataset.ver && !v.closest('body > .cajon')) { e.preventDefault(); abrirCajon(+v.dataset.ver, v); return; }
     const c = e.target.closest('[data-corregir]'); if (c) { e.preventDefault(); abrirCorregir(+c.dataset.corregir, c); return; }
     const d = e.target.closest('[data-decidir]'); if (d) { e.preventDefault(); abrirDecidir(+d.dataset.decidir, d); }
   });
@@ -113,7 +110,5 @@
       else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
     }
   });
-  const ver = parseInt(body.dataset.ver, 10);
-  if (ver) abrirCajon(ver, null);
   window.SIGDAE = Object.assign(window.SIGDAE || {}, { abrirCajon, abrirCorregir, abrirDecidir });
 })();

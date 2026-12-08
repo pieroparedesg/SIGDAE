@@ -359,7 +359,7 @@ public class InicioController {
         String nota = null;   // como en el prototipo, la lista de atención no repite el motivo
         return new Fila(d.id(), String.valueOf(d.anio()), mo.texto(), mo.icono(), textos.direccion(d.direccion()),
                 relativo.hace(d.registrada()), es.texto(), es.color(), es.icono(), d.observada(), nota,
-                d.observada() ? "Corregir" : "Ver detalle", "/mesa?ver=" + d.id(), d.observada(), d.prioridad());
+                d.observada() ? "Corregir" : "Ver detalle", "/mesa?q=" + d.id(), d.observada(), d.prioridad());
     }
 
     static Delta delta(int n, boolean subeMalo, boolean neutro, String sufijo) {
@@ -472,7 +472,7 @@ public class InicioController {
             var es = etiquetas.estado(p.estadoCaso());
             fiscalia.add(new Fila(p.denunciaId(), "", mo.texto(), mo.icono(), p.sector(), relativo.hace(p.solicitada()),
                     es.texto(), es.color(), es.icono(), false, "Pide " + p.solicitante(), "Resolver",
-                    "/comisario?ver=" + p.denunciaId(), true));
+                    "/comisario/denuncia/" + p.denunciaId(), true));
         }
         m.addAttribute("porDerivar", fiscalia.size());
         if (fiscalia.size() < DERIVACIONES) {
@@ -498,7 +498,7 @@ public class InicioController {
                 : ("ARCHIVE".equals(p.tipo()) ? "Solicitud de archivo" : "Solicitud de derivación") + " · " + p.solicitante();
         return new Fila(d.id(), String.valueOf(d.anio()), mo.texto(), mo.icono(), textos.direccion(d.direccion()),
                 "espera " + relativo.hace(d.enEstadoDesde()).replaceFirst("^hace ", ""), es.texto(), es.color(), es.icono(),
-                false, nota, BandejaController.decision(d), "/comisario?ver=" + d.id(), true, d.prioridad());
+                false, nota, BandejaController.decision(d), "/comisario/denuncia/" + d.id(), true, d.prioridad());
     }
 
     private static int pesoPrioridad(String p) {
@@ -622,7 +622,7 @@ public class InicioController {
         var mo = etiquetas.modalidad(d.modalidad());
         var es = etiquetas.estado(d.estado());
         return new Fila(d.id(), String.valueOf(d.anio()), mo.texto(), mo.icono(), d.direccion(), relativo.hace(d.registrada()),
-                es.texto(), es.color(), es.icono(), d.observada(), null, boton, base + "?ver=" + d.id(), primario);
+                es.texto(), es.color(), es.icono(), d.observada(), null, boton, base + "/denuncia/" + d.id(), primario);
     }
 
     /** Un punto por sector de la comisaría, en su punto de referencia, con el total de denuncias del sector. */

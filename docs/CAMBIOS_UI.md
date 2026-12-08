@@ -667,3 +667,9 @@ Solo interfaz: sin scripts, sin consultas nuevas.
 - Detectives usa `list_detectives` (entrega los 27): búsqueda, orden y páginas en la aplicación. No existe el dato «unidad» (`officer` no lo tiene): se distinguen por CIP. Los chips confirman el id con `get_detail`, porque la bandeja solo trae el nombre.
 - Hallazgo en los datos demo: la mayoría de casos en investigación de la comisaría 1 los tienen oficiales que no figuran en su lista de detectives, con nombres iguales a otros que sí figuran.
 - Inicio: «Prioridad del día», «Derivación a Fiscalía» compacta y cuadro de detectives. Por atender: columnas de la mesa, espera en rojo desde 24 h y línea de tiempo «Movimientos» (hasta 15).
+
+## R. El cajón del expediente se abría con cualquier botón
+
+**Causa:** `capas.js` buscaba `closest('[data-ver]')` y el `<body>` de `mesa-bandeja.html` y `bandeja.html` llevaba `data-ver` cuando la URL traía `?ver=`; cada clic reabría el cajón y anulaba la acción (enlaces, búsqueda, cerrar sesión, formularios).
+
+**Arreglo:** solo `button[data-ver]` y `a[data-ver]` lo abren; desaparece `?ver=` (ya no se abre al cargar). Los enlaces del comisario van a `/comisario/denuncia/{id}` y los de la mesa a su bandeja filtrada por el número. Regresión: `herramientas/regresion_cajon.mjs` (en el repositorio, `tools/`).

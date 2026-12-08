@@ -58,7 +58,7 @@ public class BandejaController {
     @GetMapping("/comisario")
     public String bandeja(HttpSession s, Model m, @RequestParam(required = false) String estado,
                           @RequestParam(required = false) String q, @RequestParam(required = false) Long modalidad,
-                          @RequestParam(defaultValue = "1") int pagina, @RequestParam(required = false) Long ver) {
+                          @RequestParam(defaultValue = "1") int pagina) {
         SesionUsuario u = (SesionUsuario) s.getAttribute(SesionUsuario.ATRIBUTO);
         String filtro = normalizar(estado);
         String texto = q == null ? "" : q.trim();
@@ -66,7 +66,6 @@ public class BandejaController {
         m.addAttribute("filtro", filtro);
         m.addAttribute("q", texto);
         m.addAttribute("modalidadSel", modalidad);
-        m.addAttribute("ver", ver);
         try {
             Map<String, Integer> c = uiq.conteos(u.rol(), u.oficialId());
             int todas = c.entrySet().stream().filter(e -> !esVirtual(e.getKey())).mapToInt(Map.Entry::getValue).sum();

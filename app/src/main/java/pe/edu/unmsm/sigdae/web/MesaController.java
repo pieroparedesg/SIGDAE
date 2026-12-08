@@ -67,7 +67,7 @@ public class MesaController {
     @GetMapping("/mesa")
     public String bandeja(HttpSession s, Model m, @RequestParam(required = false) String estado,
                           @RequestParam(required = false) String q, @RequestParam(required = false) Long modalidad,
-                          @RequestParam(defaultValue = "1") int pagina, @RequestParam(required = false) Long ver) {
+                          @RequestParam(defaultValue = "1") int pagina) {
         SesionUsuario u = sesion(s);
         String filtro = normalizar(estado);
         String texto = q == null ? "" : q.trim();
@@ -75,7 +75,6 @@ public class MesaController {
         m.addAttribute("filtro", filtro);
         m.addAttribute("q", texto);
         m.addAttribute("modalidadSel", modalidad);
-        m.addAttribute("ver", ver);
         try {
             Map<String, Integer> c = uiq.conteos(u.rol(), u.oficialId());
             int todas = c.entrySet().stream().filter(e -> !esVirtual(e.getKey())).mapToInt(Map.Entry::getValue).sum();
@@ -117,10 +116,10 @@ public class MesaController {
     }
 
     // ---- detalle ----------------------------------------------------------------------------------------
-    /** El detalle ya no es una pagina aparte: se abre en el cajon sobre la bandeja. */
+    /** El detalle de la mesa vive en el cajon: esta ruta lleva a la fila de la denuncia, sin abrirlo sola. */
     @GetMapping("/mesa/denuncia/{id}")
     public String detalle(@PathVariable long id) {
-        return "redirect:/mesa?ver=" + id;
+        return "redirect:/mesa?q=" + id;
     }
 
     @GetMapping({"/mesa/denuncia/{id}/cajon", "/comisario/denuncia/{id}/cajon"})
@@ -198,22 +197,22 @@ public class MesaController {
             String acl = aclaracion.trim();
             if (acl.length() < 5) {
                 ra.addFlashAttribute("error", "Escriba la aclaración para el comisario (mínimo 5 caracteres).");
-                return "redirect:/mesa?ver=" + id;
+                return "redirect:/mesa?q=" + id;
             }
             if (acl.length() > 280 || dir.length() > 150) {
                 ra.addFlashAttribute("error", "La aclaración admite hasta 280 caracteres y la dirección hasta 150.");
-                return "redirect:/mesa?ver=" + id;
+                return "redirect:/mesa?q=" + id;
             }
             acciones.corregir(u.rol(), u.oficialId(), id, dir, acl);
             ra.addFlashAttribute("exito", "La denuncia N.° " + id + " volvió a la bandeja del comisario para su validación.");
             return "redirect:/mesa";
         } catch (AccionException e) {
             ra.addFlashAttribute("error", e.getMessage());
-            return "redirect:/mesa?ver=" + id;
+            return "redirect:/mesa?q=" + id;
         } catch (SQLException e) {
             log.warn("No se pudo corregir la denuncia {} (ORA-{})", id, String.format("%05d", e.getErrorCode()));
             ra.addFlashAttribute("error", "No se pudo corregir la denuncia en este momento. No se modificó nada: intente nuevamente.");
-            return "redirect:/mesa?ver=" + id;
+            return "redirect:/mesa?q=" + id;
         }
     }
 

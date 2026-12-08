@@ -74,7 +74,7 @@ public class ShellAdvice {
                     int obs = uiq.conteos(u.rol(), u.oficialId()).getOrDefault("OBSERVED", 0);
                     for (UiQueryRepository.AvisoBd a : uiq.avisos(u.rol(), u.oficialId())) {
                         avisos.add(new Aviso("circle-alert", "El comisario observó la denuncia " + a.denunciaId(),
-                                null, "/mesa?estado=OBSERVED&ver=" + a.denunciaId(), a.fecha()));
+                                null, "/mesa?estado=OBSERVED&q=" + a.denunciaId(), a.fecha()));
                     }
                     contador = obs;
                     if (obs > 0) {
