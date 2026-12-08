@@ -267,9 +267,9 @@ public class InicioController {
         m.addAttribute("principalDelta", delta(hoy - mv.registradasAyer(), false, true, "frente a ayer"));
         m.addAttribute("spark", spark(serie));
         resumen.addAll(pendientesMesa(obs, espera));
-        acciones.add(new Accion("Registrar denuncia", "/mesa/registrar", "file-plus", true));
-        acciones.add(obs > 0 ? new Accion("Corregir observadas", "/mesa?estado=OBSERVED", "circle-alert", false)
-                : new Accion("Ver denuncias", "/mesa", "inbox", false));
+        if (obs > 0) {
+            acciones.add(new Accion("Corregir observadas", "/mesa?estado=OBSERVED", "circle-alert", true));
+        }
         kpis.add(new Kpi("Observadas por corregir", String.valueOf(obs), null, null, "/mesa?estado=OBSERVED",
                 delta(mv.observadasHoy() - mv.corregidasHoy(), true, false, "hoy")));
         kpis.add(new Kpi("Esperan validación", String.valueOf(espera), null, null, "/mesa?estado=WAITING_VALIDATION",
@@ -475,8 +475,7 @@ public class InicioController {
 
         resumen.addAll(pendientesComisario(porValidar, masAntigua, sinDetective, pendientes.size()));
         if (porValidar + sinDetective + pendientes.size() > 0) {
-            acciones.add(new Accion("Atender pendientes", "/comisario", "inbox", true));
-            acciones.add(new Accion("Ver todas", "/comisario?estado=ALL", "list", false));
+            acciones.add(new Accion("Ver todas", "/comisario?estado=ALL", "list", true));
         } else {
             acciones.add(new Accion("Ver denuncias", "/comisario?estado=ALL", "inbox", true));
         }
@@ -571,7 +570,6 @@ public class InicioController {
         if (pendientes > 0) {
             resumen.add(new Trozo("Espera la respuesta del comisario a " + pendientes + (pendientes == 1 ? " solicitud." : " solicitudes."), false));
         }
-        acciones.add(new Accion("Ver mis casos", "/detective", "folder-open", true));
         int libres = Math.max(0, carga.limite() - carga.activos());
         m.addAttribute("carga", carga);
         m.addAttribute("principal", new Principal("Casos activos", carga.activos() + "/" + carga.limite(),
@@ -633,8 +631,6 @@ public class InicioController {
                 + " (" + r.texto() + ") se registraron ", false));
         resumen.add(new Trozo(String.format("%,d denuncias", total.actual()), true));
         resumen.add(new Trozo(".", false));
-        acciones.add(new Accion("Abrir mapa del delito", mapaUrl, "map", true));
-        acciones.add(new Accion("Reportes", reportesUrl, "chart-column", false));
         if (total.actual() == 0) {
             return;
         }
@@ -688,9 +684,6 @@ public class InicioController {
             resumen.add(new Trozo(p.pendientes() == 1 ? "1 asunto por revisar" : p.pendientes() + " asuntos por revisar", true));
             resumen.add(new Trozo(".", false));
         }
-        acciones.add(new Accion("Gestionar catálogos", "/admin", "database", true));
-        acciones.add(new Accion("Personal", "/admin/personal", "users", false));
-        acciones.add(new Accion("Geografía", "/admin/geografia", "map-pinned", false));
 
         kpis.add(new Kpi("Oficiales activos", miles(p.oficialesActivos()), null,
                 miles(p.oficialesInactivos()) + (p.oficialesInactivos() == 1 ? " inactivo" : " inactivos"), "/admin/personal?estado=ACTIVE"));

@@ -17,6 +17,7 @@
   <p><a class="btn btn-s btn-ch" th:href="@{/admin/geografia}"><svg class="i s16" aria-hidden="true"><use href="#i-chevron-left"/></svg>Volver a geografía</a></p>
   <div th:replace="~{fragments/encabezado :: encabezado('map-pinned', ${actual == null ? 'Nueva comisaría' : 'Editar comisaría'}, ${actual == null ? null : actual.sectores() + ' sectores · ' + actual.oficiales() + ' oficiales'}, ~{}, ~{})}"></div>
   <div class="aviso mal" role="alert" tabindex="-1" th:if="${aviso != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${aviso}"></span></div>
+  <div class="ad-editar">
   <form class="caja form-den ad-form" th:action="${actual == null} ? @{/admin/geografia/comisarias/nueva} : @{'/admin/geografia/comisarias/' + ${actual.id()}}" method="post" novalidate
         th:attr="data-confirmar=${actual == null} ? 'alta' : 'cambio', data-titulo=${actual == null} ? 'Crear comisaría' : 'Guardar cambios de la comisaría', data-boton=${actual == null} ? 'Crear comisaría' : 'Guardar cambios', data-texto=${actual == null} ? 'Revise los datos antes de crearla.' : 'Estos datos cambiarán.'">
     <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
@@ -25,17 +26,17 @@
       <div class="form-g">
         <div class="campo" th:classappend="${errores['nombre'] != null} ? 'mal'">
           <label for="nombre">Nombre</label>
-          <input class="ctrl" id="nombre" name="nombre" maxlength="100" required th:value="${f.nombre()}">
+          <input class="ctrl" id="nombre" name="nombre" th:attr="data-v=${actual == null ? null : actual.nombre()}, data-t=${actual == null ? null : actual.nombre()}" maxlength="100" required th:value="${f.nombre()}">
           <span class="er" th:text="${errores['nombre']}"></span>
         </div>
         <div class="campo" th:classappend="${errores['telefono'] != null} ? 'mal'">
           <label for="telefono">Teléfono</label>
-          <input class="ctrl" id="telefono" name="telefono" maxlength="15" inputmode="tel" required data-patron="[0-9+() \-]{5,15}" data-msg="De 5 a 15 dígitos, espacios o + - ( )." th:value="${f.telefono()}">
+          <input class="ctrl" id="telefono" name="telefono" th:attr="data-v=${actual == null ? null : actual.telefono()}, data-t=${actual == null ? null : actual.telefono()}" maxlength="15" inputmode="tel" required data-patron="[0-9+() \-]{5,15}" data-msg="De 5 a 15 dígitos, espacios o + - ( )." th:value="${f.telefono()}">
           <span class="er" th:text="${errores['telefono']}"></span>
         </div>
         <div class="campo ancho" th:classappend="${errores['direccion'] != null} ? 'mal'">
           <label for="direccion">Dirección</label>
-          <input class="ctrl" id="direccion" name="direccion" maxlength="120" required th:value="${f.direccion()}">
+          <input class="ctrl" id="direccion" name="direccion" th:attr="data-v=${actual == null ? null : actual.direccion()}, data-t=${actual == null ? null : actual.direccion()}" maxlength="120" required th:value="${f.direccion()}">
           <span class="er" th:text="${errores['direccion']}"></span>
         </div>
       </div>
@@ -45,18 +46,54 @@
       <div class="form-g">
         <div class="campo" th:classappend="${errores['divisionId'] != null} ? 'mal'">
           <label for="divisionId">División policial</label>
-          <select class="ctrl" id="divisionId" name="divisionId" required><option value="">Elija la división</option><option th:each="d : ${divisiones}" th:value="${d.id()}" th:text="${d.nombre() + ' · ' + d.zona()}" th:selected="${f.divisionId() == '' + d.id()}"></option></select>
+          <select class="ctrl" id="divisionId" name="divisionId" th:attr="data-v=${actual == null ? null : '' + actual.divisionId()}, data-t=${actual == null ? null : actual.division()}" required><option value="">Elija la división</option><option th:each="d : ${divisiones}" th:value="${d.id()}" th:text="${d.nombre() + ' · ' + d.zona()}" th:selected="${f.divisionId() == '' + d.id()}"></option></select>
           <span class="er" th:text="${errores['divisionId']}"></span>
         </div>
       </div>
     </fieldset>
-    <p class="ay" th:if="${actual == null}">Una comisaría nueva no tiene sectores: los sectores y sus contornos se cargan aparte.</p>
     <div class="form-pie">
       <span class="ay ad-falta" aria-live="polite"></span>
       <a class="btn btn-s" th:href="@{/admin/geografia}">Cancelar</a>
       <button class="btn btn-p" type="submit" th:text="${actual == null} ? 'Crear comisaría' : 'Guardar cambios'">Guardar</button>
     </div>
   </form>
+  <aside class="ad-lado" aria-label="Contexto del formulario">
+    <section class="caja ad-panel" aria-label="Resumen de la comisaría">
+      <div class="ad-res">
+        <span class="ad-res-av"><svg class="i" aria-hidden="true"><use href="#i-map-pinned"/></svg></span>
+        <div><h2 th:if="${actual != null}" th:text="${actual.nombre()}">Comisaría</h2><h2 th:if="${actual == null}" data-eco="nombre" data-vacio="Nueva comisaría">Nueva comisaría</h2>
+          <span class="ay" th:if="${actual != null}" th:text="${actual.division()}">División</span><span class="ay" th:if="${actual == null}" data-eco="divisionId" data-vacio="Sin división">Sin división</span></div>
+      </div>
+      <dl class="ad-dl" th:if="${actual != null}">
+        <dt>Sectores</dt><dd th:text="${actual.sectores()}">0</dd>
+        <dt>Oficiales</dt><dd th:text="${actual.oficiales()}">0</dd>
+        <dt>Comisario activo</dt><dd><span th:each="x : ${comandantes}" th:text="${x.nombreCompleto()} + ' · CIP ' + ${x.cip()}" class="ad-lin">nombre</span><span th:if="${#lists.isEmpty(comandantes)}" class="ad-chip ambar">Sin comisario activo</span></dd>
+      </dl>
+      <p class="ad-res-acc" th:if="${actual != null}"><a class="btn btn-s btn-ch" th:href="@{/admin/personal(comisaria=${actual.id()})}"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>Ver su personal</a></p>
+      <dl class="ad-dl" th:if="${actual == null}">
+        <dt>Dirección</dt><dd data-eco="direccion">—</dd>
+        <dt>Teléfono</dt><dd data-eco="telefono">—</dd>
+      </dl>
+    </section>
+    <section class="caja ad-panel">
+      <h2>Reglas que aplican</h2>
+      <ul class="ad-reglas">
+        <li><svg class="i" aria-hidden="true"><use href="#i-file-pen"/></svg><span>Nombre, dirección, teléfono y división son obligatorios.</span></li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-map"/></svg><span>Los sectores y sus contornos no se cargan desde esta pantalla.</span></li>
+      </ul>
+    </section>
+    <section class="caja ad-panel" aria-live="polite">
+      <h2>Al guardar</h2>
+      <th:block th:if="${actual != null}">
+        <p class="ay" data-igual>Todavía no hay cambios.</p>
+        <ul class="ad-cambios" data-diff></ul>
+        <p class="ad-efecto" data-cuando="divisionId" hidden>La comisaría pasa a contarse en la otra división y toma su color en el mapa.</p>
+        <p class="ad-efecto" data-cuando="nombre" hidden>El nombre nuevo se verá en las listas y fichas del sistema.</p>
+      </th:block>
+      <p class="ay" th:if="${actual == null}">Se crea la comisaría sin sectores ni oficiales: aparecerá en el inicio como pendiente hasta que se le asignen.</p>
+    </section>
+  </aside>
+  </div>
 </div></main>
 <th:block th:replace="~{fragments/pie :: pie}"></th:block>
 </div>

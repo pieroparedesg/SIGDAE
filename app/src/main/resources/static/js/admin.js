@@ -195,6 +195,42 @@
     if (capa.dataset.reabrir) abrirAlta();
   });
 
+  // panel lateral de los formularios: vista previa, supervisores disponibles y lo que cambia al guardar
+  const lado = $('.ad-lado'), editado = $('.ad-editar form');
+  if (lado && editado) {
+    const lista = $('[data-diff]', lado), sup = editado.elements.supervisorId;
+    const pintar = () => {
+      $$('[data-eco]', lado).forEach(e => {
+        const c = editado.elements[e.dataset.eco];
+        if (c) e.textContent = (c.value.trim() && mostrado(c)) || e.dataset.vacio || '—';
+      });
+      const n = $('[data-sup-n]', lado);
+      if (n && sup) n.textContent = sup.disabled ? '' : ' Disponibles hoy: ' + (sup.options.length - 1) + '.';
+      if (!lista) return;
+      const cambiados = {};
+      lista.textContent = '';
+      campos(editado).forEach(c => {
+        if (c.value.trim() === (c.dataset.v || '').trim()) return;
+        cambiados[c.name] = c.value;
+        const li = document.createElement('li'), s = document.createElement('span'), v = document.createElement('div');
+        const antes = document.createElement('s'), ahora = document.createElement('b');
+        s.textContent = rotulo(c);
+        antes.textContent = c.dataset.t || '(vacío)';
+        ahora.textContent = mostrado(c) || (c.name === 'supervisorId' ? 'Sin supervisor' : '(vacío)');
+        v.append(antes, ' → ', ahora);
+        li.append(s, v);
+        lista.append(li);
+      });
+      $('[data-igual]', lado).hidden = !!lista.children.length;
+      $$('[data-cuando]', lado).forEach(e => {
+        e.hidden = !e.dataset.cuando.split(',').some(x => { const [nombre, valor] = x.split(':'); return nombre in cambiados && (!valor || cambiados[nombre] === valor); });
+      });
+    };
+    ['input', 'change'].forEach(ev => editado.addEventListener(ev, pintar));
+    sup && new MutationObserver(pintar).observe(sup, { childList: true, attributes: true, attributeFilter: ['disabled'] });
+    pintar();
+  }
+
   function avisarSinCambios(form) {
     let a = $('.ad-sin', form);
     if (!a) {
@@ -214,7 +250,7 @@
   if (comisaria && sup) {
     const ayuda = $('#sup-ay');
     comisaria.addEventListener('change', async () => {
-      const actual = sup.value;
+      const actual = sup.value || sup.dataset.v;
       sup.innerHTML = '<option value="">Sin supervisor</option>';
       sup.disabled = true;
       ayuda.textContent = comisaria.value ? 'Cargando los supervisores…' : 'Elija primero la comisaría: los supervisores dependen de ella.';

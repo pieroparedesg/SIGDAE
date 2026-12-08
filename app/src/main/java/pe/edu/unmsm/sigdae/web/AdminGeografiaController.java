@@ -51,8 +51,10 @@ public class AdminGeografiaController {
 
     private final PanelAdmin panel;
     private final GeografiaRepository geografia;
+    private final Nomina nomina;
 
-    public AdminGeografiaController(AdminRepository repo, PanelAdmin panel, GeografiaRepository geografia) {
+    public AdminGeografiaController(AdminRepository repo, PanelAdmin panel, GeografiaRepository geografia, Nomina nomina) {
+        this.nomina = nomina;
         this.geografia = geografia;
         this.repo = repo;
         this.panel = panel;
@@ -234,6 +236,10 @@ public class AdminGeografiaController {
         m.addAttribute("aviso", aviso);
         try {
             m.addAttribute("divisiones", repo.divisiones());
+            if (actual != null) {
+                m.addAttribute("comandantes", nomina.datos().oficiales().stream().filter(o -> o.comisariaId() == actual.id()
+                        && "COMMANDER".equals(o.rango()) && "ACTIVE".equals(o.estado())).toList());
+            }
         } catch (SQLException e) {
             log.warn("No se pudieron cargar las divisiones (ORA-{})", String.format("%05d", e.getErrorCode()));
             m.addAttribute("aviso", AdminCatalogosController.MSG_BD);

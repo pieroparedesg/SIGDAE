@@ -28,12 +28,11 @@
       <p class="fecha"><svg class="i s16" aria-hidden="true"><use href="#i-calendar-days"/></svg><span th:text="${fecha}">Fecha</span></p>
       <h1 id="sal" th:text="${saludo} + ', ' + ${u.nombre()}">Buenos días</h1>
       <p class="resumen-dia"><th:block th:each="t : ${resumen}"><b th:if="${t.dato()}" th:text="${t.texto()}">dato</b><span th:unless="${t.dato()}" th:text="${t.texto()}">texto</span></th:block></p>
-      <div class="accesos"><a th:each="a : ${acciones}" class="btn" th:classappend="${a.primaria()} ? 'btn-p' : 'btn-s'" th:href="@{${a.href()}}"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${a.icono()}"/></svg><span th:text="${a.texto()}">Acción</span></a></div>
+      <div class="accesos" th:if="${acciones != null and !acciones.isEmpty()}"><a th:each="a : ${acciones}" class="btn" th:classappend="${a.primaria()} ? 'btn-p' : 'btn-s'" th:href="@{${a.href()}}"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${a.icono()}"/></svg><span th:text="${a.texto()}">Acción</span></a></div>
     </div>
     <div class="ad-mini" th:if="${rol == 'ADMIN' and salud != null}">
       <th:block th:if="${comisariasJson != null}">
         <div class="ad-mini-mapa" id="ad-mini" th:attr="data-puntos=${comisariasJson}" role="img" aria-label="Mapa de las comisarías, coloreadas por división"></div>
-        <a class="btn btn-p btn-ch ad-mini-ir" th:href="@{/admin/geografia}"><svg class="i s16" aria-hidden="true"><use href="#i-map"/></svg>Abrir el mapa</a>
       </th:block>
       <a class="ad-mini-no" th:if="${comisariasJson == null}" th:href="@{/admin/geografia(vista='comisarias')}">
         <img th:src="@{/ilustraciones/estado_mapa_vacio.svg}" alt="" width="120" height="100">
@@ -50,7 +49,6 @@
       <!-- Analista: intensidad por sector, solo lectura -->
       <th:block th:if="${miniDesde != null}">
         <span class="mini-et"><svg class="i" style="width:14px;height:14px" aria-hidden="true"><use href="#i-map-pinned"/></svg><span th:text="'Mapa de calor · ' + ${periodo.texto()}">Mapa de calor</span></span>
-        <a class="btn btn-p btn-ch mini-ir" th:href="@{/analista(periodo=${periodo.codigo()})}"><svg class="i s16" aria-hidden="true"><use href="#i-map"/></svg>Explorar</a>
         <div class="mini" id="ana-mini" th:attr="data-api=@{/analista/api}, data-desde=${miniDesde}" role="img" th:aria-label="'Mapa de calor de denuncias por sector, ' + ${rango.texto()}"></div>
         <div class="ana-ley" id="ana-mini-ley" aria-hidden="true"></div>
       </th:block>
@@ -204,7 +202,7 @@
   <div class="comp-det" th:if="${rol == 'DETECTIVE' and fichas != null}">
     <section class="caja">
       <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Expedientes a su cargo</h2></div>
-        <span class="det-h"><small th:text="${fichasTotal > fichas.size()} ? ${fichas.size()} + ' de ' + ${fichasTotal} + ' · más tiempo sin cambios primero' : 'Más tiempo sin cambios primero'">orden</small><a class="btn btn-s btn-ch" th:href="@{/detective}">Ver todos</a></span></div>
+        <span class="det-h"><small th:text="${fichasTotal > fichas.size()} ? ${fichas.size()} + ' de ' + ${fichasTotal} + ' · más tiempo sin cambios primero' : 'Más tiempo sin cambios primero'">orden</small></span></div>
       <div class="exp-grid" th:if="${!fichas.isEmpty()}">
         <article class="exp-card" th:each="f : ${fichas}" th:with="k=${f.c()}, mo=${@etiquetas.modalidad(f.c().modalidad())}, es=${@etiquetas.estado(f.c().estado())}"
                  th:style="'--mc:' + ${@etiquetas.colorModalidad(mo.icono())}">
@@ -259,7 +257,7 @@
   <!-- Comisario: cuadro de detectives (los más cargados; la lista completa está en Detectives) -->
   <section class="caja" th:if="${rol == 'COMISARIO' and detectives != null}">
     <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>Cuadro de detectives</h2></div>
-      <span class="det-h"><small th:text="${detectivesTotal > detectives.size()} ? 'Los ' + ${detectives.size()} + ' más cargados de ' + ${detectivesTotal} : 'Casos activos'">Casos activos</small><a class="btn btn-s btn-ch" th:href="@{/comisario/detectives}">Ver todos</a></span></div>
+      <span class="det-h"><small th:text="${detectivesTotal > detectives.size()} ? 'Los ' + ${detectives.size()} + ' más cargados de ' + ${detectivesTotal} : 'Casos activos'">Casos activos</small></span></div>
     <div class="det-g" th:if="${!detectives.isEmpty()}">
       <div class="det" th:each="d : ${detectives}">
         <span class="quien"><span class="av" aria-hidden="true" th:text="${d.iniciales()}">XX</span><span><b th:text="${d.nombre()}">Nombre</b><small th:text="${@etiquetas.rango(d.rango())} + ' · CIP ' + ${d.cip()}">Grado</small></span></span>

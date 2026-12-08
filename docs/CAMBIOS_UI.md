@@ -773,3 +773,10 @@ Verificado con datos reales el 07/12/2026: detective (Próximas 2, Pendientes 2,
 **Capturas `-SIMULADO`.** Se tomaron con una instancia de prueba fuera del proyecto que sustituye solo `GeografiaRepository`: contornos del archivo con que se generó el script 42; nombres, oficiales y denuncias, de la base. Falta comprobar el mapa contra el paquete real.
 **Pantallas.** Geografía con pestañas Mapa y Lista (ordenable); Personal por comisaría (alertas, organigrama, gráficos, listado por especialidad) y «Todo el personal» ordenado por jerarquía; Inicio con pirámide de rangos, anillo de actividad, división × especialidad, casos por detective y salud de datos; Catálogos con gráfico de uso. Todo se calcula en la aplicación con lo que ya leía.
 **Observación del dato.** Las comisarías están repartidas en las divisiones de forma rotativa (la división 01 tiene la 1, la 12, la 23…), así que los colores del mapa no forman zonas.
+
+## Administrador: nombres, formularios y enlaces repetidos (07/12/2026)
+
+**Script `49_unique_names_all_staff.sql` (sin ejecutar).** Datos, 0 objetos. Añade un segundo apellido (140 posibles, no 40: 20 combinaciones se repiten 109 veces) a quienes tienen el nombre que les dio el 08 o el 47. `c_apply` FALSE por defecto; `c_undo` lo revierte. Comprobado reproduciendo su algoritmo con los 13.000 nombres leídos por la app: 12.993 cambian, 0 repetidos; no se compiló contra Oracle.
+**Capturas.** `comandantes-SIMULADO` muestra esos apellidos desde una instancia de prueba fuera del proyecto; `comandantes-antes-del-49` es la base actual. Con los scripts 47 y 48 ya ejecutados, el mapa se comprobó con el paquete real.
+**Formularios** de oficial, comisaría, sector y catálogo: dos columnas, con resumen, reglas aplicables y «Al guardar».
+**Personal:** 25/50/100 por página. **Inicios:** sin botones que repiten la barra (todos los roles); quedan las fichas con cifras.

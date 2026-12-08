@@ -33,6 +33,7 @@ public class AdminPersonalController {
 
     private static final Logger log = LoggerFactory.getLogger(AdminPersonalController.class);
     private static final int TAMANO = 25;
+    private static final List<Integer> TAMANOS = List.of(25, 50, 100);
 
     /** Valores del formulario tal como llegan (texto), para validarlos y volver a mostrarlos. */
     public record FormOficial(String cip, String nombres, String apellidos, String comisariaId, String rangoId,
@@ -70,7 +71,7 @@ public class AdminPersonalController {
                         @RequestParam(required = false) String especialidad, @RequestParam(required = false) String estado,
                         @RequestParam(required = false) String q, @RequestParam(required = false) String repetidos,
                         @RequestParam(required = false) String orden, @RequestParam(required = false) String dir,
-                        @RequestParam(required = false) String vista,
+                        @RequestParam(required = false) String vista, @RequestParam(required = false) Integer tam,
                         @RequestParam(defaultValue = "1") int pagina, HttpSession s, Model m) {
         // los enlaces con filtros van a la tabla global; sin filtros se entra por comisaria
         boolean todos = "todos".equals(vista) || java.util.stream.Stream.of(q, rango, especialidad, estado, repetidos, orden)
@@ -82,8 +83,11 @@ public class AdminPersonalController {
         String clave = List.of("nombre", "comisaria", "estado").contains(nz(orden)) ? orden : "rango";
         boolean desc = "desc".equals(dir);
         boolean soloRepetidos = "1".equals(repetidos);
+        int tamano = tam != null && TAMANOS.contains(tam) ? tam : TAMANO;
+        m.addAttribute("tamanos", TAMANOS);
+        m.addAttribute("tamano", tamano);
         m.addAttribute("u", sesion(s));
-        m.addAttribute("filtros", Map.of("comisaria", nz(comisaria), "rango", nz(rango), "especialidad", nz(especialidad),
+        m.addAttribute("filtros", Map.of("tam", tamano == TAMANO ? "" : String.valueOf(tamano), "comisaria", nz(comisaria), "rango", nz(rango), "especialidad", nz(especialidad),
                 "estado", nz(estado), "q", nz(q), "repetidos", soloRepetidos ? "1" : "",
                 "orden", clave.equals("rango") && !desc ? "" : clave, "dir", desc ? "desc" : ""));
         List<Columna> columnas = new ArrayList<>();
@@ -109,10 +113,10 @@ public class AdminPersonalController {
                     .filter(o -> !conEstado || o.estado().equals(estado))
                     .filter(o -> !soloRepetidos || n.repetidos().contains(o.id())).toList());
             filas.sort(orden(clave, desc, soloRepetidos));
-            int paginas = Math.max(1, (filas.size() + TAMANO - 1) / TAMANO);
+            int paginas = Math.max(1, (filas.size() + tamano - 1) / tamano);
             int actual = Math.min(Math.max(1, pagina), paginas);
-            m.addAttribute("pag", new Pagina<>(filas.subList((actual - 1) * TAMANO, Math.min(filas.size(), actual * TAMANO)),
-                    filas.size(), actual, TAMANO));
+            m.addAttribute("pag", new Pagina<>(filas.subList((actual - 1) * tamano, Math.min(filas.size(), actual * tamano)),
+                    filas.size(), actual, tamano));
             opciones(m);
         } catch (SQLException e) {
             log.warn("No se pudo leer el personal (ORA-{})", String.format("%05d", e.getErrorCode()));
@@ -287,6 +291,23 @@ public class AdminPersonalController {
         return formulario(u, actual, f, Map.of(), aviso, m);
     }
 
+    /** Datos del panel lateral al editar: reglas que le afectan hoy. */
+    private void contexto(Oficial actual, Model m) throws SQLException {
+        m.addAttribute("tope", AnalisisAdmin.TOPE_CASOS);
+        if (actual == null) {
+            return;
+        }
+        m.addAttribute("rangoTexto", etiquetas.rango(actual.rango()));
+        m.addAttribute("especialidadTexto", etiquetas.especialidad(actual.especialidad()));
+        m.addAttribute("supervisorTexto", actual.supervisor() == null || actual.supervisor().isBlank()
+                ? "Sin supervisor" : actual.supervisor());
+        m.addAttribute("detective", "INVESTIGATION".equals(actual.especialidad()) && !"COMMANDER".equals(actual.rango()));
+        m.addAttribute("soloComisario", "COMMANDER".equals(actual.rango()) && "ACTIVE".equals(actual.estado())
+                && repo.comisariosActivos(actual.comisariaId(), actual.id()) == 0);
+        m.addAttribute("aCargo", nomina.datos().oficiales().stream()
+                .filter(o -> o.supervisorId() != null && o.supervisorId() == actual.id()).count());
+    }
+
     private String formulario(SesionUsuario u, Oficial actual, FormOficial f, Map<String, String> errores, String aviso, Model m) {
         m.addAttribute("u", u);
         m.addAttribute("f", f);
@@ -297,6 +318,7 @@ public class AdminPersonalController {
             opciones(m);
             Long comisaria = largoSeguro(f.comisariaId());
             m.addAttribute("supervisores", comisaria == null ? List.of() : repo.supervisores(comisaria, etiquetas::rango));
+            contexto(actual, m);
         } catch (SQLException e) {
             log.warn("No se pudieron cargar las listas del formulario (ORA-{})", String.format("%05d", e.getErrorCode()));
             m.addAttribute("aviso", AdminCatalogosController.MSG_BD);

@@ -17,6 +17,7 @@
   <p><a class="btn btn-s btn-ch" th:href="@{/admin/geografia(vista='sectores')}"><svg class="i s16" aria-hidden="true"><use href="#i-chevron-left"/></svg>Volver a sectores</a></p>
   <div th:replace="~{fragments/encabezado :: encabezado('map-pinned', 'Editar sector', ${actual.nombre() + ' · ' + actual.comisaria() + ' · ' + #numbers.formatInteger(actual.denuncias(), 1, 'POINT') + ' denuncias'}, ~{}, ~{})}"></div>
   <div class="aviso mal" role="alert" tabindex="-1" th:if="${aviso != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${aviso}"></span></div>
+  <div class="ad-editar">
   <form class="caja form-den ad-form" th:action="@{'/admin/geografia/sectores/' + ${actual.id()}}" method="post" novalidate data-confirmar="cambio" data-titulo="Guardar cambios del sector" data-boton="Guardar cambios" data-texto="Estos datos cambiarán.">
     <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
     <fieldset>
@@ -24,12 +25,12 @@
       <div class="form-g">
         <div class="campo" th:classappend="${errores['nombre'] != null} ? 'mal'">
           <label for="nombre">Nombre</label>
-          <input class="ctrl" id="nombre" name="nombre" maxlength="100" required th:value="${f.nombre()}">
+          <input class="ctrl" id="nombre" name="nombre" th:attr="data-v=${actual == null ? null : actual.nombre()}, data-t=${actual == null ? null : actual.nombre()}" maxlength="100" required th:value="${f.nombre()}">
           <span class="er" th:text="${errores['nombre']}"></span>
         </div>
         <div class="campo ancho" th:classappend="${errores['descripcion'] != null} ? 'mal'">
           <label for="descripcion">Descripción</label>
-          <textarea class="ctrl" id="descripcion" name="descripcion" maxlength="500" th:text="${f.descripcion()}"></textarea>
+          <textarea class="ctrl" id="descripcion" name="descripcion" th:attr="data-v=${actual == null ? null : actual.descripcion()}, data-t=${actual == null ? null : actual.descripcion()}" maxlength="500" th:text="${f.descripcion()}"></textarea>
           <span class="er" th:text="${errores['descripcion']}"></span>
         </div>
       </div>
@@ -39,19 +40,36 @@
       <div class="form-g">
         <div class="campo" th:classappend="${errores['comisariaId'] != null} ? 'mal'">
           <label for="comisariaId">Comisaría</label>
-          <select class="ctrl" id="comisariaId" name="comisariaId" required><option th:each="o : ${comisarias}" th:value="${o.id()}" th:text="${o.texto()}" th:selected="${f.comisariaId() == '' + o.id()}"></option></select>
-          <span class="ay">Un sector con denuncias no puede pasar a otra comisaría.</span>
+          <select class="ctrl" id="comisariaId" name="comisariaId" th:attr="data-v=${actual == null ? null : '' + actual.comisariaId()}, data-t=${actual == null ? null : actual.comisaria()}" required><option th:each="o : ${comisarias}" th:value="${o.id()}" th:text="${o.texto()}" th:selected="${f.comisariaId() == '' + o.id()}"></option></select>
           <span class="er" th:text="${errores['comisariaId']}"></span>
         </div>
       </div>
     </fieldset>
-    <p class="ay">El contorno del sector (su polígono) no se modifica desde esta pantalla.</p>
     <div class="form-pie">
       <span class="ay ad-falta" aria-live="polite"></span>
       <a class="btn btn-s" th:href="@{/admin/geografia(vista='sectores')}">Cancelar</a>
       <button class="btn btn-p" type="submit">Guardar cambios</button>
     </div>
   </form>
+  <aside class="ad-lado" aria-label="Contexto del formulario">
+    <section class="caja ad-panel" aria-label="Resumen del sector">
+      <div class="ad-res"><span class="ad-res-av"><svg class="i" aria-hidden="true"><use href="#i-map-pinned"/></svg></span><div><h2 th:text="${actual.nombre()}">Sector</h2><span class="ay" th:text="${actual.comisaria()}">Comisaría</span></div></div>
+      <dl class="ad-dl"><dt>Denuncias</dt><dd th:text="${#numbers.formatInteger(actual.denuncias(), 1, 'POINT')}">0</dd></dl>
+    </section>
+    <section class="caja ad-panel">
+      <h2>Reglas que aplican</h2>
+      <ul class="ad-reglas">
+        <li th:classappend="${actual.denuncias() > 0} ? 'mal'"><svg class="i" aria-hidden="true"><use href="#i-octagon-alert"/></svg><span th:text="${actual.denuncias() > 0} ? 'Tiene denuncias: no puede pasar a otra comisaría.' : 'No tiene denuncias: puede pasar a otra comisaría.'">regla</span></li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-map"/></svg><span>El contorno del sector (su polígono) no se modifica desde esta pantalla.</span></li>
+      </ul>
+    </section>
+    <section class="caja ad-panel" aria-live="polite">
+      <h2>Al guardar</h2>
+        <p class="ay" data-igual>Todavía no hay cambios.</p>
+        <ul class="ad-cambios" data-diff></ul>
+    </section>
+  </aside>
+  </div>
 </div></main>
 <th:block th:replace="~{fragments/pie :: pie}"></th:block>
 </div>
