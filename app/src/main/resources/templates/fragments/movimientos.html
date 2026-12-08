@@ -1,0 +1,22 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<!-- Movimientos de la comisaría agrupados por día. Dos columnas si hay ancho (se lee hacia abajo y luego a la derecha).
+     rol: 'COMISARIO' abre la página de detalle; 'MESA' abre el cajón del expediente. -->
+<div class="mv" th:fragment="lista(dias, rol)">
+  <th:block th:each="dia : ${dias}">
+    <h3 class="mv-dia" th:text="${dia.titulo()}">Hoy</h3>
+    <ol class="mv-l" th:with="filas=${dia.filas()}" th:style="'--filas:' + ${filas}">
+      <li th:each="v, n : ${dia.movimientos()}" th:classappend="(${n.index == 0 or n.index == filas} ? 'ini ' : '') + (${n.index == filas - 1 or n.last} ? 'fin' : '')">
+        <span class="mv-h"><time th:text="${v.hora()}">19:39</time><small th:text="${v.hace()}">hace 21 h</small></span>
+        <span class="mv-p" aria-hidden="true"></span>
+        <span class="mv-ico" th:classappend="'t-' + ${v.tono()}" aria-hidden="true"><svg class="i s16"><use th:href="'#i-' + ${v.icono()}"/></svg></span>
+        <span class="mv-c">
+          <span class="mv-t"><th:block th:text="${v.antes()}">Registró la denuncia </th:block><a th:href="${rol == 'MESA'} ? @{/mesa(q=${v.denunciaId()})} : @{/comisario/denuncia/{id}(id=${v.denunciaId()})}" th:attr="data-ver=${rol == 'MESA'} ? ${v.denunciaId()} : null" th:text="${v.denunciaId()}">32104</a><th:block th:text="${v.despues()}"></th:block></span>
+          <span class="mv-q"><span class="mv-av" aria-hidden="true" th:text="${v.iniciales()}">CM</span><span th:text="${v.quien()}">Sub. C. Mendoza</span></span>
+          <small class="mv-d" th:text="'Folio ' + ${v.folio()} + (${v.nota() != null} ? ' · ' + ${v.nota()} : '')" th:title="${v.nota()}">Folio 0001</small>
+        </span>
+      </li>
+    </ol>
+  </th:block>
+</div>
+</body></html>

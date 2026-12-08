@@ -100,16 +100,7 @@
 
   <section class="caja" th:if="${dias != null}">
     <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-notebook-pen"/></svg>Movimientos</h2></div><small th:text="${sinMovimientosHoy and !dias.isEmpty()} ? 'Hoy no hay movimientos · último día con actividad' : 'Libro de ocurrencias de la comisaría'">Libro de ocurrencias</small></div>
-    <th:block th:each="dia : ${dias}">
-      <h3 class="lt-dia" th:text="${dia.titulo()}">Hoy</h3>
-      <ol class="lt">
-        <li th:each="v : ${dia.movimientos()}">
-          <time th:text="${v.hora()}">21:40</time><span class="lt-p" aria-hidden="true"></span>
-          <span class="lt-t"><th:block th:text="${v.antes()}">Validó la denuncia </th:block><a th:href="@{/comisario/denuncia/{id}(id=${v.denunciaId()})}" th:text="${v.denunciaId()}">1</a><th:block th:text="${v.despues()}"></th:block></span>
-          <span class="lt-q" th:text="${v.quien()}">Cmdte. R. Herrera</span>
-        </li>
-      </ol>
-    </th:block>
+    <div th:replace="~{fragments/movimientos :: lista(${dias}, 'COMISARIO')}"></div>
     <div class="vacio" th:if="${dias.isEmpty()}"><b>Sin movimientos</b><p>Todavía no hay ocurrencias registradas.</p></div>
   </section>
 </div></main>

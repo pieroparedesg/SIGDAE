@@ -35,7 +35,7 @@ public class BandejaController {
 
     private static final Logger log = LoggerFactory.getLogger(BandejaController.class);
     private static final int TAMANO = 25;
-    private static final int MOVIMIENTOS = 15;
+    private static final int MOVIMIENTOS = 16;
     private static final int DETECTIVES_POR_PAGINA = 10;
     static final String PENDIENTE = "PENDING_ACTION";
 
@@ -45,10 +45,15 @@ public class BandejaController {
     private final RegistroRepository registro;
 
     private final ColaComisario cola;
+    private final Relativo relativo;
+    private final pe.edu.unmsm.sigdae.inbox.Etiquetas etiquetas;
 
     public BandejaController(UiQueryRepository uiq, SeguimientoRepository seguimiento, DetalleRepository detalles,
-                             RegistroRepository registro, ColaComisario cola) {
+                             RegistroRepository registro, ColaComisario cola, Relativo relativo,
+                             pe.edu.unmsm.sigdae.inbox.Etiquetas etiquetas) {
         this.cola = cola;
+        this.relativo = relativo;
+        this.etiquetas = etiquetas;
         this.uiq = uiq;
         this.seguimiento = seguimiento;
         this.detalles = detalles;
@@ -88,7 +93,8 @@ public class BandejaController {
             m.addAttribute("retrasadas", ColaComisario.porValidar(cola.todas(u, "WAITING_VALIDATION")).stream()
                     .filter(ColaComisario::masDe24h).count());
             LocalDate hoy = LocalDate.now(Relativo.LIMA);
-            List<InicioController.Dia> dias = InicioController.dias(uiq.libro(u.rol(), u.oficialId(), MOVIMIENTOS), hoy);
+            List<InicioController.Dia> dias = InicioController.dias(uiq.libro(u.rol(), u.oficialId(), MOVIMIENTOS),
+                    hoy, relativo, etiquetas);
             m.addAttribute("dias", dias);
             m.addAttribute("sinMovimientosHoy", dias.isEmpty() || !"Hoy".equals(dias.get(0).titulo()));
         } catch (SQLException e) {

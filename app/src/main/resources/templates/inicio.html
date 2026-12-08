@@ -121,10 +121,8 @@
     <div class="pila" th:if="${rol == 'MESA'}">
       <section class="caja">
         <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-notebook-pen"/></svg>Libro de ocurrencias</h2></div><small>Últimos movimientos de la comisaría</small></div>
-        <ul class="libro" th:if="${libro != null and !libro.isEmpty()}">
-          <li th:each="l : ${libro}"><span class="folio" th:text="'Folio ' + ${l.folio()}">Folio 0001</span><div><span th:text="${l.texto()}">Registró la denuncia</span><small th:text="${l.quien()}">Sub. C. Mendoza</small></div><time th:text="${l.hora()}">21:40</time></li>
-        </ul>
-        <div class="vacio" th:if="${libro == null or libro.isEmpty()}"><b>Sin movimientos</b><p>Todavía no hay ocurrencias registradas.</p></div>
+        <div th:if="${dias != null and !dias.isEmpty()}" th:replace="~{fragments/movimientos :: lista(${dias}, 'MESA')}"></div>
+        <div class="vacio" th:if="${dias == null or dias.isEmpty()}"><b>Sin movimientos</b><p>Todavía no hay ocurrencias registradas.</p></div>
       </section>
       <section class="caja" th:if="${puntosJson != null}">
         <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-map-pinned"/></svg>Denuncias de la comisaría</h2></div><small th:text="${puntosTotal} + ' más recientes'">más recientes</small></div>

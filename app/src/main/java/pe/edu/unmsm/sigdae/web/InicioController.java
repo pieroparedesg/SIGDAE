@@ -81,12 +81,17 @@ public class InicioController {
     public record Spark(String linea, String area, String ux, String uy) { }
 
     /** Una entrada del libro de ocurrencias de la comisaria. */
-    public record Libro(String folio, String texto, String quien, String hora) { }
+    /**
+     * Un movimiento del libro de ocurrencias listo para mostrar. El número de la denuncia va como enlace entre «antes»
+     * y «despues»; «nota» es el texto que escribió el oficial (las frases automáticas del sistema se omiten).
+     */
+    public record Movimiento(String hora, String hace, String icono, String tono, String antes, long denunciaId,
+                             String despues, String quien, String iniciales, String folio, String nota) { }
 
-    /** Un movimiento de la línea de tiempo: el número de la denuncia va como enlace entre «antes» y «despues». */
-    public record Movimiento(String hora, String antes, long denunciaId, String despues, String quien) { }
-
-    public record Dia(String titulo, List<Movimiento> movimientos) { }
+    public record Dia(String titulo, List<Movimiento> movimientos) {
+        /** Filas de cada columna cuando la lista se parte en dos. */
+        public int filas() { return (movimientos.size() + 1) / 2; }
+    }
 
     /** Cifra principal de la portada con su comparación, solo cuando los datos permiten calcularla. */
     public record Principal(String titulo, String valor, String nota, String href, String icono) { }
@@ -264,7 +269,7 @@ public class InicioController {
         m.addAttribute("atencionNota", "Observadas primero");
 
         // Libro de ocurrencias (status_history de la comisaria; el folio es el id del registro).
-        m.addAttribute("libro", libro(uiq.libro(u.rol(), u.oficialId(), 5)));
+        m.addAttribute("dias", dias(uiq.libro(u.rol(), u.oficialId(), 5), LocalDate.now(Relativo.LIMA), relativo, etiquetas));
 
         // Mini-mapa: las denuncias de la comisaria (sin datos personales), agrupadas en el cliente.
         List<Map<String, Object>> pts = new ArrayList<>();
@@ -300,24 +305,11 @@ public class InicioController {
         return serie.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(","));
     }
 
-    /** Entradas del libro de ocurrencias listas para mostrar: hora si es de hoy, dia y mes si no. */
-    static List<Libro> libro(List<UiQueryRepository.EntradaLibro> entradas) {
-        List<Libro> r = new ArrayList<>();
-        for (UiQueryRepository.EntradaLibro e : entradas) {
-            r.add(new Libro(String.format("%04d", e.folio() % 10000), accion(e.accion(), e.denunciaId()),
-                    corto(e.rango(), e.nombre(), e.apellido()),
-                    e.fecha().toLocalDate().equals(LocalDateTime.now(Relativo.LIMA).toLocalDate())
-                            ? e.fecha().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
-                            : e.fecha().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM"))));
-        }
-        return r;
-    }
-
     /**
-     * Línea de tiempo de «Por atender»: hoy y ayer; si no hubo movimientos en esos dos días, el último con actividad.
+     * Movimientos agrupados por día: hoy y ayer; si no hubo en esos dos días, el último con actividad.
      * Las entradas llegan de la más reciente a la más antigua.
      */
-    static List<Dia> dias(List<UiQueryRepository.EntradaLibro> entradas, LocalDate hoy) {
+    static List<Dia> dias(List<UiQueryRepository.EntradaLibro> entradas, LocalDate hoy, Relativo relativo, Etiquetas etiquetas) {
         Map<LocalDate, List<Movimiento>> porDia = new java.util.LinkedHashMap<>();
         for (UiQueryRepository.EntradaLibro e : entradas) {
             LocalDate dia = e.fecha().toLocalDate();
@@ -326,14 +318,45 @@ public class InicioController {
             String texto = accion(e.accion(), e.denunciaId());
             String id = String.valueOf(e.denunciaId());
             int i = texto.lastIndexOf(id);
+            String[] marca = marca(e.accion());
             porDia.computeIfAbsent(dia, k -> new ArrayList<>()).add(new Movimiento(
-                    e.fecha().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")), texto.substring(0, i),
-                    e.denunciaId(), texto.substring(i + id.length()), corto(e.rango(), e.nombre(), e.apellido())));
+                    e.fecha().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")), relativo.hace(e.fecha()),
+                    marca[0], marca[1], texto.substring(0, i), e.denunciaId(), texto.substring(i + id.length()),
+                    corto(e.rango(), e.nombre(), e.apellido()), inicial(e.nombre()) + inicial(e.apellido()),
+                    String.format("%04d", e.folio() % 10000), notaPropia(e.nota(), etiquetas)));
         }
         var largo = java.time.format.DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", java.util.Locale.of("es", "PE"));
         return porDia.entrySet().stream().map(x -> new Dia(
                 x.getKey().equals(hoy) ? "Hoy" : x.getKey().equals(hoy.minusDays(1)) ? "Ayer" : x.getKey().format(largo),
                 x.getValue())).toList();
+    }
+
+    /** Icono y tono de cada tipo de movimiento. */
+    private static String[] marca(String codigo) {
+        return switch (codigo == null ? "" : codigo) {
+            case "REGISTER" -> new String[] {"file-plus", "azul"};
+            case "CORRECT" -> new String[] {"notebook-pen", "oro"};
+            case "VALIDATE" -> new String[] {"badge-check", "verde"};
+            case "OBSERVE" -> new String[] {"circle-alert", "rojo"};
+            case "ASSIGN" -> new String[] {"user-plus", "ambar"};
+            case "PROGRESS" -> new String[] {"clipboard-list", "azul"};
+            case "SCHEDULE" -> new String[] {"calendar-clock", "azul"};
+            case "REFER" -> new String[] {"gavel", "oro"};
+            case "RESOLVE" -> new String[] {"circle-check", "verde"};
+            default -> new String[] {"folder-open", "gris"};
+        };
+    }
+
+    private static String inicial(String t) {
+        return t == null || t.isBlank() ? "" : t.substring(0, 1).toUpperCase();
+    }
+
+    /** La nota del oficial; nada si es una de las frases que escribe el sistema, que repetirían la acción. */
+    private static String notaPropia(String remarks, Etiquetas etiquetas) {
+        if (remarks == null) return null;
+        String es = etiquetas.nota(remarks);
+        boolean automatica = !es.equals(remarks) && remarks.indexOf(": ") < 0;
+        return automatica ? null : es;
     }
 
     /** Poligonos de los sectores de la comisaria: el mini-mapa se ajusta a esa area. */

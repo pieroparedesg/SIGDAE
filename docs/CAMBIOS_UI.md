@@ -673,3 +673,7 @@ Solo interfaz: sin scripts, sin consultas nuevas.
 **Causa:** `capas.js` buscaba `closest('[data-ver]')` y el `<body>` de `mesa-bandeja.html` y `bandeja.html` llevaba `data-ver` cuando la URL traía `?ver=`; cada clic reabría el cajón y anulaba la acción (enlaces, búsqueda, cerrar sesión, formularios).
 
 **Arreglo:** solo `button[data-ver]` y `a[data-ver]` lo abren; desaparece `?ver=` (ya no se abre al cargar). Los enlaces del comisario van a `/comisario/denuncia/{id}` y los de la mesa a su bandeja filtrada por el número. Regresión: `herramientas/regresion_cajon.mjs` (en el repositorio, `tools/`).
+
+## S. «Movimientos» y «Libro de ocurrencias»
+
+Un solo componente (`fragments/movimientos.html`) para el comisario y la mesa: hora exacta y relativa, icono por tipo, oficial junto al texto y folio con la nota del oficial. Dos columnas desde 1100 px de contenedor (se lee hacia abajo y luego a la derecha) y una debajo. La consulta del libro no trae modalidad ni lugar: no se muestran. El detective no tiene una lista de movimientos.
