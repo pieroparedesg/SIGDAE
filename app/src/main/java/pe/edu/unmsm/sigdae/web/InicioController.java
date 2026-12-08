@@ -45,6 +45,7 @@ public class InicioController {
     static final String MSG_BD = "No se pudieron cargar algunos datos en este momento. Intente nuevamente o comuníquese con la Mesa de ayuda de TI (anexo 4120).";
     private static final int ATENCION = 5;
     private static final int DERIVACIONES = 3;
+    private static final int EXPEDIENTES = 6;
     private static final int TAMANO = 25;
 
     /** Un trozo del resumen del día: el texto en negrita es el dato. */
@@ -126,11 +127,13 @@ public class InicioController {
     private final Textos textos;
 
     private final ColaComisario cola;
+    private final CasosDelDetective casosDet;
 
     public InicioController(BandejaRepository bandeja, SeguimientoRepository seguimiento, DetalleRepository detalles,
                             RegistroRepository registro, InicioRepository inicio, MapaRepository mapa,
                             AdminRepository admin, Etiquetas etiquetas, Relativo relativo, ObjectMapper json,
-                            UiQueryRepository uiq, Textos textos, ColaComisario cola) {
+                            UiQueryRepository uiq, Textos textos, ColaComisario cola, CasosDelDetective casosDet) {
+        this.casosDet = casosDet;
         this.cola = cola;
         this.uiq = uiq;
         this.textos = textos;
@@ -323,7 +326,7 @@ public class InicioController {
                     e.fecha().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")), relativo.hace(e.fecha()),
                     marca[0], marca[1], texto.substring(0, i), e.denunciaId(), texto.substring(i + id.length()),
                     corto(e.rango(), e.nombre(), e.apellido()), inicial(e.nombre()) + inicial(e.apellido()),
-                    String.format("%04d", e.folio() % 10000), notaPropia(e.nota(), etiquetas)));
+                    String.format("%04d", e.folio() % 10000), etiquetas.notaPropia(e.nota())));
         }
         var largo = java.time.format.DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", java.util.Locale.of("es", "PE"));
         return porDia.entrySet().stream().map(x -> new Dia(
@@ -349,14 +352,6 @@ public class InicioController {
 
     private static String inicial(String t) {
         return t == null || t.isBlank() ? "" : t.substring(0, 1).toUpperCase();
-    }
-
-    /** La nota del oficial; nada si es una de las frases que escribe el sistema, que repetirían la acción. */
-    private static String notaPropia(String remarks, Etiquetas etiquetas) {
-        if (remarks == null) return null;
-        String es = etiquetas.nota(remarks);
-        boolean automatica = !es.equals(remarks) && remarks.indexOf(": ") < 0;
-        return automatica ? null : es;
     }
 
     /** Poligonos de los sectores de la comisaria: el mini-mapa se ajusta a esa area. */
@@ -537,11 +532,10 @@ public class InicioController {
     private void detective(SesionUsuario u, Model m, List<Trozo> resumen, List<Accion> acciones, List<Kpi> kpis) throws SQLException {
         var carga = seguimiento.carga(u.rol(), u.oficialId());
         Map<String, Integer> c = seguimiento.conteos(u.rol(), u.oficialId());
-        List<Caso> casos = new ArrayList<>(seguimiento.misCasos(u.rol(), u.oficialId(), "ACTIVE", 1, TAMANO).filas());
-        casos.sort(Comparator.comparing(Caso::asignado, Comparator.nullsLast(Comparator.naturalOrder())));
+        List<Caso> todos = casosDet.todos(u);
+        List<Caso> activos = todos.stream().filter(k -> CasosDelDetective.activo(k.estado())).toList();
         int programadas = c.getOrDefault("INTERVENTION_SCHEDULED", 0);
-        int enInvestigacion = c.getOrDefault("UNDER_INVESTIGATION", 0);
-        long conSolicitud = casos.stream().filter(k -> k.solicitudPendiente() != null).count();
+        long pendientes = activos.stream().filter(k -> k.solicitudPendiente() != null).count();
 
         resumen.add(new Trozo("Lleva ", false));
         resumen.add(new Trozo(carga.activos() + " de " + carga.limite() + " casos activos", true));
@@ -550,30 +544,43 @@ public class InicioController {
             resumen.add(new Trozo(programadas + (programadas == 1 ? " intervención programada" : " intervenciones programadas"), true));
         }
         resumen.add(new Trozo(". ", false));
-        if (conSolicitud > 0) {
-            resumen.add(new Trozo("Espera la respuesta del comisario a " + conSolicitud + (conSolicitud == 1 ? " solicitud." : " solicitudes."), false));
+        if (pendientes > 0) {
+            resumen.add(new Trozo("Espera la respuesta del comisario a " + pendientes + (pendientes == 1 ? " solicitud." : " solicitudes."), false));
         }
         acciones.add(new Accion("Ver mis casos", "/detective", "folder-open", true));
         int libres = Math.max(0, carga.limite() - carga.activos());
         m.addAttribute("carga", carga);
         m.addAttribute("principal", new Principal("Casos activos", carga.activos() + "/" + carga.limite(),
                 libres == 0 ? "Sin cupo: no puede recibir más casos" : libres + (libres == 1 ? " cupo libre" : " cupos libres"), "/detective", "folder-open"));
-        kpis.add(new Kpi("En investigación", String.valueOf(enInvestigacion), null, null, "/detective?estado=UNDER_INVESTIGATION"));
-        kpis.add(new Kpi("Intervención programada", String.valueOf(programadas), null, null, "/detective?estado=INTERVENTION_SCHEDULED"));
-        kpis.add(new Kpi("Solicitudes pendientes", String.valueOf(conSolicitud), null, "Esperan al comisario", "/detective"));
-
-        List<Fila> filas = new ArrayList<>();
-        for (Caso k : casos.subList(0, Math.min(casos.size(), 6))) {
-            var mo = etiquetas.modalidad(k.modalidad());
-            var es = etiquetas.estado(k.estado());
-            filas.add(new Fila(k.id(), String.valueOf(k.anio()), mo.texto(), mo.icono(), k.direccion(),
-                    k.asignado() == null ? "" : "asignado " + relativo.hace(k.asignado()), es.texto(), es.color(), es.icono(), false,
-                    k.solicitudPendiente() != null ? "Solicitud pendiente del comisario" : null,
-                    "Abrir caso", "/detective/denuncia/" + k.id(), k.solicitudPendiente() == null));
+        kpis.add(new Kpi("En investigación", String.valueOf(c.getOrDefault("UNDER_INVESTIGATION", 0)), null, null,
+                "/detective?estado=UNDER_INVESTIGATION"));
+        kpis.add(new Kpi("Derivadas a fiscalía", String.valueOf(c.getOrDefault("REFERRED_TO_PROSECUTOR", 0)), null, null,
+                "/detective?estado=REFERRED_TO_PROSECUTOR"));
+        kpis.add(new Kpi("Solicitudes al comisario", pendientes == 0 ? "Sin solicitudes pendientes" : String.valueOf(pendientes),
+                null, null, "/detective"));
+        if (programadas > 0) {
+            kpis.add(new Kpi("Intervención programada", String.valueOf(programadas), null, null,
+                    "/detective?estado=INTERVENTION_SCHEDULED"));
         }
-        m.addAttribute("atencion", filas);
-        m.addAttribute("atencionTitulo", "Expedientes a su cargo");
-        m.addAttribute("atencionNota", "Asignados hace más tiempo primero");
+
+        // Expedientes a su cargo: los activos que llevan más tiempo sin cambios.
+        List<CasosDelDetective.Ficha> fichas = new ArrayList<>(casosDet.fichas(u, activos));
+        fichas.sort(Comparator.comparing(CasosDelDetective.Ficha::ultimoCambio));
+        m.addAttribute("fichas", fichas.subList(0, Math.min(EXPEDIENTES, fichas.size())));
+        m.addAttribute("fichasTotal", fichas.size());
+
+        var pedidos = casosDet.solicitudes(u, todos);
+        m.addAttribute("pedidos", pedidos.subList(0, Math.min(5, pedidos.size())));
+        m.addAttribute("pedidosTotal", pedidos.size());
+
+        var marcadores = casosDet.marcadores(activos, casosDet.puntos(u));
+        m.addAttribute("casosJson", casosDet.json(marcadores));
+        m.addAttribute("conPunto", marcadores.size());
+        m.addAttribute("sinPunto", activos.size() - marcadores.size());
+        Map<String, String> leyenda = new java.util.TreeMap<>();
+        marcadores.forEach(p -> leyenda.put((String) p.get("modalidad"), (String) p.get("color")));
+        m.addAttribute("leyenda", leyenda);
+        m.addAttribute("sectoresJson", sectoresJson(u));
     }
 
     // ---- Analista ---------------------------------------------------------------------------------------------------

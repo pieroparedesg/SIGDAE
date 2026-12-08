@@ -1,5 +1,5 @@
 /* SIGDAE · cajón lateral y modales (solo presentación). El contenido llega ya armado del servidor (fragmentos
-   {mesa|comisario}/denuncia/{id}/cajon, /corregir (mesa) y /decidir (comisario)); este archivo no contiene datos. Los formularios envían por POST con CSRF. */
+   {mesa|comisario}/denuncia/{id}/cajon, /corregir (mesa), /decidir (comisario) y /accion/{tipo} (detective)); este archivo no contiene datos. Los formularios envían por POST con CSRF. */
 (function () {
   'use strict';
   const $ = (s, r = document) => r.querySelector(s);
@@ -24,7 +24,7 @@
     m.addEventListener('click', e => { if (e.target.classList.contains('modal-f') || e.target.closest('[data-cerrar]')) cerrarCapa(); });
     $$('.modal form', m).forEach(f => f.addEventListener('submit', e => {
       const t = $('textarea', f), campo = t && t.closest('.campo');
-      if (t && t.value.trim().length < 5) { e.preventDefault(); campo.classList.remove('mal'); void campo.offsetWidth; campo.classList.add('mal'); t.focus(); return; }
+      if (t && t.value.trim().length < Math.max(5, t.minLength || 0)) { e.preventDefault(); campo.classList.remove('mal'); void campo.offsetWidth; campo.classList.add('mal'); t.focus(); return; }
       const b = $('button[type=submit]', f); b.disabled = true; b.textContent = 'Enviando…';
     }));
     setTimeout(() => { const x = $('.modal input:not([type=hidden]):not(.sr),textarea,select', m) || $('.modal [data-cerrar]', m); x && x.focus(); }, 30);
@@ -37,6 +37,12 @@
   }
   const abrirCorregir = (id, el) => abrirFormulario(id, 'corregir', el);
   const abrirDecidir = (id, el) => abrirFormulario(id, 'decidir', el);
+  const ACCION = { avance: 'Registrar avance', archivo: 'Solicitar archivo', derivacion: 'Solicitar derivación' };
+  /** Acción del detective: después de enviar se vuelve a la pantalla desde la que se abrió (body[data-volver]). */
+  async function abrirAccion(id, tipo, el) {
+    await abrirFormulario(id, 'accion/' + tipo, el);
+    const v = $('.modal-f input[name=volver]'); if (v) v.value = body.dataset.volver || '';
+  }
 
   /* ---------- cajón de detalle ---------- */
   async function abrirCajon(id, el) {
@@ -64,6 +70,12 @@
           $('.cajon').insertAdjacentHTML('beforeend', `<div class="cj-f"><button type="button" class="btn btn-p" id="cj-d"></button></div>`);
           $('#cj-d').textContent = meta.dataset.decision;
           $('#cj-d').addEventListener('click', e => abrirDecidir(id, e.currentTarget));
+        }
+        const acciones = (meta.dataset.acciones || '').split(',').filter(a => ACCION[a]);
+        if (acciones.length) {
+          // la propia del estado va resaltada: derivación si ya se puede pedir; si no, registrar avance
+          const principal = acciones.includes('derivacion') ? 'derivacion' : 'avance';
+          $('.cajon').insertAdjacentHTML('beforeend', `<div class="cj-f">${acciones.map(a => `<button type="button" class="btn ${a === principal ? 'btn-p' : 'btn-s'}" data-accion="${a}" data-id="${id}">${ACCION[a]}</button>`).join('')}</div>`);
         }
         iniciarMapa();
       }
@@ -97,6 +109,7 @@
   /* ---------- eventos ---------- */
   document.addEventListener('click', e => {
     const v = e.target.closest('button[data-ver], a[data-ver]'); if (v && v.dataset.ver && !v.closest('body > .cajon')) { e.preventDefault(); abrirCajon(+v.dataset.ver, v); return; }
+    const a = e.target.closest('button[data-accion]'); if (a) { e.preventDefault(); abrirAccion(+a.dataset.id, a.dataset.accion, a); return; }
     const c = e.target.closest('[data-corregir]'); if (c) { e.preventDefault(); abrirCorregir(+c.dataset.corregir, c); return; }
     const d = e.target.closest('[data-decidir]'); if (d) { e.preventDefault(); abrirDecidir(+d.dataset.decidir, d); }
   });

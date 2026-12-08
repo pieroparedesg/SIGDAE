@@ -84,6 +84,13 @@ public class Etiquetas {
             new String[] {"Request rejected: ", "Solicitud rechazada: "},
             new String[] {"Corrected: ", "Corrección: "});
 
+    /** La nota que escribió un oficial; nulo si no hay o si es una frase automática del sistema. */
+    public String notaPropia(String remarks) {
+        if (remarks == null) return null;
+        String es = nota(remarks);
+        return !es.equals(remarks) && remarks.indexOf(": ") < 0 ? null : es;
+    }
+
     /** Traduce las notas que escribe el sistema (en ingles); el texto libre de los usuarios queda tal cual. */
     public String nota(String remarks) {
         if (remarks == null) {
@@ -219,6 +226,8 @@ public class Etiquetas {
             case "INTERVENTION_SCHEDULED" -> new Indicador("calendar-clock", "azul");
             case "REFERRED_TO_PROSECUTOR" -> new Indicador("gavel", "azul");
             case "RESOLVED" -> new Indicador("circle-check", "verde");
+            case "CLOSED" -> new Indicador("folder-open", "gris");
+            case "ACTIVE" -> new Indicador("clipboard-list", "verde");
             case "ARCHIVED" -> new Indicador("folder-open", "gris");
             case "MODALIDAD" -> new Indicador("chart-column", "oro");
             case "MAXIMO" -> new Indicador("chart-column", "rojo");

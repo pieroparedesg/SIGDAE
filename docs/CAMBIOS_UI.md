@@ -677,3 +677,27 @@ Solo interfaz: sin scripts, sin consultas nuevas.
 ## S. «Movimientos» y «Libro de ocurrencias»
 
 Un solo componente (`fragments/movimientos.html`) para el comisario y la mesa: hora exacta y relativa, icono por tipo, oficial junto al texto y folio con la nota del oficial. Dos columnas desde 1100 px de contenedor (se lee hacia abajo y luego a la derecha) y una debajo. La consulta del libro no trae modalidad ni lugar: no se muestran. El detective no tiene una lista de movimientos.
+
+## T. Rediseño del rol detective (Inicio, Mis casos y cajón)
+
+Solo interfaz: sin scripts, sin consultas nuevas y sin cambios en la base.
+
+**Referencia usada:** `prototipo/index.html` (idéntico a `SIGDAE-repo/prototipo-ui/index.html`) y su `js/sigdae.js`. Se tomaron ideas de disposición; ningún dato de ejemplo ni «OFICIO N.°».
+
+**Datos reales y de dónde salen**
+- Casos: `pkg_case_followup.list_my_cases` (se piden todos y se filtran en Java).
+- Última anotación y días en el estado: `get_case_timeline` de cada caso mostrado.
+- Solicitudes: `list_case_requests` de cada caso (como máximo 60).
+- Mapa y sectores: `pkg_ui_query.list_station_points` y `list_station_sectors_geojson`, que el rol ya podía ejecutar.
+- Prioridad: `list_my_cases` no la trae; `inbox/Prioridad.java` repite la regla de `priority_of` (script 37). Si la regla cambia en la base, hay que cambiarla ahí.
+
+**Intervenciones:** existe la tabla `intervention` y `pkg_intervention_proc` programa, pero no hay función de lectura para el detective. No se muestra fecha, aviso, tarjeta ni página; solo el estado «Intervención programada».
+
+**Cambios**
+- Cabecera: «Mis casos». Sin franja ni avisos nuevos.
+- Inicio: KPIs (el de intervención solo si es mayor que 0), expedientes en tarjetas (hasta 6, más tiempo sin cambios primero), mapa con pantalla completa y solicitudes enviadas.
+- Mis casos: 5 filtros (Activos, En investigación, Derivadas a fiscalía, Intervención programada, Cerrados), búsqueda con «/», modalidad y paginación.
+- Cajón y ventanas nuevas para el detective: `/detective/denuncia/{id}/cajon` y `/accion/{avance|archivo|derivacion}`; envían a los POST que ya existían, que ahora aceptan `volver=inicio|casos`.
+- Ámbar a partir de 15 días en el estado; barra de casos activos ámbar a 9/10 y roja a 10/10.
+
+**Límite conocido:** los casos que no son de la comisaría del detective (datos semilla) no tienen punto en el mapa ni mapa en el cajón; la leyenda dice cuántos son.

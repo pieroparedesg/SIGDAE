@@ -1257,3 +1257,48 @@ td>.mod-ico{display:inline-grid;vertical-align:middle;margin-right:8px}
 }
 @media (max-width:600px){.mv-l li{grid-template-columns:52px 10px minmax(0,1fr);gap:8px;padding:0 12px}.mv-ico{display:none}}
 
+/* ---- Detective: Inicio, Mis casos y cajón ---- */
+.comp-det{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.comp-det>.pila{display:flex;flex-direction:column;gap:20px;min-width:0}
+.comp-det>.caja{min-width:0}
+.mapa-det{flex:1;display:flex;flex-direction:column}
+.mapa-det .mini,.mapa-det .mini.leaflet-container{flex:1 1 0;min-height:260px;height:auto;position:relative}
+.det-ley{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 16px;border-top:1px solid var(--ln2);font-size:12.5px;color:var(--tx2)}
+.det-ley>span{display:inline-flex;align-items:center;gap:6px}
+.det-ley i{width:10px;height:10px;border-radius:50%;flex:0 0 10px}
+.det-ley small{flex-basis:100%;color:var(--tx3)}
+.mapa-ficha{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.comp-det .exp-grid{align-content:start}
+.exp-card .nro,.ped .nro{background:none;border:0;padding:0;cursor:pointer;color:var(--v);font:inherit;font-weight:600}
+.exp-card .td-mod{gap:8px}
+.exp-datos{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.exp-nota{border-left:3px solid var(--ln);padding-left:10px;font-size:13px;color:var(--tx2)}
+.exp-nota small{display:block;color:var(--tx3);font-size:12px}
+.exp-card footer{justify-content:flex-start}
+.nota2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.pide{display:block;color:var(--oro700);font-weight:600;font-size:12px}
+.ped{list-style:none;margin:0;padding:0}
+.ped li{padding:10px 0;border-top:1px solid var(--ln2)}
+.ped li:first-child{border-top:0;padding-top:0}
+.ped-caja{padding:4px 18px 8px}
+.ped-caja li:first-child{padding-top:10px}
+.ped-cab{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.ped small{color:var(--tx3);font-size:12.5px}
+.ped p{margin:4px 0 0;font-size:13px;color:var(--tx2);overflow-wrap:anywhere}
+.linea .linea-nota{color:var(--tx2);margin-top:2px;overflow-wrap:anywhere}
+.enc-carga{display:flex;align-items:center;gap:10px}
+.enc-carga .medidor{width:150px}
+.enc-carga b{font-variant-numeric:tabular-nums;font-size:18px}
+.tw:has(>.t-det){max-height:none}
+.t-det td{vertical-align:top;padding-left:8px;padding-right:8px}
+.t-det th{padding-left:8px;padding-right:8px}
+.t-det .c-acc .btn{white-space:normal;max-width:128px;line-height:1.25}
+.t-det .espera.tarde,.exp-card .espera.tarde{color:var(--amb)}
+body[data-base="/detective"] .inds.filtro .ind-t{white-space:normal}
+.t-det .sub{display:block;color:var(--tx3);font-size:12px;font-weight:500}
+.t-det .sub.pide{color:var(--oro700);font-weight:600}
+.t-det .c-lugar{min-width:140px}
+.t-det .c-nota{min-width:130px;max-width:260px;font-size:12.5px;color:var(--tx2);white-space:normal}
+.t-det .nada{color:var(--tx3)}
+@media (max-width:1100px){.comp-det{grid-template-columns:1fr}}
+@media (max-width:760px){.comp-det .exp-grid{grid-template-columns:1fr}}

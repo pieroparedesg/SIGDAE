@@ -54,7 +54,7 @@ public class ShellAdvice {
     @ModelAttribute("shell")
     public Shell shell(HttpSession s, HttpServletRequest req) {
         String uri = req.getRequestURI();
-        if (uri.endsWith("/cajon") || uri.endsWith("/corregir") || uri.endsWith("/decidir")) {
+        if (uri.endsWith("/cajon") || uri.endsWith("/corregir") || uri.endsWith("/decidir") || uri.contains("/accion/")) {
             return Shell.VACIO;   // fragmentos pedidos por fetch: no llevan cabecera
         }
         if (!"GET".equals(req.getMethod())) {

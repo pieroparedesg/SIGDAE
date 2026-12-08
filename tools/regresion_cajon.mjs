@@ -62,9 +62,9 @@ for (const [rol, rutas] of Object.entries(PANTALLAS)) {
   for (const ruta of rutas) await ajenos(p, rol, ruta);
 
   // En las bandejas: el numero y «Ver detalle» si abren; X, Esc y clic fuera cierran y devuelven el foco.
-  if (rol === 'Mesa' || rol === 'Comisario') {
-    const lista = rol === 'Mesa' ? '/mesa' : '/comisario?estado=ALL';
-    for (const [nombre, sel] of [['número de expediente', 'tbody button.nro[data-ver]'], ['Ver detalle', 'tbody button.btn[data-ver]']]) {
+  if (rol === 'Mesa' || rol === 'Comisario' || rol === 'Detective') {
+    const lista = rol === 'Mesa' ? '/mesa' : rol === 'Detective' ? '/detective' : '/comisario?estado=ALL';
+    for (const [nombre, sel] of [['número de expediente', 'tbody button.nro[data-ver]'], [rol === 'Detective' ? 'Abrir caso' : 'Ver detalle', 'tbody button.btn[data-ver]']]) {
       await ir(p, B + lista);
       const el = p.locator(sel).first();
       if (!await el.count()) { ok(false, `${rol}: no hay «${nombre}» en ${lista}`); continue; }

@@ -4,72 +4,101 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>SIGDAE · Mis casos</title>
+  <title>Mis casos · SIGDAE</title>
   <link rel="icon" type="image/png" th:href="@{/img/emblema.png}">
+  <link rel="stylesheet" th:href="@{/vendor/leaflet/leaflet.css}">
   <link rel="stylesheet" th:href="${assets.url('/css/sigdae.css')}">
 </head>
-<body>
+<body th:attr="data-csrf=${session['sigdae.csrf']}, data-base=@{/detective}, data-emblema=@{/img/emblema.png}, data-volver='casos'">
 <a class="saltar" href="#main">Saltar al contenido</a>
 <th:block th:replace="~{fragments/sprite :: sprite}"></th:block>
 <div id="app">
 <th:block th:replace="~{fragments/cabecera :: cabecera(${u}, 'denuncias')}"></th:block>
 <main id="main" tabindex="-1"><div class="pag">
-  <div th:replace="~{fragments/encabezado :: encabezado('user-round-search', 'Mis casos', null, ~{::.enc-extra}, ~{})}">
-    <p class="enc-extra" th:if="${carga != null}">Lleva <b th:text="${carga.activos()}">0</b> de <b th:text="${carga.limite()}">10</b> casos activos<span th:if="${carga.llena()}"> (sin cupo para casos nuevos)</span>.</p>
+  <div th:replace="~{fragments/encabezado :: encabezado('folder-open', 'Mis casos', ${carga == null ? null : 'Lleva ' + carga.activos() + ' de ' + carga.limite() + ' casos activos' + (carga.llena() ? ' (sin cupo para casos nuevos)' : '')}, ~{}, ~{::.enc-carga})}">
+    <div class="enc-carga" th:if="${carga != null}" aria-hidden="true">
+      <span class="medidor" th:classappend="${carga.activos() >= carga.limite()} ? 'lleno' : (${carga.activos() >= carga.limite() - 1} ? 'casi' : '')"><i th:each="i : ${#numbers.sequence(0, carga.limite() - 1)}" th:classappend="${i < carga.activos()} ? 'on'"></i></span>
+      <b th:text="${carga.activos()} + '/' + ${carga.limite()}">0/10</b>
+    </div>
   </div>
 
   <div class="aviso ok" role="status" th:if="${exito != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-check"/></svg><span th:text="${exito}"></span></div>
   <div class="aviso mal" role="alert" th:if="${error != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${error}"></span></div>
 
-  <th:block th:if="${error == null}">
-  <nav class="inds filtro" aria-label="Filtrar por estado">
-    <a class="ind" th:each="e : ${etapas}" th:with="ind=${@etiquetas.indicador(e.clave())}" th:classappend="'t-' + ${ind.tono()}" th:href="@{${base}(estado=${e.clave()})}" th:attr="aria-current=${e.activa()} ? 'page'">
+  <div class="inds filtro" role="tablist" aria-label="Filtrar por estado" th:if="${etapas != null}">
+    <a class="ind" role="tab" th:each="e : ${etapas}" th:with="ind=${@etiquetas.indicador(e.clave())}" th:classappend="'t-' + ${ind.tono()}" th:attr="aria-selected=${e.activa()}"
+       th:href="@{/detective(estado=${e.clave() == 'ACTIVE' ? null : e.clave()}, q=${q == '' ? null : q}, modalidad=${modalidadSel})}">
       <th:block th:replace="~{fragments/indicador :: cuerpo(${ind}, ${e.texto()}, ${e.total()})}"></th:block>
     </a>
-  </nav>
+  </div>
 
-  <section class="caja">
-    <div class="filtros"><span class="cnt" th:text="${pag.total()} + (${pag.total() == 1} ? ' caso' : ' casos')">0 casos</span></div>
-    <div class="tw" th:if="${!pag.filas().isEmpty()}"><table>
-      <thead><tr><th>N.°</th><th>Modalidad</th><th>Denunciante</th><th>Sector</th><th>Estado</th><th>Asignado</th><th>Dirección</th><th><span class="sr">Acción</span></th></tr></thead>
+  <section class="caja" th:if="${fichas != null}">
+    <form class="filtros" th:action="@{/detective}" method="get" role="search" id="f-bandeja">
+      <input type="hidden" name="estado" th:value="${filtro}" th:disabled="${filtro == 'ACTIVE'}">
+      <div class="buscar">
+        <svg class="i s16" aria-hidden="true"><use href="#i-search"/></svg>
+        <label class="sr" for="q">Buscar</label>
+        <input class="ctrl" id="q" name="q" type="search" th:value="${q}" placeholder="Buscar por número, lugar, sector o modalidad" aria-keyshortcuts="/" autocomplete="off" maxlength="100">
+        <kbd aria-hidden="true">/</kbd>
+      </div>
+      <label class="sr" for="f-mod">Modalidad</label>
+      <select class="ctrl" id="f-mod" name="modalidad">
+        <option value="">Todas las modalidades</option>
+        <option th:each="o : ${modalidades}" th:value="${o.value}" th:text="${o.key}" th:selected="${modalidadSel != null and modalidadSel == o.value}"></option>
+      </select>
+      <button class="btn btn-s btn-ch" type="submit">Buscar</button>
+      <span class="cnt" th:text="${total} + (${total == 1} ? ' caso' : ' casos')">0 casos</span>
+    </form>
+
+    <div class="tw" th:if="${!fichas.isEmpty()}"><table class="t-det">
+      <thead><tr><th>N.°</th><th>Modalidad</th><th>Lugar</th><th>Denunciante</th><th>Prioridad</th><th>Estado</th><th>En el estado</th><th>Última anotación</th><th class="c-acc"><span class="sr">Acción</span></th></tr></thead>
       <tbody>
-        <tr th:each="c : ${pag.filas()}">
-          <td><span class="exp"><small>Exp.</small><span th:text="${c.id()} + '-' + ${c.anio()}">1-2026</span></span></td>
-          <td th:with="mo=${@etiquetas.modalidad(c.modalidad())}"><span class="td-mod"><th:block th:replace="~{fragments/modalidad :: ico(${mo.icono()}, true)}"></th:block><span th:text="${mo.texto()}">Modalidad</span></span></td>
+        <tr th:each="f : ${fichas}" th:with="c=${f.c()}, mo=${@etiquetas.modalidad(f.c().modalidad())}, es=${@etiquetas.estado(f.c().estado())}">
+          <td><button type="button" class="nro" th:attr="data-ver=${c.id()}, aria-label='Ver expediente ' + ${c.id()} + '-' + ${c.anio()}"><span class="exp"><small>Exp.</small><span th:text="${c.id()} + '-' + ${c.anio()}">1-2026</span></span></button></td>
+          <td><span class="td-mod"><th:block th:replace="~{fragments/modalidad :: ico(${mo.icono()}, true)}"></th:block><span><span th:text="${mo.texto()}">Modalidad</span><small class="sub num" th:if="${c.monto() != null}" th:text="${@etiquetas.monto(c.monto(), c.moneda())}">monto</small></span></span></td>
+          <td class="c-lugar"><span th:text="${@textos.direccion(c.direccion())}">Dirección</span><small class="sub" th:text="${c.sector()}">Sector</small></td>
           <td>
-            <span th:if="${c.denunciante() == 'PROTECTED'}" class="candado" title="Identidad reservada"><svg class="i s16" aria-hidden="true"><use href="#i-shield-check"/></svg> Identidad reservada</span>
+            <span th:if="${c.denunciante() == 'PROTECTED'}" class="candado"><svg class="i s16" aria-hidden="true"><use href="#i-shield-check"/></svg> Identidad reservada</span>
             <span th:if="${c.denunciante() == 'ANONYMOUS'}" style="color:var(--tx3)">Anónimo</span>
             <span th:if="${c.denunciante() != 'PROTECTED' and c.denunciante() != 'ANONYMOUS'}" th:text="${c.denunciante()}">Nombre</span>
           </td>
-          <td class="num" th:text="${c.sector()}">Sector</td>
-          <td th:with="es=${@etiquetas.estado(c.estado())}">
+          <td><th:block th:replace="~{fragments/cajon-detective :: prio(${f.prioridad()})}"></th:block></td>
+          <td>
             <span class="est" th:style="'--c:' + ${es.color()}"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${es.icono()}"/></svg><span th:text="${es.texto()}">Estado</span></span>
-            <span th:if="${c.solicitudPendiente() != null}" class="est" style="--c:#A9843C;margin-left:8px"><svg class="i" aria-hidden="true"><use href="#i-clock-alert"/></svg><span th:text="'Pidió: ' + (${c.solicitudPendiente() == 'ARCHIVE'} ? 'archivo' : 'derivación')">Solicitud</span></span>
+            <small class="sub pide" th:if="${c.solicitudPendiente() != null}" th:text="'Pidió ' + (${c.solicitudPendiente() == 'ARCHIVE'} ? 'archivo' : 'derivación')">Solicitud</small>
           </td>
-          <td class="num" th:text="${#temporals.format(c.asignado(), 'dd/MM/yyyy HH:mm')}">fecha</td>
-          <td th:text="${c.direccion()}">Dirección</td>
-          <td><a class="btn btn-s btn-ch" th:href="@{${base} + '/denuncia/' + ${c.id()}}">Abrir caso</a></td>
+          <td><span class="espera num" th:classappend="${f.demorado()} ? 'tarde'" th:text="${f.dias() == 0} ? 'Hoy' : ${f.dias() + (f.dias() == 1 ? ' día' : ' días')}">0 días</span></td>
+          <td class="c-nota"><span class="nota2" th:if="${f.nota() != null}" th:text="${f.nota()}" th:title="${f.nota()}">nota</span><span class="nada" th:if="${f.nota() == null}">Sin anotaciones</span></td>
+          <td class="c-acc">
+            <th:block th:replace="~{fragments/cajon-detective :: accion(${f})}"></th:block>
+            <button type="button" class="btn btn-s btn-ch" th:if="${f.principal() == null}" th:attr="data-ver=${c.id()}">Abrir caso</button>
+          </td>
         </tr>
       </tbody>
     </table></div>
-    <div class="vacio" th:if="${pag.filas().isEmpty()}">
-      <img th:src="@{/ilustraciones/estado_todo_al_dia.svg}" alt="" width="120" height="100">
-      <b th:text="'No tiene casos en «' + ${filtroTexto} + '»'">Sin casos</b>
-      <p>Cuando el comisario le asigne denuncias aparecerán aquí.</p>
-      <a class="btn btn-s" th:href="@{${base}}">Ver casos activos</a>
+
+    <div class="vacio" th:if="${fichas.isEmpty()}">
+      <img th:src="@{/ilustraciones/estado_sin_resultados.svg}" alt="" width="120" height="100">
+      <b th:text="${q != '' or modalidadSel != null} ? 'No hay casos con estos filtros' : 'No tiene casos en esta vista'">Sin casos</b>
+      <p th:text="${q != '' or modalidadSel != null} ? 'Cambie la vista o la búsqueda.' : 'Cuando el comisario le asigne denuncias aparecerán aquí.'">Texto</p>
+      <a class="btn btn-s" th:href="@{/detective}">Ver casos activos</a>
     </div>
-    <div class="pie-t" th:if="${!pag.filas().isEmpty()}">
-      <span th:text="'Mostrando ' + ${pag.desde()} + '–' + ${pag.hasta()} + ' de ' + ${pag.total()} + ' casos'">Mostrando</span>
-      <span style="display:flex;gap:8px;align-items:center">
-        <a class="btn btn-s btn-ch" th:if="${pag.hayAnterior()}" th:href="@{${base}(estado=${filtro}, pagina=${pag.pagina() - 1})}">Anterior</a>
-        <span th:text="'Página ' + ${pag.pagina()} + ' de ' + ${pag.paginas()}">Página 1 de 1</span>
-        <a class="btn btn-s btn-ch" th:if="${pag.haySiguiente()}" th:href="@{${base}(estado=${filtro}, pagina=${pag.pagina() + 1})}">Siguiente</a>
+
+    <div class="pie-t">
+      <span th:text="${total == 0} ? 'Sin resultados' : 'Mostrando ' + ${desde} + '–' + ${hasta} + ' de ' + ${total} + ' casos'">Mostrando</span>
+      <span class="pag-nav" th:if="${paginas > 1}">
+        <span th:text="'Página ' + ${pagina} + ' de ' + ${paginas}">Página 1 de 1</span>
+        <a class="btn btn-s btn-ch" th:if="${pagina > 1}" th:href="@{/detective(estado=${filtro == 'ACTIVE' ? null : filtro}, q=${q == '' ? null : q}, modalidad=${modalidadSel}, pagina=${pagina - 1})}">Anterior</a>
+        <a class="btn btn-s btn-ch" th:if="${pagina < paginas}" th:href="@{/detective(estado=${filtro == 'ACTIVE' ? null : filtro}, q=${q == '' ? null : q}, modalidad=${modalidadSel}, pagina=${pagina + 1})}">Siguiente</a>
       </span>
+      <span th:if="${paginas <= 1}">Pulse <b>/</b> para buscar · clic en el número para ver el detalle</span>
     </div>
   </section>
-  </th:block>
 </div></main>
 <th:block th:replace="~{fragments/pie :: pie}"></th:block>
 </div>
+<script th:src="@{/vendor/leaflet/leaflet.js}"></script>
+<script th:src="${assets.url('/js/capas.js')}"></script>
+<script th:src="${assets.url('/js/mesa-bandeja.js')}"></script>
 </body>
 </html>

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Prioridad de un caso (misma presentación que la mesa y el comisario). -->
+<th:block th:fragment="prio(p)">
+  <span class="prio alta" th:if="${p == 'HIGH'}"><svg class="i" aria-hidden="true"><use href="#i-octagon-alert"/></svg>Alta</span>
+  <span class="prio media" th:if="${p == 'MEDIUM'}"><svg class="i" aria-hidden="true"><use href="#i-triangle-alert"/></svg>Media</span>
+  <span class="prio baja" th:if="${p == 'LOW'}"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg>Baja</span>
+  <span class="prio baja" th:if="${p == 'NONE'}"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg>No aplica</span>
+</th:block>
+
+<!-- Botón de la acción propia del estado; sin acción, «Abrir caso» (abre el cajón). -->
+<th:block th:fragment="accion(f)">
+  <button type="button" class="btn btn-p btn-ch" th:if="${f.principal() == 'avance'}" th:attr="data-accion='avance', data-id=${f.c().id()}">Registrar avance</button>
+  <button type="button" class="btn btn-p btn-ch" th:if="${f.principal() == 'derivacion'}" th:attr="data-accion='derivacion', data-id=${f.c().id()}">Solicitar derivación</button>
+</th:block>
+
+<!-- Contenido del cajón del detective (capas.js lo inserta en .cj-b). Datos reales; nada de ejemplo. -->
+<th:block th:fragment="cuerpo">
+  <div th:if="${sinAcceso == true}" class="aviso mal" role="alert" data-sin-acceso>
+    <svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg>
+    <span th:text="'La denuncia N.° ' + ${id} + ' no es un caso suyo o no existe.'">No disponible</span>
+  </div>
+  <div th:if="${falloBd == true}" class="aviso mal" role="alert" data-sin-acceso>
+    <svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg>
+    <span>No se pudo cargar el expediente en este momento. Intente nuevamente.</span>
+  </div>
+
+  <th:block th:if="${d != null}" th:with="mo=${@etiquetas.modalidad(d.modalidad())}, es=${@etiquetas.estado(d.estado())}">
+    <span hidden data-cajon th:attr="data-expediente=${d.id()} + '-' + ${d.anio()}, data-id=${d.id()}, data-acciones=${acciones}"></span>
+
+    <div class="cj-res">
+      <th:block th:replace="~{fragments/modalidad :: ico(${mo.icono()}, false)}"></th:block>
+      <div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <span class="est" th:style="'--c:' + ${es.color()}"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${es.icono()}"/></svg><span th:text="${es.texto()}">Estado</span></span>
+          <th:block th:replace="~{fragments/cajon-detective :: prio(${prioridad})}"></th:block>
+        </div>
+        <h3 th:text="${mo.texto()}">Modalidad</h3>
+        <div style="color:var(--tx2)" th:text="${@textos.direccion(d.direccion())}">Dirección</div>
+      </div>
+    </div>
+
+    <div class="cj-mapa" th:if="${mapaJson != null}">
+      <div id="cj-mapa" style="position:absolute;inset:0" role="img" th:attr="data-mapa=${mapaJson}, aria-label='Mapa del ' + ${d.sector()} + ' con el punto de la denuncia'"></div>
+    </div>
+
+    <div>
+      <p class="st">Datos del hecho</p>
+      <dl class="dl">
+        <dt>Sector</dt><dd th:text="${d.sector()}">Sector</dd>
+        <dt>Monto exigido</dt><dd class="num" th:text="${@etiquetas.monto(d.monto(), d.moneda())} + (${d.frecuencia() != null and d.monto() != null} ? ' · ' + ${@etiquetas.frecuencia(d.frecuencia())} : '')">—</dd>
+        <dt>Registrada</dt><dd class="num" th:text="${#temporals.format(d.registrada(), 'dd/MM/yyyy HH:mm')} + ' por ' + ${d.registradaPor()}">fecha</dd>
+        <dt>Ocurrió</dt><dd class="num" th:text="${#temporals.format(d.ocurrio(), 'dd/MM/yyyy HH:mm')}">fecha</dd>
+      </dl>
+    </div>
+
+    <div>
+      <p class="st">Denunciante</p>
+      <div class="reserva" th:if="${d.denunciante() == 'PROTECTED'}">
+        <span class="ico"><svg class="i" aria-hidden="true"><use href="#i-shield-check"/></svg></span>
+        <span><b>Identidad reservada</b>El denunciante pidió reserva.</span>
+      </div>
+      <div class="reserva abierta" th:if="${d.denunciante() == 'ANONYMOUS'}">
+        <span class="ico"><svg class="i" aria-hidden="true"><use href="#i-eye-off"/></svg></span>
+        <span><b>Denunciante anónimo</b>No se registró ningún dato del denunciante.</span>
+      </div>
+      <dl class="dl" th:if="${d.denunciante() != 'PROTECTED' and d.denunciante() != 'ANONYMOUS'}"><dt>Nombre</dt><dd th:text="${d.denunciante()}">Nombre</dd></dl>
+    </div>
+
+    <div>
+      <p class="st">Descripción</p>
+      <p style="margin:0;color:var(--tx2)" th:text="${@textos.descripcion(d.descripcion())}">Descripción</p>
+    </div>
+
+    <div th:if="${!solicitudes.isEmpty()}">
+      <p class="st">Solicitudes al comisario</p>
+      <ul class="ped">
+        <li th:each="s : ${solicitudes}" th:with="se=${@etiquetas.estadoSolicitud(s.estado())}">
+          <div class="ped-cab"><b th:text="${@etiquetas.tipoSolicitud(s.tipo())}">Tipo</b><span class="est" th:style="'--c:' + ${se.color()}"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${se.icono()}"/></svg><span th:text="${se.texto()}">Estado</span></span></div>
+          <small th:text="${#temporals.format(s.solicitada(), 'dd/MM/yyyy HH:mm')}">fecha</small>
+          <p th:text="${s.motivo()}">Motivo</p>
+          <p th:if="${s.notas() != null}" th:text="'Respuesta del comisario: ' + ${s.notas()}">Respuesta</p>
+        </li>
+      </ul>
+    </div>
+
+    <div>
+      <p class="st">Línea de tiempo del caso</p>
+      <ol class="linea">
+        <li th:each="ev, it : ${lineaTiempo}" th:class="${it.last} ? 'actual' : 'hecho'">
+          <span class="nodo"><svg class="i" aria-hidden="true"><use th:href="'#i-' + ${ev.icono()}"/></svg></span>
+          <b th:text="${ev.etiqueta()}">Etapa</b>
+          <small th:text="${#temporals.format(ev.fecha(), 'dd/MM/yyyy HH:mm')} + ' · ' + ${ev.oficial()}">fecha</small>
+          <small class="linea-nota" th:if="${ev.texto() != null}" th:text="${ev.texto()}">nota</small>
+        </li>
+      </ol>
+    </div>
+  </th:block>
+</th:block>
+
+<!-- Ventana de una acción: envía por POST con CSRF a las rutas que ya existían. -->
+<th:block th:fragment="modal">
+  <th:block th:if="${tipo == null}">
+    <div class="modal-h"><h2>No disponible</h2></div>
+    <div class="modal-b"><div class="aviso mal" role="alert"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="'Esa acción ya no está disponible para la denuncia ' + ${id} + '. Actualice la página.'">No disponible</span></div></div>
+    <div class="modal-p"><button type="button" class="btn btn-s" data-cerrar>Cerrar</button></div>
+  </th:block>
+  <form th:if="${tipo != null}" method="post" th:action="@{'/detective/denuncia/' + ${id} + '/' + ${tipo}}" class="form-modal" novalidate
+        th:with="campo=${tipo == 'avance' ? 'nota' : (tipo == 'archivo' ? 'motivo' : 'informe')},
+                 minimo=${tipo == 'derivacion' ? 10 : 5}, maximo=${tipo == 'avance' ? 280 : (tipo == 'archivo' ? 270 : 500)}">
+    <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
+    <input type="hidden" name="volver" value="">
+    <div class="modal-h">
+      <h2 th:text="(${tipo == 'avance'} ? 'Registrar avance' : (${tipo == 'archivo'} ? 'Solicitar archivo' : 'Solicitar derivación a Fiscalía')) + ' · ' + ${id}">Acción</h2>
+      <p th:if="${tipo == 'avance'}">Queda en el historial del caso y no se puede modificar.</p>
+      <p th:if="${tipo == 'archivo'}">El comisario decide. Mientras tanto el caso sigue en investigación (RN13).</p>
+      <p th:if="${tipo == 'derivacion'}">El comisario autoriza y elige la fiscalía (RN18).</p>
+    </div>
+    <div class="modal-b">
+      <div class="campo">
+        <label for="acc-texto" th:text="${tipo == 'avance'} ? 'Qué hizo o descubrió' : (${tipo == 'archivo'} ? 'Motivo del archivo' : 'Informe del detective')">Texto</label>
+        <textarea class="ctrl" id="acc-texto" th:attr="name=${campo}, minlength=${minimo}, maxlength=${maximo}" required></textarea>
+        <span class="er"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="'Escriba al menos ' + ${minimo} + ' caracteres.'">Mínimo</span></span>
+      </div>
+    </div>
+    <div class="modal-p"><button type="button" class="btn btn-s" data-cerrar>Cancelar</button><button type="submit" class="btn btn-p" th:text="${tipo == 'avance'} ? 'Registrar avance' : 'Enviar al comisario'">Enviar</button></div>
+  </form>
+</th:block>
+
+</body>
+</html>
