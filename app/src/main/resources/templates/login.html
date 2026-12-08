@@ -15,22 +15,28 @@
 
 <!-- ============ INICIO DE SESIÓN ============ -->
 <div id="login">
-  <!-- Fondo: mapa estático de Lima y Callao (límites de distritos de OpenStreetMap), sin consultas a Internet. -->
-  <img class="lg-mapa" th:src="${assets.url('/img/mapa-lima.svg')}" alt="" aria-hidden="true">
+  <!-- Fondo decorativo: mapa estático de Lima y Callao (límites de OpenStreetMap, sin consultas a Internet) a la
+       izquierda y foto a la derecha, unidos sobre un mismo verde. La foto es un fondo CSS: no bloquea el formulario y en
+       pantallas angostas ni se descarga. -->
+  <!--/* TODO: crédito de la foto (static/img/fondo.jpg). Falta la fuente y el autor; cuando se tengan, añadir el crédito
+          visible junto a la atribución de OpenStreetMap. No inventarlo. */-->
+  <div class="lg-fondo" aria-hidden="true">
+    <img class="lg-mapa" th:src="${assets.url('/img/mapa-lima.svg')}" alt="">
+    <div class="lg-foto"></div>
+  </div>
   <svg class="lg-luces" id="luces" viewBox="0 0 1600 920" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"></svg>
 
   <main class="lg" id="main">
     <div class="lg-col">
-      <div class="lg-marca">
-        <img class="sello" th:src="@{/img/emblema.png}" alt="Emblema de la Policía Nacional del Perú" width="64" height="78">
-        <p class="t" style="margin:0">Policía Nacional del Perú<span>División de Investigación de Extorsiones</span></p>
-      </div>
-      <h1>Sistema Geoespacial de Denuncias y <em>Alertas de Extorsión</em></h1>
+      <header class="lg-marca">
+        <p>Policía Nacional del Perú<i aria-hidden="true"> · </i><span>División de Investigación de Extorsiones</span></p>
+        <h1>Sistema Geoespacial de Denuncias y <em>Alertas de Extorsión</em></h1>
+      </header>
 
       <section class="tarj" aria-labelledby="t-login">
         <div class="tarj-h">
-          <svg class="i s24" style="color:var(--v)" aria-hidden="true"><use href="#i-shield-user"/></svg>
-          <div><h2 id="t-login">Iniciar sesión</h2><p>SIGDAE · ingrese con su usuario institucional</p></div>
+          <img class="sello" th:src="@{/img/emblema.png}" alt="Emblema de la Policía Nacional del Perú" width="52" height="63">
+          <h2 id="t-login">Ingresar al sistema</h2>
         </div>
         <form id="f-login" th:action="@{/login}" method="post" novalidate>
           <div id="msg-login" th:class="${error != null} ? 'aviso mal' : (${info != null} ? 'aviso info' : 'oculto')" role="status">
@@ -47,6 +53,12 @@
         </div>
         <div class="tarj-pie"><span><svg class="i s16" aria-hidden="true"><use href="#i-lock-keyhole"/></svg>Acceso restringido y auditado</span></div>
       </section>
+
+      <ul class="lg-rasgos">
+        <li><svg class="i" aria-hidden="true"><use href="#i-map-pinned"/></svg>Mapa de denuncias por sector</li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-triangle-alert"/></svg>Alertas de extorsión</li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-shield-user"/></svg>Acceso por rol</li>
+      </ul>
     </div>
   </main>
   <p class="lg-osm">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · límites ilustrativos, no oficiales</p>

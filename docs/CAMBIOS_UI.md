@@ -795,3 +795,7 @@ Verificado con datos reales el 07/12/2026: detective (Próximas 2, Pendientes 2,
 ## Portadas de Inicio: mesa, comisario, detective y analista (08/12/2026, solo interfaz)
 
 Saludo, línea de estado y bloque de datos, con altura según contenido y sin botones. Sin consultas nuevas. Los indicadores que pasan a la portada salen de la franja inferior (analista: los cuatro; comisario: los tres; mesa: «Esperan validación»). Comisario no tiene «intervenciones de hoy» ni mesa un gráfico por hora porque esas pantallas no cargan esos datos. «Última registrada» muestra la hora solo si ya estaba leída.
+
+## Inicio de sesión: rediseño (08/12/2026, solo interfaz)
+
+Mapa tenue a la izquierda y foto a la derecha sobre un mismo verde; tarjeta de 440 px con escudo, formulario, cuentas de demostración y pie. La foto (`static/img/fondo.jpg`, 1200 px, 104 KB) es un fondo CSS que no se descarga por debajo de 900 px. La fila de tres rasgos solo sale con 880 px de alto o más. Pendiente: fuente y autor de la foto (TODO en `login.html`). Sin cambios en autenticación, campos ni mensajes.
