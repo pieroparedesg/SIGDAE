@@ -745,6 +745,6 @@ Verificado con datos reales el 07/12/2026: detective (Próximas 2, Pendientes 2,
 ### Ajustes de legibilidad (07/12/2026)
 
 - Fuera de pantalla: aviso amarillo, «Ver los datos en tabla» y párrafos «Método» (los métodos van al informe; ver abajo). Quedan chips: «Datos hasta 30/10/2026», promedio y tendencia.
-- Tendencia: solo semanas o meses completos con carga de datos; eje ajustado al rango (margen 8 %); «Al alza / A la baja» solo si la pendiente es significativa al 95 % y el cambio acumulado llega al 2 % del promedio; proyección solo en ese caso.
+- Tendencia: solo semanas o meses completos con carga de datos; eje ajustado al rango (margen 8 %) y que abarca como mínimo el ±10 % del promedio; «Al alza / A la baja» solo si la pendiente es significativa al 95 % y el cambio acumulado llega al 2 % del promedio; proyección solo en ese caso.
 - Top 15 sectores en lugar del Pareto; un mini gráfico por modalidad con cursor enlazado.
 - **Métodos para el informe:** recta de mínimos cuadrados y R²; media móvil de 4 semanas o 3 meses; proyección con intervalo de predicción al 95 %; promedio y desviación estándar poblacional por sector, atípico a más de 2σ; clases del mapa por cuantiles; variación contra el periodo anterior de igual largo.

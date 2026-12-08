@@ -85,10 +85,11 @@
     caja.appendChild(ul);
   }
 
-  /** Eje ajustado al rango de los datos, con 8 % de margen: no empieza en 0 y se marca con un corte. */
-  function rango(valores) {
+  /** Eje ajustado al rango de los datos, con 8 % de margen: no empieza en 0 y se marca con un corte.
+      Con `promedio`, abarca como mínimo su ±10 %, para que una variación diminuta no parezca grande. */
+  function rango(valores, promedio) {
     const min = Math.min(...valores), max = Math.max(...valores), aire = (max - min) * .08 || 1;
-    const lo = Math.max(0, min - aire), hi = max + aire;
+    const lo = Math.max(0, Math.min(min - aire, promedio ? promedio * .9 : Infinity)), hi = Math.max(max + aire, promedio ? promedio * 1.1 : 0);
     const bruto = (hi - lo) / 5, base = Math.pow(10, Math.floor(Math.log10(bruto || 1)));
     const paso = Math.max(1, [1, 2, 5, 10].map(k => k * base).find(k => k >= bruto));
     const ticks = [];
@@ -112,7 +113,7 @@
     const n = tramos.length, nx = n + d.proyeccion.length;
     const recta = i => d.recta.intercepto + d.recta.pendiente * i;
     const r = rango(tramos.map(t => t.total).concat(movil.filter(v => v !== null), d.recta ? [recta(0), recta(n - 1)] : [],
-      d.proyeccion.flatMap(p => [p.bajo, p.alto])));
+      d.proyeccion.flatMap(p => [p.bajo, p.alto])), d.promedio);
     const m = { i: 62, d: 16, s: 12 }; m.w = W - m.i - m.d; m.h = 260;
     const paso = m.w / nx, x = i => m.i + paso * (i + .5), y = v => m.s + m.h - (v - r.lo) / (r.hi - r.lo) * m.h;
     const svg = lienzo(caja, W, m.s + m.h + 46, d.titulo + '. Denuncias por ' + d.unidad + '.');
