@@ -185,6 +185,8 @@ public class AccionesRepository {
                     ? "El caso ya tiene una solicitud pendiente de decisión del comisario."
                     : "La denuncia ya tiene un detective principal asignado.";
             case 2291 -> "Algún dato indicado no existe en el sistema.";
+            // La base mide los textos en bytes (UTF-8): con tildes o «ñ» se llena antes que el contador de pantalla.
+            case 12899, 1401 -> "El texto es demasiado largo: las tildes y la «ñ» ocupan el doble. Acórtelo un poco e intente nuevamente.";
             default -> null;
         };
     }

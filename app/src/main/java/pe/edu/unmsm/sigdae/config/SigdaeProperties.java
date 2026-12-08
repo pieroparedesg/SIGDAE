@@ -13,7 +13,7 @@ public record SigdaeProperties(Db db, Map<String, CuentaCfg> cuentas, Demo demo)
     public record Demo(@DefaultValue("false") boolean autocompletar) { }
 
 
-    public record Db(String url, @DefaultValue("4") int poolMax, Map<Rol, RolDb> roles) { }
+    public record Db(String url, @DefaultValue("3") int poolMax, Map<Rol, RolDb> roles) { }
 
     /** Usuario Oracle que usa un rol. */
     public record RolDb(String user, String password) {

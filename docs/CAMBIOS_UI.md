@@ -826,3 +826,9 @@ Mapa tenue a la izquierda y foto a la derecha sobre un mismo verde; tarjeta de 4
 - Logo completo en variante clara (PNG generado desde `img/urilabs_logo.png`) y foto del desarrollador recortada al rostro.
 - Chips de tecnología según lo que consta en el proyecto (LaTeX no figura en SIGDAE). Logos locales de Simple Icons (CC0) en `static/img/tec/`; sin logo disponible, ícono genérico.
 - La tarjeta toma la altura de la cara visible; en pantallas bajas se desplaza la página.
+
+## Prueba de escritura de punta a punta (08/12/2026)
+
+- Resultados, ids de prueba y filas nuevas: `docs/PRUEBAS_E2E.md`.
+- Textos demasiado largos (ORA-12899) en las acciones: ahora se explica que las tildes y la «ñ» ocupan el doble (`AccionesRepository`, `RegistroRepository`, `AdminRepository`).
+- `sigdae.db.pool-max` baja de 4 a 3, igual que `SESSIONS_PER_USER` del perfil.

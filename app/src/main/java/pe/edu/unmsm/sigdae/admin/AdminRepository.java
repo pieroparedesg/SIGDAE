@@ -402,7 +402,7 @@ public class AdminRepository {
             case 1 -> "Ya existe un registro con ese valor (" + nombre + "). Los nombres y códigos no se pueden repetir.";
             case 2291 -> "Algún dato elegido no existe en el sistema (comisaría, rango, especialidad o supervisor). Actualice la página.";
             case 2290 -> "Algún dato no cumple las reglas de la base. Revise el formulario.";
-            case 12899, 1401 -> "Algún texto es más largo de lo permitido. Revise el formulario.";
+            case 12899, 1401 -> "Algún texto es más largo de lo permitido (las tildes y la «ñ» ocupan el doble). Revise el formulario.";
             case 1400 -> "Falta un dato obligatorio.";
             case 20071, 20072, 20073 -> "«" + nombre + "» lo usan las reglas del sistema: la base no permite renombrarlo ni eliminarlo.";
             case 20061 -> "El sector ya tiene denuncias: no se puede pasar a otra comisaría porque esas denuncias quedarían en la comisaría anterior.";

@@ -25,7 +25,7 @@ logging:
 sigdae:
   db:
     url: jdbc:oracle:thin:@//localhost:1521/FREEPDB1
-    pool-max: 4
+    pool-max: 3                   # igual que SESSIONS_PER_USER de PROFILE_SIGDAE_STAFF: un cuarto intento lo rechaza la base
     roles:
       mesa:      { user: u_desk01,         password: "${SIGDAE_DB_PASSWORD:ClaveDev2026}" }
       comisario: { user: u_commissioner01, password: "${SIGDAE_DB_PASSWORD:ClaveDev2026}" }

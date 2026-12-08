@@ -195,7 +195,7 @@ public class RegistroRepository {
             case 20085 -> "El medio por el que llegó la exigencia no es válido.";
             case 1 -> "Ya existe un denunciante con ese DNI.";
             case 2290 -> "Algún dato no cumple las reglas de la denuncia (fechas, monto o moneda). Revise el formulario.";
-            case 12899, 1401 -> "Algún texto es más largo de lo permitido. Revise el formulario.";
+            case 12899, 1401 -> "Algún texto es más largo de lo permitido (las tildes y la «ñ» ocupan el doble). Acórtelo y vuelva a registrar.";
             default -> null;
         };
     }
