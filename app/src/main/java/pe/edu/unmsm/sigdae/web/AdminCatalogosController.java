@@ -34,7 +34,7 @@ public class AdminCatalogosController {
     static final String MSG_BD = "No se pudo completar la operación en este momento. No se modificó nada: intente nuevamente o comuníquese con la Mesa de ayuda de TI (anexo 4120).";
 
     public record ItemVista(long id, String etiqueta, String nombre, String simbolo, long enUso, boolean protegido,
-                            boolean eliminable) { }
+                            boolean eliminable, String candado) { }
 
     public record Pestana(Catalogo catalogo, int total) { }
 
@@ -181,9 +181,13 @@ public class AdminCatalogosController {
                 case RANGOS -> etiquetas.rango(i.nombre());
                 case ESPECIALIDADES -> etiquetas.especialidad(i.nombre());
                 case ESTADOS -> etiquetas.estado(i.nombre()).texto();
+                case FISCALIAS -> etiquetas.fiscalia(i.nombre());
                 default -> i.nombre();
             };
-            r.add(new ItemVista(i.id(), etiqueta, i.nombre(), i.simbolo(), i.enUso(), prot, !prot && i.enUso() == 0));
+            String candado = !c.editable() ? "Solo lectura: lo usan las reglas del sistema"
+                    : prot ? "Protegido: lo usan las reglas del sistema"
+                    : i.enUso() > 0 ? "En uso por " + c.uso(i.enUso()) : null;
+            r.add(new ItemVista(i.id(), etiqueta, i.nombre(), i.simbolo(), i.enUso(), prot, candado == null, candado));
         }
         return r;
     }

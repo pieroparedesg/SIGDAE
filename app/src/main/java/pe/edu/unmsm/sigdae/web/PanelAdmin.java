@@ -28,7 +28,8 @@ public class PanelAdmin {
 
     public record Panel(Map<Catalogo, List<Item>> catalogos, List<Comisaria> comisarias, List<Division> divisiones,
                         int oficialesActivos, int oficialesInactivos, int sectores, List<Comisaria> sinSectores,
-                        List<Comisaria> sinOficiales, List<Comisaria> sinComandante, List<Oficial> inactivosConCasos) {
+                        List<Comisaria> sinOficiales, List<Comisaria> sinComandante, List<Oficial> inactivosConCasos,
+                        int repetidos) {
         public int valores() {
             return catalogos.values().stream().mapToInt(List::size).sum();
         }
@@ -36,7 +37,7 @@ public class PanelAdmin {
         /** Cuantos asuntos distintos hay por revisar. */
         public int pendientes() {
             return (sinSectores.isEmpty() ? 0 : 1) + (sinOficiales.isEmpty() ? 0 : 1)
-                    + (sinComandante.isEmpty() ? 0 : 1) + (inactivosConCasos.isEmpty() ? 0 : 1);
+                    + (sinComandante.isEmpty() ? 0 : 1) + (inactivosConCasos.isEmpty() ? 0 : 1) + (repetidos == 0 ? 0 : 1);
         }
     }
 
@@ -49,8 +50,11 @@ public class PanelAdmin {
     private long cuando;
     private long version = -1;
 
-    public PanelAdmin(AdminRepository repo) {
+    private final Nomina nomina;
+
+    public PanelAdmin(AdminRepository repo, Nomina nomina) {
         this.repo = repo;
+        this.nomina = nomina;
     }
 
     public synchronized Panel datos() throws SQLException {
@@ -70,23 +74,18 @@ public class PanelAdmin {
             catalogos.put(c, repo.catalogo(c));
         }
         List<Comisaria> comisarias = todas(p -> repo.comisarias(null, null, p, PAGINA));
-        Long comandante = catalogos.get(Catalogo.RANGOS).stream().filter(i -> "COMMANDER".equals(i.nombre()))
-                .map(Item::id).findFirst().orElse(null);
-        List<Comisaria> sinComandante = List.of();
-        if (comandante != null) {
-            Set<Long> conComandante = todas(p -> repo.oficiales(null, comandante, null, "ACTIVE", null, p, PAGINA))
-                    .stream().map(Oficial::comisariaId).collect(Collectors.toSet());
-            sinComandante = comisarias.stream().filter(c -> !conComandante.contains(c.id())).toList();
-        }
-        List<Oficial> conCasos = todas(p -> repo.oficiales(null, null, null, "INACTIVE", null, p, PAGINA))
-                .stream().filter(o -> o.casosActivos() > 0).toList();
-        return new Panel(catalogos, comisarias, repo.divisiones(),
-                repo.oficiales(null, null, null, "ACTIVE", null, 1, 1).total(),
-                repo.oficiales(null, null, null, "INACTIVE", null, 1, 1).total(),
+        Nomina.Datos n = nomina.datos();
+        Set<Long> conComandante = n.oficiales().stream()
+                .filter(o -> "COMMANDER".equals(o.rango()) && "ACTIVE".equals(o.estado()))
+                .map(Oficial::comisariaId).collect(Collectors.toSet());
+        int activos = (int) n.oficiales().stream().filter(o -> "ACTIVE".equals(o.estado())).count();
+        return new Panel(catalogos, comisarias, repo.divisiones(), activos, n.oficiales().size() - activos,
                 repo.sectores(null, null, 1, 1).total(),
                 comisarias.stream().filter(c -> c.sectores() == 0).toList(),
                 comisarias.stream().filter(c -> c.oficiales() == 0).toList(),
-                sinComandante, conCasos);
+                comisarias.stream().filter(c -> !conComandante.contains(c.id())).toList(),
+                n.oficiales().stream().filter(o -> !"ACTIVE".equals(o.estado()) && o.casosActivos() > 0).toList(),
+                n.repetidos().size());
     }
 
     private static <T> List<T> todas(Lector<T> lector) throws SQLException {

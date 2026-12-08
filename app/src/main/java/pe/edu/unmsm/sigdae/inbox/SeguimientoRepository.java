@@ -136,7 +136,7 @@ public class SeguimientoRepository {
             List<Opcion> r = new ArrayList<>();
             try (ResultSet rs = (ResultSet) cs.getObject(1)) {
                 while (rs.next()) {
-                    r.add(new Opcion(rs.getLong("ID"), rs.getString("NAME")));
+                    r.add(new Opcion(rs.getLong("ID"), Etiquetas.nombreFiscalia(rs.getString("NAME"))));
                 }
             }
             return r;

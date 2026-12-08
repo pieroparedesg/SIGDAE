@@ -17,60 +17,63 @@
   <p><a class="btn btn-s btn-ch" th:href="@{/admin/personal}"><svg class="i s16" aria-hidden="true"><use href="#i-chevron-left"/></svg>Volver al personal</a></p>
   <div th:replace="~{fragments/encabezado :: encabezado('users', ${actual == null ? 'Nuevo oficial' : 'Editar oficial'}, ${actual == null ? null : 'CIP ' + actual.cip() + ' · ' + actual.comisaria() + (actual.casosActivos() > 0 ? ' · ' + actual.casosActivos() + ' casos activos como detective principal' : '')}, ~{}, ~{})}"></div>
   <div class="aviso mal" role="alert" tabindex="-1" th:if="${aviso != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${aviso}"></span></div>
-  <form class="caja form-den" th:action="${actual == null} ? @{/admin/personal/nuevo} : @{'/admin/personal/' + ${actual.id()}}" method="post" novalidate
+  <form class="caja form-den ad-form" th:action="${actual == null} ? @{/admin/personal/nuevo} : @{'/admin/personal/' + ${actual.id()}}" method="post" novalidate
         th:attr="data-confirmar=${actual == null} ? 'alta' : 'cambio', data-titulo=${actual == null} ? 'Crear oficial' : 'Guardar cambios del oficial', data-boton=${actual == null} ? 'Crear oficial' : 'Guardar cambios', data-texto=${actual == null} ? 'Revise los datos antes de crearlo.' : 'CIP ' + ${actual.cip()} + ': estos datos cambiarán.'">
     <input type="hidden" name="_csrf" th:value="${session['sigdae.csrf']}">
-    <div class="form-g">
-      <div class="campo" th:classappend="${errores['cip'] != null} ? 'mal'">
-        <label for="cip">CIP</label>
-        <input class="ctrl" id="cip" name="cip" maxlength="10" autocomplete="off" required th:value="${f.cip()}">
-        <span class="ay">De 1 a 10 letras o números; no se puede repetir.</span>
-        <span class="er" th:text="${errores['cip']}"></span>
+    <fieldset>
+      <legend>Identificación</legend>
+      <div class="form-g">
+        <div class="campo" th:classappend="${errores['cip'] != null} ? 'mal'">
+          <label for="cip">CIP</label>
+          <input class="ctrl" id="cip" name="cip" maxlength="10" autocomplete="off" required data-patron="[A-Za-z0-9]{1,10}" data-msg="Solo letras y números, hasta 10." th:value="${f.cip()}">
+          <span class="ay">Hasta 10 letras o números; no se repite.</span>
+          <span class="er" th:text="${errores['cip']}"></span>
+        </div>
+        <div class="campo" th:classappend="${errores['nombres'] != null} ? 'mal'">
+          <label for="nombres">Nombres</label>
+          <input class="ctrl" id="nombres" name="nombres" maxlength="60" autocomplete="off" required th:value="${f.nombres()}">
+          <span class="er" th:text="${errores['nombres']}"></span>
+        </div>
+        <div class="campo" th:classappend="${errores['apellidos'] != null} ? 'mal'">
+          <label for="apellidos">Apellidos</label>
+          <input class="ctrl" id="apellidos" name="apellidos" maxlength="60" autocomplete="off" required th:value="${f.apellidos()}">
+          <span class="er" th:text="${errores['apellidos']}"></span>
+        </div>
       </div>
-      <div class="campo" th:classappend="${errores['nombres'] != null} ? 'mal'">
-        <label for="nombres">Nombres</label>
-        <input class="ctrl" id="nombres" name="nombres" maxlength="60" autocomplete="off" required th:value="${f.nombres()}">
-
-        <span class="er" th:text="${errores['nombres']}"></span>
+    </fieldset>
+    <fieldset>
+      <legend>Asignación</legend>
+      <div class="form-g">
+        <div class="campo" th:classappend="${errores['comisariaId'] != null} ? 'mal'">
+          <label for="comisariaId">Comisaría</label>
+          <select class="ctrl" id="comisariaId" name="comisariaId" required><option value="">Elija la comisaría</option><option th:each="o : ${comisarias}" th:value="${o.id()}" th:text="${o.texto()}" th:selected="${f.comisariaId() == '' + o.id()}"></option></select>
+          <span class="er" th:text="${errores['comisariaId']}"></span>
+        </div>
+        <div class="campo" th:classappend="${errores['rangoId'] != null} ? 'mal'">
+          <label for="rangoId">Rango</label>
+          <select class="ctrl" id="rangoId" name="rangoId" required><option value="">Elija el rango</option><option th:each="o : ${rangos}" th:value="${o.id()}" th:text="${o.texto()}" th:selected="${f.rangoId() == '' + o.id()}"></option></select>
+          <span class="er" th:text="${errores['rangoId']}"></span>
+        </div>
+        <div class="campo" th:classappend="${errores['especialidadId'] != null} ? 'mal'">
+          <label for="especialidadId">Especialidad</label>
+          <select class="ctrl" id="especialidadId" name="especialidadId" required><option value="">Elija la especialidad</option><option th:each="o : ${especialidades}" th:value="${o.id()}" th:text="${o.texto()}" th:selected="${f.especialidadId() == '' + o.id()}"></option></select>
+          <span class="er" th:text="${errores['especialidadId']}"></span>
+        </div>
+        <div class="campo" th:classappend="${errores['supervisorId'] != null} ? 'mal'">
+          <label for="supervisorId">Supervisor</label>
+          <select class="ctrl" id="supervisorId" name="supervisorId" th:disabled="${f.comisariaId() == null or f.comisariaId() == ''}" aria-describedby="sup-ay"><option value="">Sin supervisor</option><option th:each="o : ${supervisores}" th:value="${o.id()}" th:text="${o.texto()}" th:selected="${f.supervisorId() == '' + o.id()}"></option></select>
+          <span class="ay" id="sup-ay" th:text="${f.comisariaId() == null or f.comisariaId() == ''} ? 'Elija primero la comisaría: los supervisores dependen de ella.' : 'Teniente, capitán o comisario activo de la comisaría elegida.'">Supervisor</span>
+          <span class="er" th:text="${errores['supervisorId']}"></span>
+        </div>
+        <div class="campo" th:classappend="${errores['estado'] != null} ? 'mal'">
+          <label for="estado">Estado</label>
+          <select class="ctrl" id="estado" name="estado" required><option value="ACTIVE" th:selected="${f.estado() == 'ACTIVE'}">Activo</option><option value="INACTIVE" th:selected="${f.estado() == 'INACTIVE'}">Inactivo</option></select>
+          <span class="er" th:text="${errores['estado']}"></span>
+        </div>
       </div>
-      <div class="campo" th:classappend="${errores['apellidos'] != null} ? 'mal'">
-        <label for="apellidos">Apellidos</label>
-        <input class="ctrl" id="apellidos" name="apellidos" maxlength="60" autocomplete="off" required th:value="${f.apellidos()}">
-
-        <span class="er" th:text="${errores['apellidos']}"></span>
-      </div>
-      <div class="campo" th:classappend="${errores['comisariaId'] != null} ? 'mal'">
-        <label for="comisariaId">Comisaría</label>
-        <select class="ctrl" id="comisariaId" name="comisariaId" required><option value="">Elija la comisaría</option><option th:each="o : ${comisarias}" th:value="${o.id()}" th:text="${o.texto()}" th:selected="${f.comisariaId() == '' + o.id()}"></option></select>
-
-        <span class="er" th:text="${errores['comisariaId']}"></span>
-      </div>
-      <div class="campo" th:classappend="${errores['rangoId'] != null} ? 'mal'">
-        <label for="rangoId">Rango</label>
-        <select class="ctrl" id="rangoId" name="rangoId" required><option value="">Elija el rango</option><option th:each="o : ${rangos}" th:value="${o.id()}" th:text="${o.texto()}" th:selected="${f.rangoId() == '' + o.id()}"></option></select>
-
-        <span class="er" th:text="${errores['rangoId']}"></span>
-      </div>
-      <div class="campo" th:classappend="${errores['especialidadId'] != null} ? 'mal'">
-        <label for="especialidadId">Especialidad</label>
-        <select class="ctrl" id="especialidadId" name="especialidadId" required><option value="">Elija la especialidad</option><option th:each="o : ${especialidades}" th:value="${o.id()}" th:text="${o.texto()}" th:selected="${f.especialidadId() == '' + o.id()}"></option></select>
-
-        <span class="er" th:text="${errores['especialidadId']}"></span>
-      </div>
-      <div class="campo" th:classappend="${errores['supervisorId'] != null} ? 'mal'">
-        <label for="supervisorId">Supervisor</label>
-        <select class="ctrl" id="supervisorId" name="supervisorId"><option value="">Sin supervisor</option><option th:each="o : ${supervisores}" th:value="${o.id()}" th:text="${o.texto()}" th:selected="${f.supervisorId() == '' + o.id()}"></option></select>
-        <span class="ay">Teniente, capitán o comisario activo de la comisaría elegida.</span>
-        <span class="er" th:text="${errores['supervisorId']}"></span>
-      </div>
-      <div class="campo" th:classappend="${errores['estado'] != null} ? 'mal'">
-        <label for="estado">Estado</label>
-        <select class="ctrl" id="estado" name="estado" required><option value="ACTIVE" th:selected="${f.estado() == 'ACTIVE'}">Activo</option><option value="INACTIVE" th:selected="${f.estado() == 'INACTIVE'}">Inactivo</option></select>
-
-        <span class="er" th:text="${errores['estado']}"></span>
-      </div>
-    </div>
+    </fieldset>
     <div class="form-pie">
+      <span class="ay ad-falta" aria-live="polite"></span>
       <a class="btn btn-s" th:href="@{/admin/personal}">Cancelar</a>
       <button class="btn btn-p" type="submit" th:text="${actual == null} ? 'Crear oficial' : 'Guardar cambios'">Guardar</button>
     </div>

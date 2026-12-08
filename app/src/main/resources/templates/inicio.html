@@ -48,7 +48,7 @@
         <h2 id="ad-rev-t"><svg class="i s16" aria-hidden="true"><use href="#i-clipboard-check"/></svg>Datos por revisar</h2>
         <ul>
           <li th:each="r : ${revisar}">
-            <a th:if="${r.total() > 0}" th:href="@{${r.href()}}" class="hay"><span class="ad-rev-i"><svg class="i s16" aria-hidden="true"><use th:href="'#i-' + ${r.icono()}"/></svg></span><span th:text="${r.texto()}">Asunto</span><b th:text="${r.total()}">0</b></a>
+            <a th:if="${r.total() > 0}" th:href="@{${r.href()}}" class="hay"><span class="ad-rev-i"><svg class="i s16" aria-hidden="true"><use th:href="'#i-' + ${r.icono()}"/></svg></span><span th:text="${r.texto()}">Asunto</span><b th:text="${#numbers.formatInteger(r.total(), 1, 'POINT')}">0</b></a>
             <div th:if="${r.total() == 0}"><span class="ad-rev-i"><svg class="i s16" aria-hidden="true"><use href="#i-circle-check"/></svg></span><span th:text="${r.texto()}">Asunto</span><b>0</b></div>
           </li>
         </ul>
@@ -279,23 +279,28 @@
         </div>
       </section>
       <section class="caja">
-        <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-shield-user"/></svg>Comisarías por división</h2></div><small>Abre la lista filtrada</small></div>
-        <ul class="ad-barras" style="--c:#8A6A1F">
-          <li th:each="r : ${porDivision}"><a th:href="@{${r.href()}}"><span th:text="${r.texto()}">Nombre</span><span class="ad-riel" aria-hidden="true"><i th:style="'width:' + ${r.ancho()} + '%'"></i></span><b th:text="${r.valor()}">0</b></a></li>
-        </ul>
+        <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-landmark"/></svg>Divisiones policiales</h2></div><small>Reparto de comisarías y personal</small></div>
+        <table class="ad-resumen">
+          <thead><tr><th scope="col"><span class="sr">Medida</span></th><th scope="col">De menor a mayor</th><th scope="col">Promedio</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Divisiones</th><td colspan="2" th:text="${divisiones.total()}">0</td></tr>
+            <tr><th scope="row">Comisarías por división</th><td th:text="${divisiones.comisarias()}">0</td><td th:text="${divisiones.comisariasPromedio()}">0</td></tr>
+            <tr><th scope="row">Oficiales por comisaría</th><td th:text="${divisiones.oficiales()}">0</td><td th:text="${divisiones.oficialesPromedio()}">0</td></tr>
+          </tbody>
+        </table>
       </section>
     </div>
     <div class="pila">
       <section class="caja">
-        <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>Personal por rango</h2></div><small>Activos e inactivos</small></div>
+        <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>Personal por rango</h2></div><small>Por jerarquía · activos e inactivos</small></div>
         <ul class="ad-barras" style="--c:#2B63A6">
-          <li th:each="r : ${porRango}"><a th:href="@{${r.href()}}"><span th:text="${r.texto()}">Nombre</span><span class="ad-riel" aria-hidden="true"><i th:style="'width:' + ${r.ancho()} + '%'"></i></span><b th:text="${r.valor()}">0</b></a></li>
+          <li th:each="r : ${porRango}"><a th:href="@{${r.href()}}"><span th:text="${r.texto()}">Nombre</span><span class="ad-riel" aria-hidden="true"><i th:style="'width:' + ${r.ancho()} + '%'"></i></span><b th:text="${r.valor()}">0</b><small th:text="${r.porcentaje()}">0 %</small></a></li>
         </ul>
       </section>
       <section class="caja">
         <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-badge-check"/></svg>Personal por especialidad</h2></div><small>Activos e inactivos</small></div>
         <ul class="ad-barras" style="--c:#005643">
-          <li th:each="r : ${porEspecialidad}"><a th:href="@{${r.href()}}"><span th:text="${r.texto()}">Nombre</span><span class="ad-riel" aria-hidden="true"><i th:style="'width:' + ${r.ancho()} + '%'"></i></span><b th:text="${r.valor()}">0</b></a></li>
+          <li th:each="r : ${porEspecialidad}"><a th:href="@{${r.href()}}"><span th:text="${r.texto()}">Nombre</span><span class="ad-riel" aria-hidden="true"><i th:style="'width:' + ${r.ancho()} + '%'"></i></span><b th:text="${r.valor()}">0</b><small th:text="${r.porcentaje()}">0 %</small></a></li>
         </ul>
       </section>
     </div>

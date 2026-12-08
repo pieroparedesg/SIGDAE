@@ -67,6 +67,8 @@ public class AdminGeografiaController {
             String revision = sectores ? null : titulo(ver);
             m.addAttribute("totalComisarias", panel.datos().comisarias().size());
             m.addAttribute("totalSectores", panel.datos().sectores());
+            m.addAttribute("totalDivisiones", panel.datos().divisiones().size());
+            m.addAttribute("totalOficiales", panel.datos().oficialesActivos() + panel.datos().oficialesInactivos());
             if (revision != null) {
                 PanelAdmin.Panel p = panel.datos();
                 List<Comisaria> filas = "sin-sectores".equals(ver) ? p.sinSectores()

@@ -4,7 +4,7 @@
   'use strict';
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const sinTildes = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const hayModal = () => !!$('.modal-f');
+  const hayModal = () => !!$('.modal-f:not([hidden])');
 
   // «/» enfoca la búsqueda
   const q = $('#q');
@@ -98,26 +98,77 @@
     $(baja ? '[data-no]' : '[data-si]', capa).focus();
   }
 
+  // validación junto al campo; el botón principal queda inactivo hasta que todo sea válido
+  const problema = c => {
+    if (c.disabled) return '';
+    const v = c.value.trim();
+    if (c.required && !v) return c.tagName === 'SELECT' ? 'Elija una opción.' : 'Complete este campo.';
+    if (v && c.dataset.patron && !new RegExp('^(?:' + c.dataset.patron + ')$').test(v)) return c.dataset.msg;
+    return '';
+  };
+  const pintarCampo = c => {
+    const campo = c.closest('.campo'), er = $('.er', campo), msg = problema(c);
+    campo.classList.toggle('mal', !!msg);
+    if (er) er.textContent = msg;
+  };
+  const validable = form => {
+    const boton = $('button[type=submit]', form), falta = $('.ad-falta', form);
+    const revisar = () => {
+      const mal = campos(form).some(c => problema(c));
+      boton.disabled = mal;
+      if (falta) falta.textContent = mal ? 'Complete los campos obligatorios para continuar.' : '';
+    };
+    campos(form).forEach(c => {
+      c.addEventListener('blur', () => { if (c.dataset.tocado) pintarCampo(c); });
+      ['input', 'change'].forEach(ev => c.addEventListener(ev, () => { c.dataset.tocado = '1'; pintarCampo(c); revisar(); }));
+    });
+    revisar();
+    return revisar;
+  };
+
   $$('form[data-confirmar]').forEach(form => {
-    campos(form).forEach(c => { c.dataset.antes = mostrado(c); c.addEventListener('input', () => c.closest('.campo').classList.remove('mal')); });
+    campos(form).forEach(c => { c.dataset.antes = mostrado(c); });
+    const revisar = form.dataset.confirmar === 'baja' ? null : validable(form);
+    form.addEventListener('revisar', () => revisar && revisar());
     form.addEventListener('submit', e => {
       e.preventDefault();
-      const faltan = campos(form).filter(c => (c.required && !c.value.trim()) || (c.pattern && c.value && !new RegExp('^(?:' + c.pattern + ')$').test(c.value.trim())));
-      if (faltan.length) {
-        faltan.forEach(c => { const campo = c.closest('.campo'), er = $('.er', campo); campo.classList.add('mal'); if (er && !er.textContent.trim()) er.textContent = 'Complete este campo.'; });
-        faltan[0].focus();
-        return;
-      }
       const tipo = form.dataset.confirmar;
+      if (tipo !== 'baja' && campos(form).some(c => problema(c))) { campos(form).forEach(pintarCampo); return; }
       let filas = [];
       if (tipo === 'alta') filas = campos(form).filter(c => mostrado(c)).map(c => [rotulo(c), null, mostrado(c)]);
       if (tipo === 'cambio') {
         filas = campos(form).filter(c => mostrado(c) !== c.dataset.antes).map(c => [rotulo(c), c.dataset.antes, mostrado(c)]);
-        if (!filas.length && !conErrorPrevio) { window.sigdaeToast ? window.sigdaeToast('No hay cambios para guardar') : avisarSinCambios(form); return; }
+        if (!filas.length && !conErrorPrevio) { avisarSinCambios(form); return; }
         if (!filas.length) filas = campos(form).filter(c => mostrado(c)).map(c => [rotulo(c), null, mostrado(c)]);
       }
       abrir(form, filas, e.submitter);
     });
+  });
+
+  // modal de alta de los catálogos: tiene sus campos dentro y es en sí la confirmación
+  $$('[data-abrir]').forEach(boton => {
+    const capa = document.getElementById(boton.dataset.abrir);
+    if (!capa) return;
+    const form = $('form', capa);
+    validable(form);
+    const teclas = e => {
+      if (e.key === 'Escape') { e.preventDefault(); cerrar(); return; }
+      if (e.key !== 'Tab') return;
+      const f = $$('input:not([type=hidden]), button:not([disabled])', capa), i = f.indexOf(document.activeElement);
+      e.preventDefault();
+      f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+    };
+    const abrirAlta = () => { capa.hidden = false; document.body.classList.add('capa-abierta'); document.addEventListener('keydown', teclas); campos(form)[0].focus(); };
+    const cerrar = () => { capa.hidden = true; document.body.classList.remove('capa-abierta'); document.removeEventListener('keydown', teclas); boton.focus(); };
+    boton.addEventListener('click', abrirAlta);
+    capa.addEventListener('click', e => { if (e.target === capa || e.target.closest('[data-no]')) cerrar(); });
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      if (campos(form).some(c => problema(c))) { campos(form).forEach(pintarCampo); return; }
+      $('button[type=submit]', form).disabled = true;
+      HTMLFormElement.prototype.submit.call(form);
+    });
+    if (capa.dataset.reabrir) abrirAlta();
   });
 
   function avisarSinCambios(form) {
@@ -137,17 +188,22 @@
 
   const comisaria = $('#comisariaId'), sup = $('#supervisorId');
   if (comisaria && sup) {
+    const ayuda = $('#sup-ay');
     comisaria.addEventListener('change', async () => {
       const actual = sup.value;
       sup.innerHTML = '<option value="">Sin supervisor</option>';
+      sup.disabled = true;
+      ayuda.textContent = comisaria.value ? 'Cargando los supervisores…' : 'Elija primero la comisaría: los supervisores dependen de ella.';
       if (!comisaria.value) return;
       try {
         const r = await fetch(document.body.dataset.api + '/supervisores?comisaria=' + encodeURIComponent(comisaria.value), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
         if (!r.ok) throw new Error();
         (await r.json()).forEach(o => { const op = document.createElement('option'); op.value = o.id; op.textContent = o.texto; if (String(o.id) === actual) op.selected = true; sup.appendChild(op); });
+        ayuda.textContent = 'Teniente, capitán o comisario activo de la comisaría elegida.';
       } catch (e) {
-        const op = document.createElement('option'); op.value = ''; op.textContent = 'No se pudo cargar la lista de supervisores'; sup.appendChild(op);
+        ayuda.textContent = 'No se pudo cargar la lista de supervisores. Vuelva a elegir la comisaría.';
       }
+      sup.disabled = false;
     });
   }
 })();

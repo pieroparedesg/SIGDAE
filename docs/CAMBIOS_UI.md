@@ -758,3 +758,11 @@ Verificado con datos reales el 07/12/2026: detective (Próximas 2, Pendientes 2,
 - **Corregido:** «Nueva rango», «1 oficiales», separador de miles distinto entre el inicio y las listas.
 - **Funciones del paquete sin pantalla** (no hay lectura para listarlas o no se expusieron): zonas, divisiones, juntas vecinales, canales, establecimientos, extorsionadores, baja de oficial, de comisaría y alta o baja de sector. Del prototipo antiguo no van el libro de auditoría ni el mapa de contornos: el rol no tiene función de lectura para eso.
 - **Sin probar contra la base:** no se confirmó ninguna escritura; se verificó que el modal envía el formulario correcto con el envío sustituido en el navegador.
+
+## Administrador: diagnóstico de datos y pulido (07/12/2026)
+
+**Diagnóstico (leído por la aplicación, solo GET).** El script 08 arma los nombres con `MOD(id, 20)`: solo hay 20 combinaciones (más los 7 de la presentación, 27 nombres en 13.000 oficiales). Nombre y comisaría coinciden cada 2.180 ids (20 × 109). 12.993 oficiales comparten nombre con otro de su comisaría (2.180 grupos de 5 o 6, las 109 comisarías); 2.994 de ellos tienen casos activos (12.661 casos). Ningún oficial de la presentación está en un grupo repetido; analista01 y admin01 no tienen fila en `officer`.
+**Sectores.** `sector` solo guarda nombre, descripción y contorno; el script 42 cambió el contorno y no cargó distrito. Se ocultó la columna Descripción (sigue editable en el formulario).
+**Script `47_unique_officer_names.sql` (sin ejecutar).** Por defecto hace la prueba y termina en `ROLLBACK`; para aplicar, `c_apply := TRUE`. Simulado en memoria: 10.813 renombrados, 0 repetidos por comisaría, 1.627 nombres distintos (cada nombre original queda una vez por comisaría, hasta 109 homónimos en todo el sistema).
+
+**Interfaz.** Tablas sin scroll interno y con encabezado fijo; nómina en memoria (`Nomina`, unos 2 s la primera vez) para ordenar columnas, buscar CIP exacto y contar homónimos; alta de catálogos en modal; candado con motivo; «Fiscalía NN» en pantalla; cuatro KPIs en Geografía; formularios por secciones con validación en línea; rangos por jerarquía (orden fijado en la aplicación: la base no lo guarda); divisiones en tabla resumen.

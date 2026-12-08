@@ -169,6 +169,25 @@ public class Etiquetas {
         };
     }
 
+    /** Jerarquia para ordenar (0 = mayor). La base no guarda el orden; un rango nuevo va al final. */
+    public int ordenRango(String codigo) {
+        int i = JERARQUIA.indexOf(codigo);
+        return i < 0 ? JERARQUIA.size() : i;
+    }
+
+    private static final java.util.List<String> JERARQUIA = java.util.List.of(
+            "COMMANDER", "CAPTAIN", "LIEUTENANT", "SERGEANT", "SUBOFFICER_1", "SUBOFFICER_2", "SUBOFFICER");
+
+    /** «PROSECUTOR_OFFICE_07» se muestra como «Fiscalía 07»; un nombre ya escrito se deja igual. */
+    public String fiscalia(String codigo) {
+        return nombreFiscalia(codigo);
+    }
+
+    static String nombreFiscalia(String codigo) {
+        return codigo != null && codigo.startsWith("PROSECUTOR_OFFICE_")
+                ? "Fiscalía " + codigo.substring("PROSECUTOR_OFFICE_".length()) : codigo;
+    }
+
     public String especialidad(String codigo) {
         return switch (codigo == null ? "" : codigo) {
             case "INVESTIGATION" -> "Investigación";

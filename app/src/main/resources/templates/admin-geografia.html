@@ -20,11 +20,15 @@
   <div class="aviso ok" role="status" th:if="${exito != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-check"/></svg><span th:text="${exito}"></span></div>
   <div class="aviso mal" role="alert" tabindex="-1" th:if="${error != null}"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span th:text="${error}"></span></div>
 
-  <nav class="inds filtro ad-vistas" aria-label="Vista" th:if="${totalComisarias != null}">
+  <nav class="inds filtro ad-vistas" aria-label="Resumen y vista" th:if="${totalComisarias != null}">
     <a class="ind t-oro" th:href="@{/admin/geografia(vista='comisarias')}" th:attr="aria-current=${vista == 'comisarias'} ? 'page'">
       <span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use href="#i-shield-user"/></svg></span><span class="ind-t">Comisarías</span></span><b class="ind-v" th:text="${#numbers.formatInteger(totalComisarias, 1, 'POINT')}">0</b></a>
     <a class="ind t-azul" th:href="@{/admin/geografia(vista='sectores')}" th:attr="aria-current=${vista == 'sectores'} ? 'page'">
       <span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use href="#i-map-pin"/></svg></span><span class="ind-t">Sectores</span></span><b class="ind-v" th:text="${#numbers.formatInteger(totalSectores, 1, 'POINT')}">0</b></a>
+    <div class="ind t-verde">
+      <span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use href="#i-landmark"/></svg></span><span class="ind-t">Divisiones</span></span><b class="ind-v" th:text="${totalDivisiones}">0</b></div>
+    <a class="ind t-gris" th:href="@{/admin/personal}">
+      <span class="ind-h"><span class="ind-ico"><svg class="i s16" aria-hidden="true"><use href="#i-users"/></svg></span><span class="ind-t">Oficiales</span></span><b class="ind-v" th:text="${#numbers.formatInteger(totalOficiales, 1, 'POINT')}">0</b></a>
   </nav>
 
   <section class="caja">
@@ -45,7 +49,7 @@
       <span class="cnt" th:if="${pag != null}" th:text="${#numbers.formatInteger(pag.total(), 1, 'POINT')} + (${vista == 'sectores'} ? (${pag.total() == 1} ? ' sector' : ' sectores') : (${pag.total() == 1} ? ' comisaría' : ' comisarías'))">0</span>
     </form>
     <th:block th:if="${pag != null}">
-    <div class="tw" th:if="${!pag.filas().isEmpty() and vista == 'comisarias'}"><table>
+    <div class="tw ad-tw" th:if="${!pag.filas().isEmpty() and vista == 'comisarias'}"><table>
       <thead><tr><th>Comisaría</th><th>División</th><th>Dirección</th><th>Teléfono</th><th>Sectores</th><th>Oficiales</th><th class="c-acc"><span class="sr">Acción</span></th></tr></thead>
       <tbody><tr th:each="c : ${pag.filas()}">
         <td><div class="ad-nom"><span class="mod-ico" style="--mc:#8A6A1F"><svg class="i s16" aria-hidden="true"><use href="#i-shield-user"/></svg></span><span><b th:text="${c.nombre()}">Nombre</b><span class="s num" th:text="'N.° ' + ${c.id()}">N</span></span></div></td>
@@ -56,12 +60,12 @@
         <td class="c-acc"><a class="btn btn-s btn-ch" th:href="@{'/admin/geografia/comisarias/' + ${c.id()}}" th:attr="aria-label='Editar ' + ${c.nombre()}"><svg class="i s16" aria-hidden="true"><use href="#i-file-pen"/></svg>Editar</a></td>
       </tr></tbody>
     </table></div>
-    <div class="tw" th:if="${!pag.filas().isEmpty() and vista == 'sectores'}"><table>
-      <thead><tr><th>Sector</th><th>Comisaría</th><th>Descripción</th><th>Denuncias</th><th class="c-acc"><span class="sr">Acción</span></th></tr></thead>
+    <div class="tw ad-tw" th:if="${!pag.filas().isEmpty() and vista == 'sectores'}"><table>
+      <thead><tr><th>Sector</th><th>Comisaría</th><th>Denuncias</th><th class="c-acc"><span class="sr">Acción</span></th></tr></thead>
       <tbody><tr th:each="s : ${pag.filas()}">
         <td><div class="ad-nom"><span class="mod-ico" style="--mc:#2B63A6"><svg class="i s16" aria-hidden="true"><use href="#i-map-pin"/></svg></span><span><b th:text="${s.nombre()}">Sector</b><span class="s num" th:text="'N.° ' + ${s.id()}">N</span></span></div></td>
         <td th:text="${s.comisaria()}">Comisaría</td>
-        <td th:text="${s.descripcion() != null} ? ${@textos.descripcion(s.descripcion())} : '—'">—</td><td class="num" th:text="${#numbers.formatInteger(s.denuncias(), 1, 'POINT')}">0</td>
+        <td class="num" th:text="${#numbers.formatInteger(s.denuncias(), 1, 'POINT')}">0</td>
         <td class="c-acc"><a class="btn btn-s btn-ch" th:href="@{'/admin/geografia/sectores/' + ${s.id()}}" th:attr="aria-label='Editar ' + ${s.nombre()}"><svg class="i s16" aria-hidden="true"><use href="#i-file-pen"/></svg>Editar</a></td>
       </tr></tbody>
     </table></div>

@@ -121,7 +121,10 @@ public class InicioController {
     public record CatalogoResumen(String titulo, int valores, String href, String icono, String color, String nota) { }
 
     /** Barra de un reparto (personal por rango, comisarias por division...): {@code ancho} en porcentaje. */
-    public record Reparto(String texto, String valor, int ancho, String href) { }
+    public record Reparto(String texto, String valor, String porcentaje, int ancho, String href) { }
+
+    /** Resumen compacto de las divisiones policiales. */
+    public record Divisiones(int total, String comisarias, String comisariasPromedio, String oficiales, String oficialesPromedio) { }
 
     /** Un asunto por revisar. */
     public record Revision(String icono, String texto, int total, String href) { }
@@ -702,6 +705,7 @@ public class InicioController {
         revisar.add(new Revision("users", "Comisarías sin oficiales", p.sinOficiales().size(), "/admin/geografia?ver=sin-oficiales"));
         revisar.add(new Revision("shield-alert", "Comisarías sin comandante activo", p.sinComandante().size(), "/admin/geografia?ver=sin-comandante"));
         revisar.add(new Revision("user-x", "Oficiales inactivos con casos activos", p.inactivosConCasos().size(), "/admin/personal?estado=INACTIVE"));
+        revisar.add(new Revision("users-round", "Oficiales con nombre repetido en su comisaría", p.repetidos(), "/admin/personal?repetidos=1"));
         m.addAttribute("revisar", revisar);
 
         List<CatalogoResumen> cats = new ArrayList<>();
@@ -711,20 +715,35 @@ public class InicioController {
             cats.add(new CatalogoResumen(c.titulo(), items.size(), "/admin?tipo=" + c.slug(), c.icono(), c.color(), nota));
         });
         m.addAttribute("catalogos", cats);
-        m.addAttribute("porRango", reparto(p.catalogos().get(Catalogo.RANGOS), etiquetas::rango, "rango"));
-        m.addAttribute("porEspecialidad", reparto(p.catalogos().get(Catalogo.ESPECIALIDADES), etiquetas::especialidad, "especialidad"));
-        long max = p.divisiones().stream().mapToLong(d -> d.comisarias()).max().orElse(1);
-        m.addAttribute("porDivision", p.divisiones().stream().map(d -> new Reparto(d.nombre(), miles(d.comisarias()),
-                (int) Math.round(100.0 * d.comisarias() / Math.max(1, max)), "/admin/geografia?division=" + d.id())).toList());
+        m.addAttribute("porRango", reparto(p.catalogos().get(Catalogo.RANGOS), etiquetas::rango, "rango",
+                java.util.Comparator.comparingInt(i -> etiquetas.ordenRango(i.nombre()))));
+        m.addAttribute("porEspecialidad", reparto(p.catalogos().get(Catalogo.ESPECIALIDADES), etiquetas::especialidad,
+                "especialidad", (x, y) -> Long.compare(y.enUso(), x.enUso())));
+        var porDivision = p.divisiones().stream().mapToLong(d -> d.comisarias()).summaryStatistics();
+        var porComisaria = p.comisarias().stream().mapToLong(c -> c.oficiales()).summaryStatistics();
+        m.addAttribute("divisiones", new Divisiones(p.divisiones().size(), rango(porDivision), decimal(porDivision.getAverage()),
+                rango(porComisaria), decimal(porComisaria.getAverage())));
+    }
+
+    private static String rango(java.util.LongSummaryStatistics s) {
+        return s.getCount() == 0 ? "—" : s.getMin() == s.getMax() ? miles(s.getMin()) : miles(s.getMin()) + " a " + miles(s.getMax());
+    }
+
+    private static String decimal(double v) {
+        return String.format(java.util.Locale.US, "%.1f", v).replace('.', ',');
     }
 
     private static List<Reparto> reparto(List<pe.edu.unmsm.sigdae.admin.Datos.Item> items,
-                                         java.util.function.Function<String, String> nombre, String filtro) {
+                                         java.util.function.Function<String, String> nombre, String filtro,
+                                         java.util.Comparator<pe.edu.unmsm.sigdae.admin.Datos.Item> orden) {
         long max = items.stream().mapToLong(i -> i.enUso()).max().orElse(1);
-        return items.stream().sorted((x, y) -> Long.compare(y.enUso(), x.enUso()))
-                .map(i -> new Reparto(nombre.apply(i.nombre()), miles(i.enUso()),
-                        (int) Math.round(100.0 * i.enUso() / Math.max(1, max)), "/admin/personal?" + filtro + "=" + i.id()))
-                .toList();
+        long total = items.stream().mapToLong(i -> i.enUso()).sum();
+        return items.stream().sorted(orden).map(i -> {
+            double pct = 100.0 * i.enUso() / Math.max(1, total);
+            return new Reparto(nombre.apply(i.nombre()), miles(i.enUso()),
+                    i.enUso() > 0 && pct < 0.1 ? "<0,1 %" : decimal(pct) + " %",
+                    (int) Math.round(100.0 * i.enUso() / Math.max(1, max)), "/admin/personal?" + filtro + "=" + i.id());
+        }).toList();
     }
 
     private static String miles(long n) {

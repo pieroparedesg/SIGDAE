@@ -151,6 +151,10 @@ public class ShellAdvice {
                 avisos.add(new Aviso("user-x", plural(p.inactivosConCasos().size(), "oficial inactivo con casos activos",
                         "oficiales inactivos con casos activos"), "Ver los inactivos", "/admin/personal?estado=INACTIVE", null));
             }
+            if (p.repetidos() > 0) {
+                avisos.add(new Aviso("users", String.format(java.util.Locale.US, "%,d", p.repetidos()).replace(',', '.')
+                        + " oficiales con nombre repetido en su comisaría", "Ver la lista", "/admin/personal?repetidos=1", null));
+            }
             return new Shell(List.copyOf(avisos), 0, null, false);
         } catch (SQLException e) {
             log.warn("No se pudieron calcular los avisos de la cabecera del rol ADMIN (ORA-{})", String.format("%05d", e.getErrorCode()));
