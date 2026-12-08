@@ -13,7 +13,8 @@ public final class Resultados {
     public record Conteo(long id, String codigo, String texto, long total) { }
 
     public record Resumen(long total, String primera, String ultima, Map<Long, Long> sectores, long min, long max,
-                          List<Conteo> porModalidad, List<Conteo> porEstado) { }
+                          List<Conteo> porModalidad, List<Conteo> porEstado,
+                          List<pe.edu.unmsm.sigdae.web.Estadistica.Clase> clases) { }
 
     public record Celda(double lat, double lon, long total, Long id, double[] limites) { }
 

@@ -731,3 +731,13 @@ Verificado con datos reales el 07/12/2026: detective (Próximas 2, Pendientes 2,
 - No disponible con las consultas del rol: nombre de comisaría, distrito, tiempos de validación.
 - Los recuadros que se ven en el mar son del mapa base de OpenStreetMap (áreas protegidas de islas), no sectores.
 - **Pendiente de base (no corregido):** `23_security_grants.sql` da a `role_analyst` SELECT sobre `v_complaint_summary`, que tiene nombre del denunciante y dirección. La aplicación no la usa, pero el usuario Oracle del analista podría leerla.
+
+## Analista: rediseño analítico y privacidad (07/12/2026)
+
+- **`database/46_analyst_privacy.sql` (NO ejecutado; lo corre el usuario como SIGDAE).** Revoca a `role_analyst`: SELECT `v_complaint_summary` (denunciante y dirección), EXECUTE `pkg_crime_map` (`complaints_near` devuelve la dirección) y SELECT `v_detective_workload` (datos del personal). Comprueba contra el diccionario y trae la prueba manual para `u_analyst01`. Ninguna pantalla depende de esos permisos. Si se vuelve a correr el script 23, hay que correr el 46 de nuevo.
+- Periodos «Último año» (defecto), «Últimos 90 días» y «Todo el periodo» en Inicio, Mapa y Reportes; la variación es contra el periodo anterior de igual largo («Todo» no tiene). 
+- Cálculos en la aplicación (`web/Estadistica.java`, `web/Analisis.java`), probados en `EstadisticaTest` contra valores hechos a mano. Respuestas guardadas 5 minutos.
+- Tendencia: la regresión usa solo tramos completos y con carga de datos; el fin de la carga se detecta (3 semanas seguidas sin denuncias en las últimas 26). «Todo el periodo» se agrupa solo por mes.
+- Gráficas en SVG propio (`js/analista-graficas.js`), sin biblioteca ni CDN. Mapa de calor YlOrRd por cuantiles (`js/analista-calor.js`).
+- Mapa: capas «Calor por sector / Grupos / Puntos» y serie mensual del sector (`/analista/api/serie`). Sin capa de densidad.
+- Omitido por falta de consultas: nombre de comisaría y distrito, tiempo medio de validación o resolución, paso real entre estados (embudo), monto exigido, denuncias por hora del día.

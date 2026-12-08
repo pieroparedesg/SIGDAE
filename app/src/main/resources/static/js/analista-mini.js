@@ -1,11 +1,10 @@
-/* SIGDAE · mini-mapa del inicio del analista: intensidad por sector de los últimos 90 días, solo lectura.
+/* SIGDAE · mini mapa de calor del inicio del analista, solo lectura, con el periodo elegido.
    Usa las mismas respuestas del mapa del delito (/analista/api/sectores y /resumen). */
 (function () {
   'use strict';
   const el = document.getElementById('ana-mini');
   if (!el || !window.L) return;
-  const RAMPA = ['#EAF2EC', '#A6CDB8', '#4F9577', '#005643'];
-  const color = t => RAMPA[Math.min(RAMPA.length - 1, Math.floor(t * RAMPA.length))];
+  const calor = window.SIGDAE.calor;
   const mapa = L.map(el, { zoomControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false,
     boxZoom: false, keyboard: false, touchZoom: false, zoomSnap: .1 });
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -14,13 +13,14 @@
   mapa.setView([-12.05, -77.04], 10);
   const pedir = ruta => fetch(el.dataset.api + ruta, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
     .then(r => { if (!r.ok) throw new Error(); return r.json(); });
+  const ley = document.getElementById('ana-mini-ley');
   Promise.all([pedir('/sectores'), pedir('/resumen?desde=' + el.dataset.desde)]).then(([gj, r]) => {
     const capa = L.geoJSON(gj, {
       interactive: false,
-      style: f => ({ color: '#5F746B', weight: .5, opacity: .7, fillColor: color(r.max ? (r.sectores[f.properties.id] || 0) / r.max : 0), fillOpacity: .85 })
+      style: f => ({ color: '#4B5563', weight: .5, opacity: .8, fillColor: calor.color(r.sectores[f.properties.id], r.clases), fillOpacity: .9 })
     }).addTo(mapa);
     // el grueso de los sectores es Lima y Callao: se ajusta a ellos y no a los extremos
     mapa.fitBounds(capa.getBounds().pad(-.12));
-    document.getElementById('ana-mini-ley').innerHTML = '<span>0</span><i style="background:linear-gradient(to right,' + RAMPA.join(',') + ')"></i><span>' + r.max + ' por sector</span>';
-  }).catch(() => { document.getElementById('ana-mini-ley').textContent = 'No se pudo cargar el mapa de intensidad.'; });
+    ley.innerHTML = calor.leyenda(r.clases, Object.values(r.sectores).filter(v => !v).length);
+  }).catch(() => { ley.textContent = 'No se pudo cargar el mapa de calor.'; });
 })();

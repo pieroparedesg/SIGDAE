@@ -2,61 +2,71 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <body>
 
-<!-- Ranking de sectores del periodo, con la diferencia frente al periodo anterior. -->
-<section th:fragment="ranking(lista, titulo, rango)" class="caja">
-  <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-map-pinned"/></svg><span th:text="${titulo}">Sectores</span></h2></div><small th:text="${rango}">periodo</small></div>
+<!-- Selector de periodo (y, en reportes, de agrupación). Se envía solo al cambiar (analista-graficas.js). -->
+<form th:fragment="periodo(accion, periodos, sel, porMes, rango)" class="caja an-barra" method="get" th:action="@{${accion}}" data-auto>
+  <div class="campo"><label for="an-periodo">Periodo</label>
+    <select class="ctrl" id="an-periodo" name="periodo">
+      <option th:each="p : ${periodos}" th:value="${p.codigo()}" th:text="${p.texto()}" th:selected="${p == sel}">periodo</option></select></div>
+  <div class="campo" th:if="${porMes != null}"><label for="an-detalle">Agrupar por</label>
+    <select class="ctrl" id="an-detalle" name="detalle">
+      <option value="semana" th:selected="${!porMes}" th:disabled="${sel.codigo() == 'todo'}">Semana</option>
+      <option value="mes" th:selected="${porMes}">Mes</option></select></div>
+  <p class="an-ventana" th:if="${rango != null}"><b th:text="${rango.texto()}">fechas</b>
+    <span th:text="${rango.hayAnterior()} ? 'Se compara con ' + ${rango.textoAnterior()} : 'Sin periodo anterior equivalente'">comparación</span></p>
+  <noscript><button class="btn btn-s" type="submit">Aplicar</button></noscript>
+</form>
+
+<!-- Variación frente al periodo anterior; si el anterior fue 0 no se inventa un porcentaje. -->
+<th:block th:fragment="delta(v)">
+  <span class="dif-s" th:if="${v.antes() != null}" th:classappend="${v.diferencia() > 0} ? 'sube' : (${v.diferencia() < 0} ? 'baja' : '')">
+    <svg class="i" aria-hidden="true"><use th:href="${v.diferencia() > 0} ? '#i-arrow-up-right' : (${v.diferencia() < 0} ? '#i-arrow-down-right' : '#i-minus')"/></svg>
+    <span th:text="(${v.diferencia() > 0} ? '+' : '') + ${v.diferencia()} + (${v.porcentaje() != null} ? ' (' + (${v.porcentaje() > 0} ? '+' : '') + ${v.porcentaje()} + ' %)' : ' (antes 0)')">+1</span></span>
+  <span class="dif-s" th:if="${v.antes() == null}">sin anterior</span>
+</th:block>
+
+<!-- Tendencia con regresión, media móvil y proyección (la dibuja analista-graficas.js). -->
+<section th:fragment="tendencia(t, datos)" class="caja an-card">
+  <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg><span th:text="${t.titulo()}">Tendencia</span></h2></div>
+    <dl class="an-cifras" th:if="${t.recta() != null}">
+      <div><dt th:text="'Cambio por ' + ${t.unidad()}">Cambio</dt><dd th:text="${#numbers.formatDecimal(t.recta().pendiente(), 1, 1)}">0</dd></div>
+      <div><dt>R²</dt><dd th:text="${#numbers.formatDecimal(t.recta().r2(), 1, 2)}">0</dd></div>
+    </dl></div>
   <div class="caja-b">
-    <ol class="ranking" th:if="${!lista.isEmpty()}">
-      <li th:each="p : ${lista}">
-        <span class="pos" th:text="${p.puesto()}">1</span>
-        <span><a th:href="@{/analista(sector=${p.sectorId()})}" th:text="${p.sector()}">Sector</a>
-          <small th:text="${p.actual()} + (${p.actual() == 1} ? ' denuncia' : ' denuncias') + ' · ' + ${p.anterior()} + ' en los 90 días anteriores'">detalle</small></span>
-        <span class="dif-s" th:classappend="${p.diferencia() > 0} ? 'sube' : (${p.diferencia() < 0} ? 'baja' : '')">
-          <svg class="i" aria-hidden="true"><use th:href="${p.diferencia() > 0} ? '#i-arrow-up-right' : (${p.diferencia() < 0} ? '#i-arrow-down-right' : '#i-minus')"/></svg>
-          <span th:text="(${p.diferencia() > 0} ? '+' : '') + ${p.diferencia()}">+1</span></span>
+    <p class="an-aviso" th:if="${t.aviso() != null}"><svg class="i s16" aria-hidden="true"><use href="#i-triangle-alert"/></svg><span th:text="${t.aviso()}">aviso</span></p>
+    <div class="an-graf" data-graf="tendencia" th:attr="data-g=${datos}"></div>
+    <p class="an-nota" th:text="'Método: recta de mínimos cuadrados sobre ' + (${t.unidad() == 'mes'} ? 'los meses completos' : 'las semanas completas') + ' con carga de datos; R² indica qué parte de la variación explica la recta (de 0 a 1). Media móvil de ' + ${t.ventana()} + (${t.unidad() == 'mes'} ? ' meses' : ' semanas') + '. La banda es el intervalo de predicción al 95 %: tendencia estadística, no pronóstico oficial.' + (${t.unidad() == 'mes'} ? ' Los meses no tienen el mismo número de días.' : '')">método</p>
+  </div>
+</section>
+
+<!-- Ranking de sectores: barras ordenadas con su variación. -->
+<section th:fragment="ranking(lista, titulo)" class="caja an-card">
+  <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-map-pinned"/></svg><span th:text="${titulo}">Sectores</span></h2></div></div>
+  <div class="caja-b">
+    <ol class="an-barras">
+      <li th:each="s : ${lista}">
+        <a class="an-rot" th:href="@{/analista(sector=${s.id()}, periodo=${periodo.codigo()})}" th:text="${s.puesto()} + '. ' + ${s.nombre()}">Sector</a>
+        <span class="an-pista"><i th:style="'width:' + ${lista[0].v().actual() > 0 ? s.v().actual() * 100 / lista[0].v().actual() : 0} + '%'"></i></span>
+        <b th:text="${s.v().actual()}">0</b>
+        <th:block th:replace="~{fragments/analista :: delta(${s.v()})}"></th:block>
       </li>
     </ol>
-    <p class="sin-dato" th:if="${lista.isEmpty()}">No hay denuncias registradas en este periodo.</p>
+    <p class="an-nota">Denuncias por sector en el periodo y su cambio frente al anterior equivalente.</p>
   </div>
 </section>
 
-<!-- Denuncias por semana (12 semanas completas), con valor al pasar el cursor o con el teclado. -->
-<section th:fragment="semanal(serie, total)" class="caja caja-graf">
-  <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg>Denuncias por semana</h2></div><small th:text="'Últimas 12 semanas completas' + (${total != null} ? ' · ' + ${#numbers.formatInteger(total, 1, 'COMMA')} + ' denuncias' : '')">12 semanas</small></div>
+<section th:fragment="modalidades(lista)" class="caja an-card">
+  <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg><span th:text="${lista[0].texto()} + ' es la modalidad más frecuente'">Modalidades</span></h2></div></div>
   <div class="caja-b">
-    <span class="gs">
-      <svg th:attr="data-valores=${serie}" data-unidad="semana" data-atras="1" role="img" focusable="false"></svg>
-      <span class="gs-eje"><span></span><span></span><span></span></span>
-    </span>
-    <p class="graf-nota">Semanas de lunes a domingo, hora de Lima. Una semana en cero significa que no hay denuncias registradas en la base.</p>
-  </div>
-</section>
-
-<section th:fragment="modalidades(lista, total)" class="caja">
-  <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg>Por modalidad</h2></div><small th:text="${#numbers.formatInteger(total, 1, 'COMMA')} + ' denuncias'">total</small></div>
-  <div class="caja-b llena"><div class="barras">
-    <div class="f" th:each="c : ${lista}">
-      <div><span class="td-mod"><th:block th:with="mi=${@etiquetas.modalidad(c.codigo()).icono()}"><th:block th:replace="~{fragments/modalidad :: ico(${mi}, true)}"></th:block></th:block><span th:text="${c.texto()}">Modalidad</span></span>
-        <span class="cifra"><b th:text="${#numbers.formatInteger(c.total(), 1, 'COMMA')}">0</b><small th:text="${c.porcentaje()} + ' %'">0 %</small></span></div>
-      <div class="p"><i th:style="'width:' + ${lista[0].total() > 0 ? c.total() * 100 / lista[0].total() : 0} + '%;--bc:' + ${c.color()}"></i></div>
-    </div>
-  </div></div>
-</section>
-
-<section th:fragment="estados(lista, total)" class="caja">
-  <div class="caja-h"><div class="caja-t"><h2><svg class="i" aria-hidden="true"><use href="#i-chart-column"/></svg>Por estado</h2></div><small>Todas las denuncias</small></div>
-  <div class="caja-b llena"><div class="dona">
-    <svg viewBox="0 0 42 42" role="img" th:aria-label="'Denuncias por estado, ' + ${#numbers.formatInteger(total, 1, 'COMMA')} + ' en total'">
-      <circle th:each="c : ${lista}" th:if="${c.total() > 0}" cx="21" cy="21" r="15.915" fill="none" stroke-width="7"
-              th:attr="stroke=${c.color()}, stroke-dasharray=${c.pct()} + ' ' + ${100 - c.pct()}, stroke-dashoffset=${c.desfase()}">
-        <title th:text="${c.texto()} + ': ' + ${#numbers.formatInteger(c.total(), 1, 'COMMA')} + ' (' + ${c.porcentaje()} + ' %)'">estado</title></circle>
-      <text x="21" y="21.5" class="dona-n" th:text="${#numbers.formatInteger(total, 1, 'COMMA')}">0</text>
-      <text x="21" y="26" class="dona-s">denuncias</text>
-    </svg>
-    <ul class="ley-l">
-      <li th:each="c : ${lista}"><i th:style="'background:' + ${c.color()}"></i><span th:text="${c.texto()}">Estado</span><b th:text="${#numbers.formatInteger(c.total(), 1, 'COMMA')}">0</b><small th:text="${c.porcentaje()} + ' %'">0 %</small></li>
+    <ul class="an-barras demod">
+      <li th:each="c : ${lista}">
+        <span class="an-rot td-mod"><th:block th:with="mi=${@etiquetas.modalidad(c.codigo()).icono()}"><th:block th:replace="~{fragments/modalidad :: ico(${mi}, true)}"></th:block></th:block><span th:text="${c.texto()}">Modalidad</span></span>
+        <span class="an-pista"><i th:style="'width:' + ${lista[0].v().actual() > 0 ? c.v().actual() * 100 / lista[0].v().actual() : 0} + '%;background:' + ${c.color()}"></i></span>
+        <b th:text="${#numbers.formatInteger(c.v().actual(), 1, 'COMMA')} + ' · ' + ${#numbers.formatDecimal(c.pct(), 1, 0)} + ' %'">0</b>
+        <th:block th:replace="~{fragments/analista :: delta(${c.v()})}"></th:block>
+      </li>
     </ul>
-  </div></div>
+    <p class="an-nota">Porcentaje sobre las denuncias del periodo; la variación es contra el periodo anterior equivalente.</p>
+  </div>
 </section>
 
 </body>

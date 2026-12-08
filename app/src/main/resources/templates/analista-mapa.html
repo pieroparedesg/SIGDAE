@@ -24,6 +24,9 @@
   <div class="aviso mal oculto" role="alert" id="mapa-error"><svg class="i s16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span></span></div>
 
   <form class="caja mapa-filtros" id="filtros" aria-label="Filtros del mapa" onsubmit="return false">
+    <div class="campo"><label for="f-periodo">Periodo</label>
+      <select class="ctrl" id="f-periodo" th:attr="data-anio=${anio != null ? anio.desde() : null}, data-d90=${noventa != null ? noventa.desde() : null}">
+        <option value="anio">Último año</option><option value="90d">Últimos 90 días</option><option value="todo">Todo el periodo</option><option value="propio">Fechas propias</option></select></div>
     <div class="campo"><label for="f-modalidad">Modalidad</label>
       <select class="ctrl" id="f-modalidad" name="modalidad"><option value="">Todas</option></select></div>
     <div class="campo"><label for="f-estado">Estado</label>
@@ -44,7 +47,8 @@
         <div class="chips" id="chips" role="group" aria-label="Filtrar por modalidad"></div>
         <div class="capas" role="group" aria-label="Capas del mapa">
           <label><input type="checkbox" id="cp-calor" checked>Calor por sector</label>
-          <label><input type="checkbox" id="cp-puntos" checked>Denuncias</label>
+          <label><input type="checkbox" id="cp-grupos" checked>Grupos</label>
+          <label><input type="checkbox" id="cp-puntos">Puntos</label>
         </div>
       </div>
       <div class="mapa-lienzo">
@@ -86,6 +90,8 @@
 </div>
 <script th:src="@{/vendor/leaflet/leaflet.js}"></script>
 <script th:src="${assets.url('/js/mapa-completo.js')}"></script>
+<template id="t-estados"><i th:each="c : ${ {'REGISTERED','VALIDATED_BY_STATION','UNDER_INVESTIGATION','INTERVENTION_SCHEDULED','REFERRED_TO_PROSECUTOR','RESOLVED','ARCHIVED'} }" th:with="es=${@etiquetas.estado(c)}" th:attr="data-c=${c}, data-color=${es.color()}"></i></template>
+<script th:src="${assets.url('/js/analista-calor.js')}"></script>
 <script th:src="${assets.url('/js/analista-mapa.js')}"></script>
 </body>
 </html>

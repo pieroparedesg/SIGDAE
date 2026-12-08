@@ -18,16 +18,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------- paleta ---------- */
-  const RAMPA = ['#EAF2EC', '#A6CDB8', '#4F9577', '#005643'];
-  function mezcla(a, b, t) {
-    const pa = [1, 3, 5].map(i => parseInt(a.substr(i, 2), 16)), pb = [1, 3, 5].map(i => parseInt(b.substr(i, 2), 16));
-    return '#' + pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, '0')).join('');
-  }
-  function color(t) {
-    const x = Math.min(1, Math.max(0, t)) * (RAMPA.length - 1), i = Math.min(RAMPA.length - 2, Math.floor(x));
-    return mezcla(RAMPA[i], RAMPA[i + 1], x - i);
-  }
+  const calor = window.SIGDAE.calor;                    // escala de calor (analista-calor.js)
 
   /* ---------- modalidades: mismo icono y color que en el resto de la aplicación ---------- */
   const modalidades = [];                               // {id, codigo, texto}
@@ -56,6 +47,7 @@
 
   let capaSectores = null;
   const capaGrupos = L.layerGroup().addTo(mapa);
+  const capaPuntos = L.layerGroup().addTo(mapa), lienzoPuntos = L.canvas({ padding: .3 });
   const sectores = new Map();                           // id -> capa del polígono
   let resumen = { sectores: {}, min: 0, max: 0, total: 0 };
   let elegido = null;                                   // sector abierto en el panel
@@ -110,11 +102,10 @@
 
   /* ---------- sectores (coroplético) ---------- */
   function estiloSector(id) {
-    const v = resumen.sectores[id], calor = $('#cp-calor').checked, sel = elegido === id;
-    const borde = sel ? { color: '#8A6D2F', weight: 3.5, opacity: 1 } : { color: '#5F746B', weight: .8, opacity: .65 };
-    if (v === undefined || !calor || !resumen.total) return Object.assign(borde, { fillColor: '#E4E8E6', fillOpacity: sel ? .25 : .08 });
-    const t = resumen.max > resumen.min ? (v - resumen.min) / (resumen.max - resumen.min) : .5;
-    return Object.assign(borde, { fillColor: color(t), fillOpacity: mapa.getZoom() >= 13 ? .35 : .72 });
+    const v = resumen.sectores[id], conCalor = $('#cp-calor').checked, sel = elegido === id;
+    const borde = sel ? { color: '#111827', weight: 4, opacity: 1 } : { color: '#4B5563', weight: .8, opacity: .8 };
+    if (v === undefined || !conCalor) return Object.assign(borde, { fillColor: '#9CA3AF', fillOpacity: sel ? .15 : .04 });
+    return Object.assign(borde, { fillColor: calor.color(v, resumen.clases), fillOpacity: mapa.getZoom() >= 13 ? .45 : .85 });
   }
   function pintarSectores() {
     sectores.forEach((capa, id) => {
@@ -149,30 +140,28 @@
   function pintarLeyenda() {
     const d = $('#leyenda');
     let h = '';
-    if ($('#cp-calor').checked) {
-      if (!resumen.total) h += '<b>Denuncias por sector</b><div class="ley-nota">Sin denuncias con estos filtros.</div>';
-      else if (resumen.max === resumen.min) h += '<b>Denuncias por sector</b><div class="ley-barra" style="background:' + color(.5) + '"></div><div class="ley-nota">Todos tienen ' + fmt(resumen.max) + '.</div>';
-      else h += '<b>Denuncias por sector</b><div class="ley-barra" style="background:linear-gradient(to right,' + RAMPA.join(',') + ')"></div>' +
-        '<div class="ley-rango"><span>Menos: ' + fmt(resumen.min) + '</span><span>Más: ' + fmt(resumen.max) + '</span></div>';
-    }
-    if ($('#cp-puntos').checked) {
-      const c = colorGrupo();
-      h += '<div class="ley-fila"><i class="ley-celda"' + (c ? ' style="background:' + c + ';color:#fff"' : '') + '>n</i> Grupo de denuncias</div>' +
-        '<div class="ley-fila"><i class="ley-punto"' + (c ? ' style="background:' + c + '"' : '') + '></i> Una denuncia</div>';
-    }
+    if ($('#cp-calor').checked) h += calor.leyenda(resumen.clases, Object.values(resumen.sectores).filter(v => !v).length);
+    const c = colorGrupo(), grupos = $('#cp-grupos').checked, puntos = $('#cp-puntos').checked;
+    if (grupos) h += '<div class="ley-fila"><i class="ley-celda"' + (c ? ' style="background:' + c + '"' : '') + '>n</i> Grupo de denuncias</div>';
+    if (grupos || puntos) h += '<div class="ley-fila"><i class="ley-punto"' + (c ? ' style="background:' + c + '"' : '') + '></i> ' + (puntos ? 'Ubicación con denuncias' : 'Una denuncia') + '</div>';
     d.innerHTML = h;
     d.hidden = !h;
   }
 
   /* ---------- panel lateral: resumen global, sector o grupo ---------- */
   let turnoLado = 0;
+  /** El mismo color de cada estado que en el resto de la aplicación (viene de la plantilla). */
+  function colorEstado(codigo) {
+    const e = document.querySelector('#t-estados').content.querySelector('[data-c="' + codigo + '"]');
+    return e ? e.dataset.color : '#005643';
+  }
   function barras(filas, campo, seleccionado, conIcono) {
     const tope = Math.max(1, ...filas.map(x => x.total));
     return '<ul class="barras">' + filas.map(f => {
       const valor = campo === 'id' ? f.id : f.codigo, sel = String(seleccionado) === String(valor);
       return '<li><button type="button" class="barra' + (sel ? ' sel' : '') + '" data-f="' + (campo === 'id' ? 'modalidad' : 'estado') + '" data-v="' + esc(valor) + '" aria-pressed="' + sel + '">' +
         '<span class="barra-txt">' + (conIcono ? icoModalidad(f.codigo) + ' ' : '') + esc(f.texto) + '</span><span class="barra-n">' + fmt(f.total) + '</span>' +
-        '<span class="barra-fondo"><i style="width:' + Math.round(f.total * 100 / tope) + '%' + (conIcono ? ';background:' + colorModalidad(f.codigo) : '') + '"></i></span></button></li>';
+        '<span class="barra-fondo"><i style="width:' + Math.round(f.total * 100 / tope) + '%' + ';background:' + (conIcono ? colorModalidad(f.codigo) : colorEstado(f.codigo)) + '"></i></span></button></li>';
     }).join('') + '</ul>';
   }
   function antiguedad(fecha) {                          // «dd/MM/yyyy HH:mm» en hora de Lima
@@ -206,6 +195,19 @@
       '<p class="ay">Cada desglose ignora su propio filtro, para mostrar cuántas denuncias habría al cambiarlo. Pulse una fila para filtrar o un sector del mapa para ver su ficha.</p>';
   }
 
+  /** Serie mensual en pequeño, con el máximo y el valor de cada mes al pasar el cursor. */
+  function chispa(puntos) {
+    if (puntos.length < 2) return '<p class="ay">Sin meses suficientes en este periodo.</p>';
+    const W = 320, H = 70, max = Math.max(1, ...puntos.map(p => p.total)), x = i => 6 + i * (W - 12) / (puntos.length - 1), y = v => H - 8 - v * (H - 18) / max;
+    return '<svg class="chispa" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Denuncias por mes: ' + puntos.map(p => p.mes + ' ' + p.total).join(', ') + '">' +
+      '<line x1="6" y1="' + y(0) + '" x2="' + (W - 6) + '" y2="' + y(0) + '"/>' +
+      // la línea une solo meses completos; los incompletos quedan como puntos huecos sueltos
+      puntos.map((p, i) => i && p.completo && puntos[i - 1].completo ? '<polyline points="' + x(i - 1) + ',' + y(puntos[i - 1].total) + ' ' + x(i) + ',' + y(p.total) + '"/>' : '').join('') +
+      puntos.map((p, i) => '<circle class="' + (p.completo ? '' : 'parcial') + '" cx="' + x(i) + '" cy="' + y(p.total) + '" r="3"><title>' + p.mes + ': ' + p.total + (p.completo ? '' : ' (mes incompleto)') + '</title></circle>').join('') + '</svg>' +
+      '<p class="chispa-eje"><span>' + esc(puntos[0].mes) + '</span><span>máximo ' + fmt(max) + ' al mes</span><span>' + esc(puntos[puntos.length - 1].mes) + '</span></p>' +
+      (puntos.some(p => !p.completo) ? '<p class="ay">Punto hueco: mes incompleto (borde del periodo o sin carga de datos).</p>' : '');
+  }
+
   async function abrirSector(id) {
     elegido = id;
     const turno = ++turnoLado, nombre = sectores.get(id).feature.properties.nombre;
@@ -214,10 +216,11 @@
     $('#lado-cuerpo').innerHTML = '<p class="ay">Cargando el sector…</p>';
     verLado();
     try {
-      const [propio, todos, det] = await Promise.all([
+      const [propio, todos, det, serie] = await Promise.all([
         pedir('/resumen', filtros({ sector: id })),
         pedir('/resumen', filtros({ sector: null })),
-        pedir('/celda', filtros(Object.assign({ sector: id }, TODO)))
+        pedir('/celda', filtros(Object.assign({ sector: id }, TODO))),
+        pedir('/serie', filtros({ sector: id }))
       ]);
       if (turno !== turnoLado) return;
       const valores = Object.values(todos.sectores), total = propio.total;
@@ -225,6 +228,7 @@
       $('#lado-cuerpo').innerHTML = cifra(total) +
         (total ? '<p class="puesto">Puesto <b>' + puesto + '</b> de ' + fmt(valores.length) + ' sectores' + (empatan > 0 ? ' · empata con ' + fmt(empatan) : '') + '</p>' : '') +
         ($('#f-sector').value === String(id) ? '' : '<button type="button" class="btn btn-s btn-ch" data-filtrar="' + id + '">Filtrar el mapa por este sector</button>') +
+        '<h3>Tendencia mensual</h3>' + chispa(serie.puntos) +
         '<h3>Por modalidad</h3>' + barras(propio.porModalidad, 'id', $('#f-modalidad').value, true) +
         '<h3>Denuncias recientes</h3>' + muestra(det.denuncias.slice(0, 6));
     } catch (e) { if (turno === turnoLado) { pintarResumen(); error(e.message); } }
@@ -330,7 +334,7 @@
 
   function pintarConteo() {
     const caja = $('#conteo');
-    if (!$('#cp-puntos').checked || !resumen.total) { caja.classList.add('oculto'); $('#aviso-zoom').classList.add('oculto'); return; }
+    if (!$('#cp-grupos').checked || !resumen.total) { caja.classList.add('oculto'); $('#aviso-zoom').classList.add('oculto'); return; }
     const b = mapa.getBounds(), vistas = marcas.filter(x => b.contains([x.c.lat, x.c.lon]));
     const n = vistas.reduce((a, x) => a + x.c.total, 0);
     caja.textContent = plural(n, 'denuncia', 'denuncias') + ' · ' + plural(vistas.length, 'marca', 'marcas') + ' en la vista';
@@ -342,7 +346,8 @@
 
   async function cargarCeldas() {
     if (ctlCeldas) ctlCeldas.abort();
-    if (!$('#cp-puntos').checked || fechasMal()) { limpiarGrupos(); return; }
+    cargarPuntos();
+    if (!$('#cp-grupos').checked || fechasMal()) { limpiarGrupos(); return; }
     ctlCeldas = new AbortController();
     const mia = ++secuencia;
     cargando(1);
@@ -352,6 +357,23 @@
       dibujar(r.celdas);
       pintarConteo();
       error('');
+    } catch (e) { if (e.name !== 'AbortError') error(e.message); }
+    finally { cargando(-1); }
+  }
+
+  /* ---------- puntos: la cuadrícula más fina que admite la consulta (60 columnas), sin números ---------- */
+  let ctlPuntos = null;
+  async function cargarPuntos() {
+    if (ctlPuntos) ctlPuntos.abort();
+    if (!$('#cp-puntos').checked || fechasMal()) { capaPuntos.clearLayers(); return; }
+    ctlPuntos = new AbortController();
+    cargando(1);
+    try {
+      const r = await pedir('/celdas', filtros(Object.assign(cuadricula(), { columnas: 60 })), ctlPuntos.signal);
+      capaPuntos.clearLayers();
+      const col = colorGrupo() || '#111827';
+      r.celdas.forEach(c => L.circleMarker([c.lat, c.lon], { renderer: lienzoPuntos, radius: 5, weight: 1.5, color: '#fff', fillColor: col, fillOpacity: .95 })
+        .bindTooltip(c.total === 1 ? '1 denuncia' : fmt(c.total) + ' denuncias').on('click', () => abrirGrupo(c)).addTo(capaPuntos));
     } catch (e) { if (e.name !== 'AbortError') error(e.message); }
     finally { cargando(-1); }
   }
@@ -410,19 +432,34 @@
     elegido = id || null;
     if (id && sectores.has(id)) mapa.fitBounds(sectores.get(id).getBounds(), { padding: [30, 30], maxZoom: 15 });
   }
+  /** El periodo elegido rellena las fechas; «Todo el periodo» las deja vacías. */
+  function aplicarPeriodo() {
+    const s = $('#f-periodo');
+    if (s.value === 'propio') return;
+    $('#f-desde').value = s.value === 'anio' ? s.dataset.anio || '' : s.value === '90d' ? s.dataset.d90 || '' : '';
+    $('#f-hasta').value = '';
+  }
   function quitar() {
     form.reset();
+    aplicarPeriodo();                                   // «Último año» por defecto
     $('#cp-calor').checked = true;
-    $('#cp-puntos').checked = true;
+    $('#cp-grupos').checked = true;
+    $('#cp-puntos').checked = false;
     elegido = null;
     cambio();
     if (capaSectores) mapa.fitBounds(capaSectores.getBounds(), { padding: [10, 10] });
   }
-  form.addEventListener('change', e => { if (e.target.id === 'f-sector') enfocarSector(); cambio(); });
+  form.addEventListener('change', e => {
+    if (e.target.id === 'f-sector') enfocarSector();
+    if (e.target.id === 'f-periodo') aplicarPeriodo();
+    if (e.target.id === 'f-desde' || e.target.id === 'f-hasta') $('#f-periodo').value = 'propio';
+    cambio();
+  });
   $('#f-limpiar').addEventListener('click', quitar);
   $('#vacio-limpiar').addEventListener('click', quitar);
   $('#cp-calor').addEventListener('change', () => { pintarSectores(); pintarLeyenda(); });
-  $('#cp-puntos').addEventListener('change', () => { limpiarGrupos(); pintarLeyenda(); cargarCeldas(); });
+  $('#cp-grupos').addEventListener('change', () => { limpiarGrupos(); pintarLeyenda(); cargarCeldas(); });
+  $('#cp-puntos').addEventListener('change', () => { pintarLeyenda(); cargarPuntos(); });
   let t2 = 0;
   mapa.on('movestart', () => { if (ctlCeldas) ctlCeldas.abort(); });
   mapa.on('moveend', () => { clearTimeout(t2); t2 = setTimeout(() => { pintarSectores(); cargarCeldas(); }, 220); });
@@ -437,7 +474,11 @@
       llenar($('#f-modalidad'), f.modalidades, 'id', 'texto');
       llenar($('#f-estado'), f.estados, 'codigo', 'texto');
       await cargarSectores();
-      new URLSearchParams(location.search).forEach((v, k) => { const c = form.elements.namedItem(k); if (c) c.value = v; });
+      const url = new URLSearchParams(location.search);
+      if (url.has('periodo')) $('#f-periodo').value = url.get('periodo');
+      if (url.has('desde') || url.has('hasta')) $('#f-periodo').value = 'propio';
+      aplicarPeriodo();
+      url.forEach((v, k) => { const c = form.elements.namedItem(k); if (c) c.value = v; });
       pintarChips();
       if ($('#f-sector').value) enfocarSector();
       await refrescar();

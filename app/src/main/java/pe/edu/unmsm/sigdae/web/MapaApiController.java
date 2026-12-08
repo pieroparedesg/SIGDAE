@@ -60,8 +60,10 @@ public class MapaApiController {
     private final MapaRepository repo;
     private final Etiquetas etiquetas;
     private final ObjectMapper json;
+    private final Analisis analisis;
 
-    public MapaApiController(MapaRepository repo, Etiquetas etiquetas, ObjectMapper json) {
+    public MapaApiController(MapaRepository repo, Etiquetas etiquetas, ObjectMapper json, Analisis analisis) {
+        this.analisis = analisis;
         this.repo = repo;
         this.etiquetas = etiquetas;
         this.json = json;
@@ -130,7 +132,24 @@ public class MapaApiController {
                 ests.add(new Conteo(c.id(), c.codigo(), etiquetas.estado(c.codigo()).texto(), c.total()));
             }
             return new Resumen((Long) t[0], fecha((LocalDateTime) t[1]), fecha((LocalDateTime) t[2]), porSector, min, max,
-                    mods, ests);
+                    mods, ests, Estadistica.clases(porSector.values().stream().mapToLong(Long::longValue).toArray(), 6));
+        }, null);
+    }
+
+    /** Serie mensual de un sector (ficha del mapa), con los mismos filtros. */
+    @GetMapping("/serie")
+    public ResponseEntity<?> serie(@RequestParam String sector,
+                                   @RequestParam(required = false) String modalidad,
+                                   @RequestParam(required = false) String estado,
+                                   @RequestParam(required = false) String desde,
+                                   @RequestParam(required = false) String hasta) {
+        return responder(() -> {
+            FiltroMapa f = filtro(modalidad, estado, desde, hasta, sector);
+            if (f.sectorId() == null) {
+                throw new Peticion("Falta el sector.");
+            }
+            return Map.of("puntos", analisis.serieSector(f.sectorId(), f.desde(), f.hasta(), f.modalidadId(), f.estado()).stream()
+                    .map(t -> Map.of("mes", t.etiqueta(), "total", t.total(), "completo", t.completo())).toList());
         }, null);
     }
 

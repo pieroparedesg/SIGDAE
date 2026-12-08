@@ -6,10 +6,10 @@
   const IZQ = 26, DER = 10, ARRIBA = 18, ABAJO = 4;
 
   /** Fecha de cada punto, según el día de hoy en Lima (semanas: el lunes de cada una). */
-  function fechas(n, semanas, atras) {
+  function fechas(n, semanas) {
     const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date());
     const fin = new Date(hoy + 'T00:00:00Z');
-    if (semanas) fin.setUTCDate(fin.getUTCDate() - (fin.getUTCDay() + 6) % 7 - 7 * atras);   // atras: semanas ya cerradas
+    if (semanas) fin.setUTCDate(fin.getUTCDate() - (fin.getUTCDay() + 6) % 7);
     return Array.from({ length: n }, (_, i) => {
       const d = new Date(fin);
       d.setUTCDate(d.getUTCDate() - (n - 1 - i) * (semanas ? 7 : 1));
@@ -22,7 +22,7 @@
     const v = (svg.dataset.valores || '').split(',').map(Number);
     if (v.length < 2) return;
     const semanas = svg.dataset.unidad === 'semana';
-    const f = fechas(v.length, semanas, Number(svg.dataset.atras || 0)), pre = semanas ? 'Sem. ' : '';
+    const f = fechas(v.length, semanas), pre = semanas ? 'Sem. ' : '';
     const rotulo = i => pre + f[i] + ' · ' + v[i] + (v[i] === 1 ? ' denuncia' : ' denuncias');
     const ejes = caja.querySelectorAll('.gs-eje span');
     [0, Math.floor((v.length - 1) / 2), v.length - 1].forEach((k, i) => { ejes[i].textContent = pre + f[k]; });

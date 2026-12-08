@@ -69,7 +69,8 @@ public class InicioController {
             return switch (titulo) {
                 case "Modalidad principal" -> "MODALIDAD";
                 case "Máximo por sector", "Sector con más denuncias" -> "MAXIMO";
-                case "Últimos 90 días" -> "PERIODO";
+                case "Denuncias del periodo" -> "PERIODO";
+                case "Cambio por semana", "Cambio por mes" -> "TENDENCIA";
                 case "Sectores" -> "SECTORES";
                 case "Oficiales" -> "OFICIALES";
                 case "Comisarías" -> "COMISARIAS";
@@ -132,14 +133,14 @@ public class InicioController {
     private final ColaComisario cola;
     private final CasosDelDetective casosDet;
     private final IntervencionRepository intervencionRepo;
-    private final IndicadoresAnalista indicadores;
+    private final Analisis analisis;
 
     public InicioController(BandejaRepository bandeja, SeguimientoRepository seguimiento, DetalleRepository detalles,
                             RegistroRepository registro, InicioRepository inicio, MapaRepository mapa,
                             AdminRepository admin, Etiquetas etiquetas, Relativo relativo, ObjectMapper json,
                             UiQueryRepository uiq, Textos textos, ColaComisario cola, CasosDelDetective casosDet,
-                            IntervencionRepository intervencionRepo, IndicadoresAnalista indicadores) {
-        this.indicadores = indicadores;
+                            IntervencionRepository intervencionRepo, Analisis analisis) {
+        this.analisis = analisis;
         this.intervencionRepo = intervencionRepo;
         this.casosDet = casosDet;
         this.cola = cola;
@@ -158,7 +159,8 @@ public class InicioController {
     }
 
     @GetMapping({"/mesa/inicio", "/comisario/inicio", "/detective/inicio", "/analista/inicio", "/admin/inicio"})
-    public String inicio(HttpSession s, Model m) {
+    public String inicio(HttpSession s, Model m,
+                         @org.springframework.web.bind.annotation.RequestParam(required = false) String periodo) {
         SesionUsuario u = (SesionUsuario) s.getAttribute(SesionUsuario.ATRIBUTO);
         m.addAttribute("u", u);
         m.addAttribute("activo", "inicio");
@@ -176,7 +178,7 @@ public class InicioController {
                 case MESA -> mesa(u, m, resumen, acciones, kpis);
                 case COMISARIO -> comisario(u, m, resumen, acciones, kpis);
                 case DETECTIVE -> detective(u, m, resumen, acciones, kpis);
-                case ANALISTA -> analista(m, resumen, acciones, kpis);
+                case ANALISTA -> analista(m, resumen, acciones, kpis, periodo);
                 case ADMIN -> admin(m, resumen, acciones, kpis);
                 default -> { }
             }
@@ -603,53 +605,59 @@ public class InicioController {
     }
 
     // ---- Analista ---------------------------------------------------------------------------------------------------
-    private void analista(Model m, List<Trozo> resumen, List<Accion> acciones, List<Kpi> kpis) throws SQLException {
-        FiltroMapa todo = new FiltroMapa(null, null, null, null, null);
-        Object[] t = mapa.totales(todo);
-        long total = (Long) t[0];
-        resumen.add(new Trozo("La base registra ", false));
-        resumen.add(new Trozo(String.format("%,d denuncias", total), true));
-        if (t[1] != null && t[2] != null) {
-            resumen.add(new Trozo(" " + IndicadoresAnalista.rango(((LocalDateTime) t[1]).toLocalDate(),
-                    ((LocalDateTime) t[2]).toLocalDate()), false));
-        }
+    private void analista(Model m, List<Trozo> resumen, List<Accion> acciones, List<Kpi> kpis, String periodo) throws SQLException {
+        Periodo p = Periodo.de(periodo);
+        Periodo.Rango r = analisis.rango(p);
+        Analisis.Variacion total = analisis.variacion(r);
+        String mapaUrl = "/analista?periodo=" + p.codigo(), reportesUrl = "/analista/reportes?periodo=" + p.codigo();
+        m.addAttribute("periodo", p);
+        m.addAttribute("periodos", Periodo.values());
+        m.addAttribute("rango", r);
+        m.addAttribute("total", total);
+        m.addAttribute("miniDesde", r.desde().toString());
+        resumen.add(new Trozo((p == Periodo.TODO ? "En todo el periodo" : p == Periodo.ANIO ? "En el último año" : "En los últimos 90 días")
+                + " (" + r.texto() + ") se registraron ", false));
+        resumen.add(new Trozo(String.format("%,d denuncias", total.actual()), true));
         resumen.add(new Trozo(".", false));
-        acciones.add(new Accion("Abrir mapa del delito", "/analista", "map", true));
-        acciones.add(new Accion("Reportes", "/analista/reportes", "chart-column", false));
+        acciones.add(new Accion("Abrir mapa del delito", mapaUrl, "map", true));
+        acciones.add(new Accion("Reportes", reportesUrl, "chart-column", false));
+        if (total.actual() == 0) {
+            return;
+        }
+        Analisis.Tendencia t = analisis.tendencia(r, p == Periodo.TODO);
+        List<Analisis.Fila> mods = analisis.modalidades(r);
+        List<Analisis.Sector> sectores = analisis.sectores(r);
 
-        List<IndicadoresAnalista.Parte> mods = indicadores.porModalidad();
-        List<IndicadoresAnalista.Puesto> ranking = indicadores.ranking(5);
-        long[] p = indicadores.periodos();
-        kpis.add(new Kpi("Denuncias registradas", String.format("%,d", total), null, null, "/analista"));
-        if (!mods.isEmpty() && total > 0) {
-            kpis.add(new Kpi("Modalidad principal", mods.get(0).texto(), null,
-                    mods.get(0).porcentaje() + " % del total", "/analista/reportes"));
+        kpis.add(new Kpi("Denuncias del periodo", String.format("%,d", total.actual()), null,
+                total.antes() == null ? "sin periodo anterior comparable" : total.antes() == 0 ? "sin datos en el periodo anterior" : null,
+                mapaUrl, variacion(total)));
+        Analisis.Fila principalMod = mods.get(0);
+        kpis.add(new Kpi("Modalidad principal", principalMod.texto(), null, Math.round(principalMod.pct()) + " % de las denuncias", reportesUrl));
+        Analisis.Sector sector = sectores.get(0);
+        kpis.add(new Kpi("Sector con más denuncias", sector.nombre(), null,
+                sector.v().actual() + " en el periodo" + (sector.v().antes() == null ? "" : " · " + sector.v().antes() + " en el anterior"),
+                mapaUrl + "&sector=" + sector.id()));
+        if (t.recta() != null) {
+            double b = Math.round(t.recta().pendiente() * 10) / 10.0;
+            kpis.add(new Kpi("Cambio por " + t.unidad(), b == 0 ? "0.0" : String.format("%+.1f", b), null,
+                    "R² " + String.format("%.2f", t.recta().r2()), reportesUrl));
         }
-        if (!ranking.isEmpty()) {
-            IndicadoresAnalista.Puesto s = ranking.get(0);
-            kpis.add(new Kpi("Sector con más denuncias", s.sector(), null,
-                    s.actual() + " en los últimos " + IndicadoresAnalista.DIAS + " días", "/analista?sector=" + s.sectorId()));
+        m.addAttribute("tendencia", t);
+        try {
+            m.addAttribute("tendenciaJson", json.writeValueAsString(t));
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
         }
-        if (p[0] > 0 || p[1] > 0) {
-            Delta delta = null;
-            if (p[1] > 0) {
-                long pct = Math.round((p[0] - p[1]) * 100.0 / p[1]);
-                // en delitos, subir es malo y bajar es bueno
-                delta = new Delta((pct > 0 ? "+" : "") + pct + " %", pct > 0 ? "malo" : pct < 0 ? "bueno" : "neutro",
-                        pct > 0 ? "arrow-up-right" : pct < 0 ? "arrow-down-right" : "minus",
-                        "frente a " + String.format("%,d", p[1]));
-            }
-            kpis.add(new Kpi("Últimos " + IndicadoresAnalista.DIAS + " días", String.format("%,d", p[0]), null, null,
-                    "/analista?desde=" + IndicadoresAnalista.desde(), delta));
-        }
-        m.addAttribute("porModalidad", mods);
-        m.addAttribute("porEstado", indicadores.porEstado());
-        m.addAttribute("totalGeneral", total);
-        m.addAttribute("ranking", ranking);
-        m.addAttribute("serie", indicadores.semanas().stream().map(String::valueOf)
-                .collect(java.util.stream.Collectors.joining(",")));
-        m.addAttribute("miniDesde", IndicadoresAnalista.desde().toString());
-        m.addAttribute("rangoActual", IndicadoresAnalista.rango(IndicadoresAnalista.desde(), IndicadoresAnalista.hoy()));
+        m.addAttribute("ranking", sectores.subList(0, Math.min(8, sectores.size())));
+        m.addAttribute("modalidades", mods);
+    }
+
+    /** Variación frente al periodo anterior: en delitos, subir es malo y bajar es bueno. */
+    private static Delta variacion(Analisis.Variacion v) {
+        Long pct = v.porcentaje();
+        if (pct == null) return null;
+        return new Delta((pct > 0 ? "+" : "") + pct + " %", pct > 0 ? "malo" : pct < 0 ? "bueno" : "neutro",
+                pct > 0 ? "arrow-up-right" : pct < 0 ? "arrow-down-right" : "minus", "frente a " + String.format("%,d", v.antes()));
     }
 
     // ---- Administrador de datos -----------------------------------------------------------------------------------

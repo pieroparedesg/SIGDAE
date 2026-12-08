@@ -232,6 +232,7 @@ public class Etiquetas {
             case "MODALIDAD" -> new Indicador("chart-column", "oro");
             case "MAXIMO" -> new Indicador("map-pinned", "rojo");
             case "PERIODO" -> new Indicador("calendar-days", "azul");
+            case "TENDENCIA" -> new Indicador("chart-column", "verde");
             case "SECTORES" -> new Indicador("map-pinned", "azul");
             case "OFICIALES" -> new Indicador("users", "azul");
             case "COMISARIAS" -> new Indicador("shield-user", "oro");

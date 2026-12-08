@@ -38,9 +38,9 @@
       </th:block>
       <!-- Analista: intensidad por sector, solo lectura -->
       <th:block th:if="${miniDesde != null}">
-        <span class="mini-et"><svg class="i" style="width:14px;height:14px" aria-hidden="true"><use href="#i-map-pinned"/></svg>Intensidad por sector · 90 días</span>
-        <a class="btn btn-p btn-ch mini-ir" th:href="@{/analista(desde=${miniDesde})}"><svg class="i s16" aria-hidden="true"><use href="#i-map"/></svg>Explorar</a>
-        <div class="mini" id="ana-mini" th:attr="data-api=@{/analista/api}, data-desde=${miniDesde}" role="img" th:aria-label="'Mapa de intensidad de denuncias por sector, ' + ${rangoActual}"></div>
+        <span class="mini-et"><svg class="i" style="width:14px;height:14px" aria-hidden="true"><use href="#i-map-pinned"/></svg><span th:text="'Mapa de calor · ' + ${periodo.texto()}">Mapa de calor</span></span>
+        <a class="btn btn-p btn-ch mini-ir" th:href="@{/analista(periodo=${periodo.codigo()})}"><svg class="i s16" aria-hidden="true"><use href="#i-map"/></svg>Explorar</a>
+        <div class="mini" id="ana-mini" th:attr="data-api=@{/analista/api}, data-desde=${miniDesde}" role="img" th:aria-label="'Mapa de calor de denuncias por sector, ' + ${rango.texto()}"></div>
         <div class="ana-ley" id="ana-mini-ley" aria-hidden="true"></div>
       </th:block>
       <!-- Los demás roles: la cifra principal -->
@@ -91,6 +91,8 @@
       </section>
     </div>
   </section>
+
+  <th:block th:if="${rol == 'ANALISTA' and total != null}"><th:block th:replace="~{fragments/analista :: periodo(${u.rol().inicio()}, ${periodos}, ${periodo}, null, ${rango})}"></th:block></th:block>
 
   <!-- Franja de indicadores -->
   <div class="inds" th:if="${!kpis.isEmpty()}">
@@ -240,16 +242,16 @@
     <div class="vacio" th:if="${detectives.isEmpty()}"><img th:src="@{/ilustraciones/estado_sin_resultados.svg}" alt="" width="120" height="100"><b>Sin detectives</b><p>No hay detectives registrados en esta comisaría.</p></div>
   </section>
 
-  <!-- Analista: ranking, tendencia y distribución -->
-  <th:block th:if="${rol == 'ANALISTA' and ranking != null}">
-    <div class="ana-fila">
-      <th:block th:replace="~{fragments/analista :: ranking(${ranking}, 'Sectores con mayor concentración', ${rangoActual})}"></th:block>
-      <th:block th:replace="~{fragments/analista :: semanal(${serie}, null)}"></th:block>
-    </div>
-    <div class="ana-fila">
-      <th:block th:replace="~{fragments/analista :: modalidades(${porModalidad}, ${totalGeneral})}"></th:block>
-      <th:block th:replace="~{fragments/analista :: estados(${porEstado}, ${totalGeneral})}"></th:block>
-    </div>
+  <!-- Analista: tendencia, ranking y modalidades del periodo -->
+  <th:block th:if="${rol == 'ANALISTA' and total != null}">
+    <section class="caja an-vacio" th:if="${total.actual() == 0}"><b>No hay denuncias registradas en este periodo</b><span>Elija «Todo el periodo» para ver los datos disponibles.</span></section>
+    <th:block th:if="${tendencia != null}">
+      <th:block th:replace="~{fragments/analista :: tendencia(${tendencia}, ${tendenciaJson})}"></th:block>
+      <div class="ana-fila">
+        <th:block th:replace="~{fragments/analista :: ranking(${ranking}, ${ranking[0].nombre()} + ' encabeza el periodo')}"></th:block>
+        <th:block th:replace="~{fragments/analista :: modalidades(${modalidades})}"></th:block>
+      </div>
+    </th:block>
   </th:block>
 
   <!-- Administrador: catálogos -->
@@ -263,11 +265,13 @@
 <th:block th:replace="~{fragments/pie :: pie}"></th:block>
 </div>
 <script th:src="@{/vendor/leaflet/leaflet.js}" th:if="${puntosJson != null or casosJson != null or miniDesde != null}"></script>
+<script th:src="${assets.url('/js/analista-calor.js')}" th:if="${miniDesde != null}"></script>
 <script th:src="${assets.url('/js/analista-mini.js')}" th:if="${miniDesde != null}"></script>
+<script th:src="${assets.url('/js/analista-graficas.js')}" th:if="${miniDesde != null}"></script>
 <script th:src="${assets.url('/js/capas.js')}" th:if="${rol == 'MESA' or rol == 'DETECTIVE'}"></script>
 <script th:src="${assets.url('/js/mapa-completo.js')}" th:if="${puntosJson != null or casosJson != null}"></script>
 <script th:src="${assets.url('/js/detective-mapa.js')}" th:if="${casosJson != null}"></script>
 <script th:src="${assets.url('/js/inicio-mapa.js')}" th:if="${puntosJson != null}"></script>
-<script th:src="${assets.url('/js/grafica.js')}" th:if="${spark != null or serie != null}"></script>
+<script th:src="${assets.url('/js/grafica.js')}" th:if="${spark != null}"></script>
 </body>
 </html>

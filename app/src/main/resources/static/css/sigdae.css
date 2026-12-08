@@ -1422,3 +1422,73 @@ body[data-base="/detective"] .inds.filtro .ind-t{white-space:normal}
 .dona-n{font:700 6.5px var(--f-ui);text-anchor:middle;fill:var(--v900)}
 .dona-s{font:500 3px var(--f-ui);text-anchor:middle;fill:var(--tx3)}
 @media (max-width:1100px){.ana-fila{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- analista: análisis (periodo, gráficas, leyenda de calor) ---------- */
+.an-barra{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;padding:12px 16px}
+.an-barra .campo{margin:0;min-width:180px}
+.an-ventana{margin:0 0 0 auto;display:flex;flex-direction:column;text-align:right;font-size:13px;color:#374151}
+.an-ventana b{font-size:15px;color:#111827;font-variant-numeric:tabular-nums}
+.an-card{min-width:0}
+.an-card .caja-h{gap:12px;flex-wrap:wrap}
+.an-card .caja-h h2{line-height:1.3}
+.an-card .caja-h small{font-size:12px;color:#4B5563;white-space:nowrap}
+.an-cifras{display:flex;gap:22px;margin:0;margin-left:auto}
+.an-cifras dt{font-size:12px;color:#4B5563}
+.an-cifras dd{margin:0;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;color:#111827}
+.an-nota{font-size:12.5px;color:#4B5563;margin:10px 0 0;line-height:1.45}
+.an-aviso{display:flex;gap:8px;align-items:flex-start;margin:0 0 10px;padding:9px 12px;font-size:13px;background:#FFF4D6;border:1px solid #B45309;border-radius:var(--r-sm);color:#5C3300}
+.an-aviso svg{flex:0 0 auto;margin-top:2px}
+.an-vacio{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:34px 20px;color:#374151}
+.an-vacio b{font-size:16px;color:#111827}
+.an-graf{width:100%;overflow-x:auto;font-variant-numeric:tabular-nums}
+.an-graf>svg{display:block}
+.an-ley{list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 0;padding:0;font-size:12.5px;color:#1F2937}
+.an-ley li{display:flex;align-items:center;gap:6px}
+.an-globo{position:fixed;z-index:3000;pointer-events:none;display:flex;flex-direction:column;gap:2px;max-width:320px;padding:8px 10px;background:#111827;color:#fff;border-radius:6px;font-size:12.5px;line-height:1.35;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.an-globo[hidden]{display:none}
+.an-datos{margin-top:8px;font-size:12.5px}
+.an-datos summary{cursor:pointer;color:var(--vh);font-weight:600}
+.an-datos .tw{max-height:260px;overflow:auto;margin-top:6px}
+.an-tabla{width:100%;border-collapse:collapse;font-size:13px}
+.an-tabla th,.an-tabla td{padding:7px 14px;text-align:left;border-bottom:1px solid var(--ln)}
+.an-tabla th{font-size:12px;color:#374151;position:sticky;top:0;background:var(--sup)}
+.an-tabla .num{text-align:right;font-variant-numeric:tabular-nums}
+.an-barras{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;flex:1;justify-content:space-around}
+.an-barras li{display:grid;grid-template-columns:minmax(110px,170px) minmax(0,1fr) auto 118px;gap:10px;align-items:center;font-size:13px}
+.an-barras.demod li{grid-template-columns:minmax(150px,230px) minmax(0,1fr) auto 118px}
+.an-barras.de-flujo li{grid-template-columns:minmax(150px,220px) minmax(0,1fr) 108px}
+.an-barras .an-rot{font-weight:600;color:#111827}
+.an-pista{height:16px;background:#E5E7EB;border-radius:4px;overflow:hidden}
+.an-pista i{display:block;height:100%;min-width:2px;background:#005643;border-radius:0 4px 4px 0}
+.an-barras b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.an-barras .dif-s{font-size:12px;justify-content:flex-end}
+.dif-s.sube{color:#9B1C1C}.dif-s.baja{color:#05603A}.dif-s{color:#374151;white-space:nowrap}
+.an-hist{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:6px 20px}
+.an-hist .ancho{grid-column:1/-1}
+.an-atip h3{margin:0 0 6px;font-size:13px}
+.an-atip ul{list-style:none;margin:0;padding:0;font-size:13px}
+.an-atip li{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--ln)}
+@media (max-width:1000px){.an-hist{grid-template-columns:minmax(0,1fr)}.an-ventana{margin-left:0;text-align:left}}
+/* leyenda del mapa de calor: rango real y número de sectores por clase */
+.ley-calor{border-collapse:collapse;font-size:12.5px;color:#111827;font-variant-numeric:tabular-nums}
+.ley-calor caption{text-align:left;font-weight:700;font-size:13px;padding-bottom:4px;white-space:nowrap}
+.ley-calor th{font-size:12px;font-weight:600;color:#4B5563;text-align:left;padding:0 6px 2px 0}
+.ley-calor td{padding:1px 8px 1px 0}
+.ley-calor td:last-child,.ley-calor th:last-child{text-align:right;padding-right:0}
+.ley-calor i{display:block;width:22px;height:14px;border:1px solid #4B5563;border-radius:2px}
+.ana-ley{display:block;font-weight:400;padding:8px 10px}
+.portada.ana .portada-x{min-height:420px}
+/* ficha del sector: serie mensual */
+.chispa{width:100%;height:auto;display:block}
+.chispa line{stroke:#6B7280}
+.chispa polyline{fill:none;stroke:#005643;stroke-width:2.5}
+.chispa circle{fill:#005643;stroke:#fff}
+.chispa circle.parcial{fill:#fff;stroke:#005643;stroke-width:1.8}
+.chispa-eje{display:flex;justify-content:space-between;margin:2px 0 8px;font-size:12px;color:#374151}
+/* contraste del rol analista: pistas visibles y nada por debajo de 12 px */
+.ana-lado .barra-fondo,.an-pista{background:#D1D5DB}
+.ana-lado .barra-fondo{height:8px}
+.ley-calor th,.an-tabla th{font-size:12px;color:#374151}
+body:has(.an-barra,.ana-mapa) :is(th,.ley-nota,.ay,.chispa-eje){font-size:12px}
+.portada.ana .portada-x .mini-et{font-size:12px}
+.ana-mapa small,.ana-mapa ~ * small,body:has(.ana-mapa) main small,.ana-mapa .ley-celda{font-size:12px}
